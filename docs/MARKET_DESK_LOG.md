@@ -337,3 +337,118 @@ Not published, and nothing synced to the Mac. Stopped for review.
 
 ### Open point for review
 Fault 1 also affects the approved Stage 3B baseline: 15m drawings and long/short positions viewed on 1H/4H/D start at the left edge. On instruction, Stage 3B was left untouched. The same two-line `lgX` fix can be applied to it as a separate, reviewed change.
+
+## Reliability pass (14 Dec 2026, 20:35–22:30 IST; ChatGPT's priorities)
+
+### 1. One authoritative candidate
+| Role | File in the repo | SHA-256 |
+|---|---|---|
+| **Primary development candidate** (all work continues here) | `app/journal.html` | `890332de8a6134ac542cc7e7262b4df15d8f00e557683cfb0a3cbc0c1a366e4e` |
+| Frozen approved baseline (Stages 1–3B, 5m–D), for comparison only, never edited | `baselines/journal-stage3b-approved.html` | `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870` |
+| Published live app (11 Dec), untouched | not in the repo | `e4f8bdb15141049f9b02c8aeea994a645b23650b510f883775e26cf816d6e955` |
+
+The primary = Stage 3B + timeframes 1m–M + the monthly/fractional mapping fix + the fixes below. The old `app/journal-candidate-*.html` files were removed from `app/`; they remain in git history.
+
+### 2. Drawing placement: one more fault found and fixed
+**D, W and M were placing evening times on the previous candle.**
+- D/W/M candles are labelled with the trading day at 00:00 ET, but the trading day runs from 17:00 ET the evening before. So a 15m drawing or trade at, say, Mon 20:15 ET sat on Monday's daily candle instead of Tuesday's.
+- Measured on the merged candidate: up to **17 px off on D and 37 px off on W** (US500).
+- **Fix:** D/W/M map time in "session time" (+7 h). 17:00 ET opens the next candle, midnight sits 7/24 into it, and W spreads over its 5 trading days (Sun 17:00 → Fri 17:00).
+- The same functions handle the future area, before the first candle, and the reverse (screen → time) when you place or drag a point. Intraday timeframes are untouched.
+- **Behaviour change to note:** a point placed on D/W/M now snaps to the candle's real open (17:00 ET the evening before) instead of 00:00. A drawing made on D in an older version sits at 00:00, so on D it now shows about a third of a candle to the right; on intraday charts it shows exactly as before. Drawings made with the 14 Dec drawing engine are not published yet, but the 11 Dec Chart desk may hold such drawings in Tarun's real data.
+
+**Independent end-to-end check (`tests/harness/e2e.py`).**
+- Every rendered endpoint of every drawing and every long/short position on screen is compared with a Python oracle written separately from the app code. The oracle uses session time for D/W/M and calendar months for M.
+- Data: all drawings in the test data (15m-made, all tools, plus four extra on awkward times: Mon 20:15, Fri 16:45, Sun 18:00 → Mon 02:00, Mon 00:00) and all positions.
+- Run on EURUSD and US500 × 1m, 5m, 15m, 1H, 4H, D, W, M, after: first load, mouse-wheel zoom + drag pan, window resize (1500×950 → 1180×760), Panels opened, Focus Mode, Replay from a candle, and a reload.
+
+| Candidate | Worst endpoint error |
+|---|---|
+| Stage 3B baseline | **987 px** on 1H, 983 on 4H, 870 on D (15m points pushed to the left edge) |
+| Merged mapping fix | 0 px on 1H/4H; **17 px on D, 37 px on W, 1 px on M** |
+| **Primary** | **0.00 px on every symbol, timeframe and state** (about 20–32 endpoints checked per view) |
+
+- **Monthly drawings test:** 0 px initially, zoomed, panned, wheel-zoomed and dragged, reloaded, in replay from Jun 2025, and after an endpoint drag + reload. The dragged point now stores the trading month's open (31 Mar 17:00 ET for April).
+- **15m output vs the Stage 3B baseline on the same data:** drawings, overlay and Chart desk are byte-identical on EURUSD and US500.
+
+### 3. Trading experience (browser runtime, test data, fake live feed)
+| Check | EURUSD | US500 |
+|---|---|---|
+| Timeframe switch, click → candles drawn | 41–113 ms | 49–107 ms |
+| Live last candle moving (1m, 5m, 15m, 1H, 4H, D, W, M, each 6 s) | 5–6 updates every time | 5–6 updates every time |
+| Manual price scale held through 4 s of live prices, every timeframe | held | held |
+| Replay started on every timeframe | yes | yes |
+| Speed: render / overlay per pan frame / live tick | – | 26.9 ms / 0.27 ms / 0.07 ms |
+
+### 4. Errors and empty states: found and fixed
+1. **A missing price file left the previous asset on screen.** Switching to an asset with no CSV left the previous asset's legend and corner suggestion showing. Now the legend shows the new asset, the corner clears, and a message appears in the middle of the chart.
+2. **A malformed CSV row silently dropped 93 candles.**
+   - Two junk rows at the end of the GBPUSD 15m file meant 93 live candles were not merged. A row with a later time but no numbers blocked every live candle before it.
+   - Now rows without valid open/high/low/close are skipped: 1055 candles, the same as a clean file. Valid files give identical candles.
+3. **Status messages were invisible.** "Loading", "No cTrader prices…" and "No 1-minute prices yet" only appeared as a toolbar note, which the full toolbar squeezes to zero width at 1500 px.
+   - They now appear as a message in the middle of the chart: what's missing and what to do. Loading shows "Loading prices…".
+   - Screenshots: "EMPTY no prices", "EMPTY 1m".
+- **Also checked, with no errors:**
+  - Feed stopped → "Feed offline · last HH:MM:SS ET" after 15 s.
+  - Corrupt live.json → no errors; the chart keeps working.
+  - File restored + ↻ → recovers.
+
+### 5. Regression: full suite on the primary (US500 + EURUSD)
+All pass:
+- drawing tools
+- 3A matrix (75/75 on each symbol)
+- 3A slider / undo / defaults / Chart desk
+- 3A default-scope and text-floor checks
+- 3B six ICT/Zones settings (shapes, corner, zone list, range table, session rules identical); positions; Focus; reload
+- Stage 2 price scale (16 steps; horizontal lines 0 px off)
+- Fits, including London / New York
+- Focus exact restore
+- fib removal confirm
+- toolbar one row
+- timeframes 1m–M (1441 1-minute candles from the fake feed; a W candle equals its 5 days)
+- monthly mapping table (0 error)
+- all tabs, no page errors
+
+The only non-pass line in the logs is an old final check in `tf.py`: it compares a monthly candle against a 7-day window, so it is a test bug, not an app one. The real weekly check (in the same script) passes.
+
+### 6. Not done: needs the Mac, and Tarun
+- **Installed Mac app:** not verified at all since 11 Dec (artifact database, `desk.fs` file access, settings/chart writes). Steps in `docs/MAC_RUNTIME_CHECKLIST.md`. The safe route is a separate private test artifact, which needs Tarun's approval to publish.
+- **cTrader Open API:** the program (`live-feed/live_feed.py`, now M1 + M5 + M15) has **never talked to the real cTrader**. 1m is **not operational** until real Mac data is received, persisted and displayed (checklist C).
+- **Local Mac app:** `preview.html` not rebuilt; the Mac has been offline since about 16:48 IST.
+
+### 7. Honest assessment
+**Genuinely complete.** These are done, but only proven in the browser runtime with test data:
+- layout shell, Layers, Panels, Focus
+- price scale (Auto / Manual / fits / Reset)
+- drawing and layer opacity
+- timeframes 5m–M from files
+- time→screen placement on all timeframes
+- input validation, plus empty and error states for missing files, bad rows and feed loss
+
+**Technically risky:**
+1. **Runtime gap.** Nothing since 11 Dec has run in the installed app: database rules, `desk.fs` permissions, the persistence of the new `settings/chart` document, performance with real data volumes.
+2. **Live data.** The Open API path is untested against real cTrader: auth and token refresh, the symbol names (SpotCrude, NAS100, USDX are assumptions), digits, M1 history limits, rate limits, reconnects, Mac sleep. Its candles have not been compared with cTrader's own.
+3. **D/W/M placement change** for drawings that older versions placed on D (about a third of a candle shift on D only). Unknown how many exist in Tarun's real data.
+4. **Time handling.**
+   - ET is stored as wall-clock in UTC seconds. DST changeover weeks (Mar/Nov) and holiday sessions are not tested.
+   - The futures (CME) daily open is treated as 17:00 like FX, matching the existing daily candles. The 17:00–18:00 gap has no candles.
+5. **Codebase.**
+   - One ~315 KB HTML file with string-built UI and global state. A change in one area can break another; only the scripted tests catch it.
+   - The tests live in this repo but are tied to Claude's workspace paths. Nothing runs them automatically.
+6. **Chart library quirk.** Lightweight Charts 4.1.3 quirks (fractional coordinates return 0; whole-number logicals from `coordinateToLogical`) are worked around, not removed. Any new code calling them directly can bring the bug back.
+
+**Missing before Market Desk is a dependable daily terminal:**
+- **Verification:** the Mac runtime verification (A/B) and a real Open API session compared against cTrader (C).
+- **Visible health:**
+  - the feed source and age (cBot vs Open API, last update) in the toolbar, not only in the legend
+  - a warning when data has gaps or is stale (for example, the cBot export not updated)
+- **Reliability:**
+  - a DST/holiday test set
+  - backup and restore for drawings and chart settings
+  - a one-command test run anyone can repeat, ideally automatic
+- **UX issues seen, not fixed:**
+  - the toolbar is crowded at ≤1400 px: the starred chips shrink to a scroll strip
+  - the drawing rail covers the first ~40 px of candles
+  - the selected-drawing bar can cover top-right price labels
+  - the legend line gets long ("Feed offline…" + "ICT hidden above 30 min")
+  - there is no keyboard-shortcut help
