@@ -95,3 +95,6 @@ London 02:00–05:00 ET is the default. Any ✗ suggests New York 07:00–10:00 
   - First a visual gap assessment with screenshots and specific proposals across all nine tabs: hierarchy, typography, spacing, component sizing, one visual system, responsive layouts.
   - No new functionality and no trading-logic changes.
   - Implementation only after Tarun's approval.
+
+## Target vision (Tarun, 14 Dec 2026, 23:05)
+`docs/vision/market-desk-vision-2026-12-14.png`, with a gap table in `docs/vision/README.md`. It is a rough direction for the Product Finish milestone and later stages, **not** an approval to build: the scope freeze holds until Mac verification passes. Visual parts go into the Product Finish gap assessment. New features (watchlist, workflow checklist, bottom positions panel, sessions bar, redo, chart types) each need separate approval.
