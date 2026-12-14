@@ -79,3 +79,19 @@ London 02:00–05:00 ET is the default. Any ✗ suggests New York 07:00–10:00 
 1. Timeframes: keep the approved 5m–D, or add 1m / W / M (now in `app/journal.html`)? 1m needs the Open API live feed running on the Mac.
 2. Go-ahead to publish the integrated candidate. After a publish, the installed runtime must be checked there.
 3. Next stage order (spec v3): drawing management → comparison → visual memory snapshots → deep history.
+
+## Current phase (Tarun, 14 Dec 2026, evening)
+- **Scope freeze.** No new features, redesigns or chart-engine changes until the candidate (`e371b8db…`) passes Mac verification. That rules out an ES scalping workspace, new indicators and new integrations.
+- **Priorities:**
+  1. Data integrity: the journal, drawings, chart settings, positions and history survive reloads, restarts and updates.
+  2. Production is never touched during testing.
+  3. Every result carries an evidence level: L0 browser / L1 local Mac / L2 artifact runtime / L3 real cTrader.
+  4. Failure recovery is tested.
+  5. Chart-first: no clutter.
+  6. A known-good build with a rollback path is kept (`docs/RELEASES.md`).
+  7. The technical debt register is kept (`docs/TECH_DEBT.md`).
+- **The verification authority** is `docs/MAC_RUNTIME_CHECKLIST.md`. Afterwards comes a release-readiness report: Passed / Failed / Not tested / Blocked, with evidence.
+- **Next milestone after verification: Product Finish.**
+  - First a visual gap assessment with screenshots and specific proposals across all nine tabs: hierarchy, typography, spacing, component sizing, one visual system, responsive layouts.
+  - No new functionality and no trading-logic changes.
+  - Implementation only after Tarun's approval.
