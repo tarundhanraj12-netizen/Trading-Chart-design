@@ -20,7 +20,8 @@ The current project is **Market Desk**: a live charting workspace in the journal
 ### Which file is authoritative
 | File | Role | SHA-256 |
 |---|---|---|
-| **`app/journal.html`** | **The primary development candidate. All work happens here.** Stages 1–3B, timeframes 1m–M, time-placement fixes, input validation and empty states. | `890332de8a6134ac542cc7e7262b4df15d8f00e557683cfb0a3cbc0c1a366e4e` |
+| **`app/journal.html`** | **The primary development candidate. All work happens here.** Stages 1–3B, timeframes 1m–M, time-placement fixes, input validation, empty states, UX pass. | `e371b8dbf8d6c6bcdac853db3d32e54665112f826c1bc5f04d79da3620b7cb04` |
+| `baselines/journal-primary-before-ux-890332de.html` | The primary just before the UX pass, kept for comparison. | `890332de8a6134ac542cc7e7262b4df15d8f00e557683cfb0a3cbc0c1a366e4e` |
 | `baselines/journal-stage3b-approved.html` | Frozen approved baseline (Stages 1–3B, 5m–D). For comparison only; never edited. | `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870` |
 
 **Live (published) app:** 11 Dec, artifact version `1796990986-d0e5`, SHA-256 `e4f8bdb15141049f9b02c8aeea994a645b23650b510f883775e26cf816d6e955`. It is not in this repository and is not changed from here.

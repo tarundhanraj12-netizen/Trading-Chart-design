@@ -452,3 +452,50 @@ The only non-pass line in the logs is an old final check in `tf.py`: it compares
   - the selected-drawing bar can cover top-right price labels
   - the legend line gets long ("Feed offline…" + "ICT hidden above 30 min")
   - there is no keyboard-shortcut help
+
+## UX refinement pass (14 Dec 2026, 21:30–22:15 IST)
+**New primary:** `app/journal.html`, SHA-256 `e371b8dbf8d6c6bcdac853db3d32e54665112f826c1bc5f04d79da3620b7cb04`.
+
+**Previous primary kept:** `baselines/journal-primary-before-ux-890332de.html`. The frozen Stage 3B baseline (`304eec7d…`) is unchanged.
+
+**Layout and presentation only.** No candle, coordinate, session-rule, ICT/Zones or journal logic changed.
+
+1. **Collapsible left navigation** on every tab:
+   - « / » button next to the logo.
+   - Icon-only state is 64 px, with the name on hover. The calendar and footer are hidden.
+   - Remembered after a reload.
+2. **Toolbar in four groups:**
+   - Market (asset + starred chips) | Timeframe | Chart (Scale, Layers, Replay, Refresh) | Workspace (feed status, reserved Compare/Memory slots, ⋯, Focus, Panels).
+   - One row down to about 1000 px of chart area. Below that it wraps to two rows: Market + Workspace, then Timeframe + Chart.
+3. **The drawing rail sits in its own 46 px margin** to the left of the chart, so it never covers candles. It returns to zero in Focus Mode.
+4. **The selected-drawing bar** stays left of the price scale. If it would cover the legend, the corner suggestion or the ICT range table, it moves below them.
+5. **Legend:** one line (symbol · timeframe, OHLC, change) plus a muted note ("ICT Everything shows on 30 min and below"). Feed health moved to a pill in the toolbar: ● Live / Offline · last time / Replay.
+6. **Calendar + month stats** are folded under "Calendar · month stats" on the Chart tab only, remembered. Other tabs are unchanged.
+
+### Measured (US500 15m; "before" = previous primary)
+| Width | Chart width before → after | First candle under rail | Toolbar | Drawing bar over legend |
+|---|---|---|---|---|
+| 1920 | 1594 → 1548 px | yes → **no** | 1 row → 1 row | no → no |
+| 1400 | 1074 → 1028 px | yes → **no** | 1 row → 1 row | **yes → no** |
+| 1180 | 891 → 845 px (1021 with nav collapsed) | yes → **no** | 1 row → 2 rows (1 with nav collapsed) | **yes → no** |
+| 960 (half screen) | 680 → 634 px (810 with nav collapsed) | yes → **no** | **overflowing, controls cut off** → 2 rows | **yes → no** |
+
+The 46 px "loss" in chart width is the rail's own margin: those candles were hidden under the rail before. With the navigation collapsed, the chart gains 204 px.
+
+### Regression (full suite, US500 + EURUSD)
+All pass:
+- drawing tools
+- 3A opacity matrix (75/75 on each symbol)
+- 3A slider / undo / defaults / Chart desk; 3A checks
+- 3B ICT/Zones settings (shapes, corner, zone list, range table, session rules identical); positions; Focus
+- Stage 2 price scale (16 steps)
+- fits, including London / New York; Focus exact restore; fib removal confirm
+- timeframes 1m–M
+- monthly mapping (0 error) and monthly drawings through zoom, pan, reload and replay (0 px)
+- **end-to-end placement: 0 px** on every symbol × timeframe × state (load, zoom/pan, resize, Panels, Focus, replay, reload)
+- error and empty states (the feed status now shows "Offline" in the toolbar)
+- all tabs, no page errors
+
+Navigation collapsed on all 9 tabs, remembered after a reload; the calendar is folded only on the Chart tab.
+
+Speed: render 35 ms, overlay per pan frame 0.22 ms, live tick 0.04 ms.

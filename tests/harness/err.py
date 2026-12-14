@@ -7,7 +7,7 @@ async def main():
         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.setItem('sfpExTf','m15')")
         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.select_option("[data-exsel]","EURUSD");await pg.wait_for_timeout(2500)
-        lg=lambda:pg.evaluate("document.querySelector('.exlg').innerText.replace(/\\n/g,' ')")
+        lg=lambda:pg.evaluate("document.querySelector('.exlg').innerText.replace(/\\n/g,' ')+' | toolbar: '+((document.getElementById('exLive')||{}).textContent||'')")
         print("1 feed running, legend:",(await lg())[-40:])
         await pg.wait_for_timeout(1000)
         print("2 feed stopped 20 s, legend:",(await lg())[-45:]);await pg.screenshot(path="/tmp/t/s1/ERR feed offline.png")
