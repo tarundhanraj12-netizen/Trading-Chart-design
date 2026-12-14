@@ -870,16 +870,24 @@ const drwSave=()=>{try{localStorage.setItem("sfpDrwHide",DRW.hide?"1":"");localS
 const drwIcon=k=>'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">'+(DT_ICON[k]||"")+'</svg>';
 const drwId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 /* time <-> logical index (bars + whitespace future), the same mapping the Execution chart uses */
-function drwL(G,t){const b=G.b,n=b.length-1,s=G.s,F=G.f||[];if(n<0)return 0;if(t<=b[0].time)return(t-b[0].time)/s;
+/* time -> x (15 Dec review fix). Lightweight Charts 4.1.3 places only whole logical indexes: logicalToCoordinate(27.25) returns 0, so a time
+   between two candle opens (a 15m drawing seen on 1H, any day inside a month bar) was drawn at the chart's left edge. lgX interpolates between
+   the two neighbouring whole indexes. Monthly bars use the real calendar length of each month (28-31 days) instead of a fixed 30-day step. */
+function lgX(ts,l){if(l==null||!isFinite(l))return null;const f=Math.floor(l),a=ts.logicalToCoordinate(f);if(l===f)return a;const c=ts.logicalToCoordinate(f+1);return a==null||c==null?null:a+(l-f)*(c-a)}
+const monK=t=>{const d=new Date(t*1000);return d.getUTCFullYear()*12+d.getUTCMonth()},monS=k=>Date.UTC(Math.floor(k/12),((k%12)+12)%12,1)/1000,monF=t=>{const k=monK(t),a=monS(k);return(t-a)/(monS(k+1)-a)};
+function monL(b,t){const n=b.length-1,k=monK(t),fr=monF(t);if(t<b[0].time)return k-monK(b[0].time)+fr;if(t>=b[n].time)return n+(k-monK(b[n].time))+fr;
+  let lo=0,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;b[m].time<=t?lo=m:hi=m-1}return monK(b[lo].time)===k?lo+fr:lo+1}
+function monT(b,l){const n=b.length-1,f=Math.floor(l),fr=l-f;let k;if(l<0)k=monK(b[0].time)+f;else if(l>n)k=monK(b[n].time)+f-n;else k=monK(b[Math.min(f,n)].time);const a=monS(k);return a+fr*(monS(k+1)-a)}
+function drwL(G,t){const b=G.b,n=b.length-1,s=G.s,F=G.f||[];if(n<0)return 0;if(s>=2e6)return monL(b,t);if(t<=b[0].time)return(t-b[0].time)/s;
   if(t>=b[n].time){if(!F.length)return n+(t-b[n].time)/s;if(t<F[0])return n+Math.min(1,(t-b[n].time)/s);let lo=0,hi=F.length-1;while(lo<hi){const m=(lo+hi+1)>>1;F[m]<=t?lo=m:hi=m-1}return n+1+lo+(lo===F.length-1?(t-F[lo])/s:Math.min(1,(t-F[lo])/s))}
   let lo=0,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;b[m].time<=t?lo=m:hi=m-1}return lo+Math.min(1,(t-b[lo].time)/s)}
-function drwTL(G,l){const b=G.b,n=b.length-1,s=G.s,F=G.f||[];if(n<0)return 0;if(l<=0)return b[0].time+l*s;
+function drwTL(G,l){const b=G.b,n=b.length-1,s=G.s,F=G.f||[];if(n<0)return 0;if(s>=2e6)return monT(b,l);if(l<=0)return b[0].time+l*s;
   if(l<=n){const i=Math.floor(l);return b[i].time+(l-i)*s}const k=l-n-1;if(!F.length||k<0)return b[n].time+(l-n)*s;
   const j=Math.floor(k);return j>=F.length-1?F[F.length-1]+(k-(F.length-1))*s:F[j]+(k-j)*s}
 function drwBarAt(G,t){const b=G.b;let lo=0,hi=b.length-1;if(hi<0)return null;while(lo<hi){const m=(lo+hi+1)>>1;b[m].time<=t?lo=m:hi=m-1}return b[lo].time===t?b[lo]:null}
 /* geometry of a host at this moment: G = {b bars, f future, s step, ts, se series, W, H, X, Y, P, T} */
 function drwGeo(H){const A=H.a,b=A.bars();if(!A.ok()||!b.length)return null;const ts=A.ts(),se=A.series(),G={b,f:A.fut(),s:A.step(),ts,se,W:H.w,H:H.h,sym:A.sym(),dec:dkDec(A.sym())};
-  G.X=t=>{const x=ts.logicalToCoordinate(drwL(G,t));return x==null?null:x};G.Y=p=>{const y=se.priceToCoordinate(p);return y==null?null:y};G.P=y=>se.coordinateToPrice(y);
+  G.X=t=>{const x=lgX(ts,drwL(G,t));return x==null?null:x};G.Y=p=>{const y=se.priceToCoordinate(p);return y==null?null:y};G.P=y=>se.coordinateToPrice(y);
   G.T=(x,snap)=>{const l=ts.coordinateToLogical(x);if(l==null)return b[b.length-1].time;return drwTL(G,snap?Math.round(l):l)};G.Lx=x=>ts.coordinateToLogical(x);return G}
 /* magnet: the nearest open/high/low/close of the candle under the cursor (within 40 px) */
 function drwPt(H,G,x,y,free){let t=G.T(x,DRW.mag&&!free),p=G.P(y);if(p==null)return null;
@@ -1075,9 +1083,9 @@ function exFut(lastT,step){const out=[],N={60:720,300:432,900:144,3600:36,14400:
 function exSet(){const b=EX.bars;EX.nShown=b.length;EX.fut=b.length?exFut(b[b.length-1].time,EX_TF[EX.tf][1]):[];EX.series.setData(b);if(EX.wsS)EX.wsS.setData(EX.fut.map(t=>({time:t})));else EX.series.setData(b.concat(EX.fut.map(t=>({time:t}))))}
 function exIdx(t){const b=EX.bars;let lo=0,hi=b.length-1;if(hi<0)return -1;while(lo<hi){const m=(lo+hi+1)>>1;b[m].time<=t?lo=m:hi=m-1}return b[lo].time===t?lo:-1}
 function exBarAt(t){const i=exIdx(t);return i<0?null:EX.bars[i]}
-function exX(t){const b=EX.bars,n=b.length-1;if(n<1)return null;const step=EX_TF[EX.tf][1],ts=EX.chart.timeScale();let i;
+function exX(t){const b=EX.bars,n=b.length-1;if(n<1)return null;const step=EX_TF[EX.tf][1],ts=EX.chart.timeScale();let i;if(step>=2e6)return lgX(ts,monL(b,t));
   if(t<=b[0].time)i=(t-b[0].time)/step;else if(t>=b[n].time){const F=EX.fut||[];if(!F.length||t<F[0])i=n+Math.min(1,(t-b[n].time)/step);else{let lo=0,hi=F.length-1;while(lo<hi){const m=(lo+hi+1)>>1;F[m]<=t?lo=m:hi=m-1}i=n+1+lo+(lo===F.length-1?(t-F[lo])/step:Math.min(1,(t-F[lo])/step))}}else{let lo=0,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;b[m].time<=t?lo=m:hi=m-1}i=lo+Math.min(1,(t-b[lo].time)/step)}
-  return ts.logicalToCoordinate(i)}
+  return lgX(ts,i)}
 /* overlay (14 Dec 2026): levels, zones and the corner suggestion are worked out when the candles or settings change;
    while you pan or zoom only the lines are re-placed */
 let ICTV="";

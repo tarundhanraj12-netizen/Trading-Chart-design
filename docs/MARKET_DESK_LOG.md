@@ -254,3 +254,86 @@ Opacity is independent of the layer switches (turning a layer off and on keeps i
 
 ### Not published, not synced
 Not published, and nothing synced to the Mac. Stopped for review.
+
+## Monthly coordinate-mapping investigation (14 Dec 2026, 20:00–21:00 IST; ChatGPT's request)
+- **New candidate:** stage0/candidate-timeframes-monthfix.html, sha256 `1b791df9d9fdaf00b652b85e471f5bc34938dcab1f1bba6bd973ca2866547ce2`. Made from candidate-timeframes (`47578618…`); backup before the fix: backup/index.before-monthly-fix.html.
+- **Stage 3B baseline untouched:** candidate-stage3b.html `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870`.
+
+### What was wrong (two separate faults)
+1. **Fractional positions went to the left edge (all timeframes).**
+   - Lightweight Charts 4.1.3's `timeScale().logicalToCoordinate()` only places whole indexes. `logicalToCoordinate(27.25)` returns **0**, the left edge of the chart.
+   - So any time between two candle opens was drawn at x = 0. That happens with any day inside a month bar, a 15-minute drawing seen on 1H/4H/D/W/M, and the replay-pick line.
+   - Measured on US500 1H with the existing test drawings: **107 drawing elements started at x = 0** in Stage 3B, against 4 after the fix. Those 4 genuinely start off-screen to the left.
+   - This fault is already present in Stage 3B and the earlier candidates. Only Chart desk's own candle code interpolated; its drawings used the same faulty path.
+2. **Monthly bars used a fixed 30-day step.**
+   - In the drawing engine (`drwL` / `drwTL`) and `exX`, any in-month fraction was (t − month start) / 30 days, capped at 1.
+   - So February ran short (28th 23:59 → 0.933 of the bar instead of 1.0) and 31-day months reached 1.0 a day early.
+   - The drawing engine's time→logical→time round trip was off by up to **0.067 bars**.
+
+### The fix (render and mapping only)
+- **`lgX(ts, l)`:** interpolates linearly between the two neighbouring whole indexes. It is used by `exX` and by the drawing engine's `G.X`. Whole indexes give exactly the same value as before.
+- **Monthly (step ≥ 2,000,000 s):**
+  - `monL` / `monT` map using each month's real calendar length (28/29/30/31 days), including before the first bar and in the future area.
+  - Other timeframes keep their existing logic.
+- **Not changed:**
+  - the monthly OHLC aggregation (`chRes`), and every candle (identical below)
+  - snapping when you place or drag a point, which still lands on a candle open, as before
+
+### Results
+**`exX` and the drawing engine against real calendar timestamps** (EURUSD and US500, 39 monthly bars, about 22.6 px a bar):
+
+| Timestamp | Expected logical | Before: drawing-engine error (bars) / x error (px) | After |
+|---|---|---|---|
+| Feb 2024 (leap) 29th 12:00 | 4.9828 | −0.033 / −213 px | 0 / 0 |
+| Feb 2025 14th 12:00 | 16.4821 | −0.032 / −473 px | 0 / 0 |
+| Feb 2025 28th 12:00 | 16.9821 | −0.066 / −484 px | 0 / 0 |
+| Feb 2025 28th 23:59 | 17.0000 | −0.067 / −484 px | 0 / 0 |
+| Mar 2025 1st 00:00 | 17 | 0 / 0 | 0 / 0 |
+| Jan 2026 16th | 27.4839 | +0.016 / −721 px | 0 / 0 |
+| Jan 2026 31st 12:00 | 27.9839 | +0.016 / +0.4 px | 0 / 0 |
+| Dec 2025 31st 23:00 → Jan 2026 1st 00:00 (year boundary) | 26.9987 → 27 | +0.001 / 0 | 0 / 0 |
+| Dec 2026 31st 12:00 (last bar) | 38.9839 | +0.016 / +0.4 px | 0 / 0 |
+| Feb 2027 27th (future area) | 40.9286 | −0.062 / −1024 px | 0 / 0 |
+| Aug 2023 15th (before the first bar) | −1.5484 | −0.018 / −66 px | 0 / 0 |
+
+- **Round trip `drwTL` → `drwL`, every 0.05 bars from −3 to +5 past the last bar:** before, worst 0.0667 bars; after, **0**.
+- US500 gives the same figures within 0.3 px.
+
+**Saved drawings on the monthly chart.**
+- Drawings: trend Feb 14 2025 → Jan 16 2026; rectangle Feb 29 2024 → Mar 1 2025; trend Dec 31 2025 23:00 → Feb 27 2027 (future); vertical line Jan 31 12:00.
+- Error measured on the rendered SVG endpoints against the calendar-exact x:
+
+| State | Before (timeframes candidate) | After, EURUSD | After, US500 |
+|---|---|---|---|
+| Initial | up to 1002 px | 0 px | 0 px |
+| Zoomed in (bars 12–32) | n/a | 0 | 0 |
+| Panned | n/a | 0 | 0 |
+| Mouse-wheel zoom + drag pan | n/a | 0 | 0 |
+| After reload | up to 1002 px | 0 | 0 |
+| Replay from Jun 2025 (21 bars; later points fall in the future area) | up to 1002 px | 0 | 0 |
+| Endpoint dragged +61 px with the mouse → stored 2026-04-01; after reload | n/a | 0 | 0 |
+
+**Candles unchanged by the fix:** M, W, D and 15m on EURUSD and US500 are identical, element by element (39 / 166 / 818 or 816 / 1056 or 1001 candles).
+
+**15m output vs the Stage 3B baseline:** drawings, overlay and Chart desk are byte-identical on both EURUSD and US500, because every 15m drawing time sits on a candle open.
+
+### Regression: full suite on the new candidate, US500 and EURUSD
+| Suite | US500 | EURUSD |
+|---|---|---|
+| Drawing tools (15 tools, keys, undo, lock, magnet, fib, hide, 1H, Replay, clear all, Chart desk) | pass | pass |
+| 3A opacity matrix, 75 renders | 0 failures | 0 failures |
+| 3A slider / undo / defaults / Chart desk; 3A checks (default scope, text floor) | pass | (US500 only) |
+| 3B six ICT/Zones settings: shapes, corner, zone list, range table, rules identical; positions; Focus; reload; Chart desk | pass | pass |
+| Stage 2 price scale (16 steps; horizontal lines 0 px off) | pass | pass |
+| Fit week / day / London / New York; Focus restores the exact layout; fib removal confirm; toolbar | pass | pass (fits) |
+| Timeframes 1m…M (with the fake live feed: 1441 1-minute candles; a sample W candle matches its 5 days) | – | pass |
+| Monthly mapping table | 0 error | 0 error |
+| All tabs, no errors | pass | – |
+| Speed | render 27.2 ms, overlay per pan frame 0.14 ms, live tick 0.07 ms | – |
+
+### 1m limitation (unchanged)
+- 1-minute candles have **no history file**. They come only from the cTrader **Open API** live feed program (`live-feed/live_feed.py`): about the **last 24 hours** (1440 candles) plus the running candle.
+- Until that program is set up and running on the Mac, the 1m chart is empty and says so. The JournalExporter cBot doesn't write 1m.
+
+### Open point for review
+Fault 1 also affects the approved Stage 3B baseline: 15m drawings and long/short positions viewed on 1H/4H/D start at the left edge. On instruction, Stage 3B was left untouched. The same two-line `lgX` fix can be applied to it as a separate, reviewed change.
