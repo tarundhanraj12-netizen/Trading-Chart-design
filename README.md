@@ -38,7 +38,7 @@ Details: `docs/MARKET_DESK_LOG.md`.
 ## Rules for working here
 1. **Tarun decides.** Build only what he has approved, in stages. Show screenshots and test results, then stop for review. Never change his trading rules: session rules, zone logic, ICT calculations and recommendations change only when he states them.
 2. **Never commit secrets or personal data.** That covers cTrader / Open API credentials (they live only on the Mac in `~/.sfp-openapi/`), journal data (trades, notes, plans, screenshots), price CSVs, and live files. See `.gitignore`.
-3. **Work on a branch:** `claude/<topic>` or `chatgpt/<topic>`. Open a pull request with what changed, why, the tests run and the new SHA-256. Don't push straight to `main`; `main` holds what Tarun has reviewed.
+3. **Publish straight to `main`** (Tarun's decision, 14 Dec): after each tested change, push it to `main` so both assistants always read the same code. Each commit message lists what changed, the tests run and the new SHA-256; reviews refer to the commit. Tarun reviews there, and a change he rejects is reverted in a new commit.
 4. **Keep every existing feature** and data compatibility. New stored fields must be optional, so that older copies of the app ignore them.
 5. **Back up before changing an app file.** Record the before/after SHA-256 in `docs/MARKET_DESK_LOG.md`.
 6. **Don't publish or overwrite the live app** without Tarun's explicit go-ahead.

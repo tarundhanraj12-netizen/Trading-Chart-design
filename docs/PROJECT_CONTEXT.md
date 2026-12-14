@@ -72,7 +72,7 @@ London 02:00–05:00 ET is the default. Any ✗ suggests New York 07:00–10:00 
 ## Collaboration protocol
 - Claude builds and ChatGPT reviews (or the reverse when Tarun says so).
 - Work in stages. Each stage ends with screenshots, test results and the new SHA-256 in `docs/MARKET_DESK_LOG.md`, then stops for Tarun's approval.
-- Branch per change: `claude/<topic>`, `chatgpt/<topic>`. Pull requests into `main`. Reviews go in the PR or in `docs/reviews/<date>-<topic>.md`.
+- Tested changes go straight to `main`, so both assistants read the same code (Tarun's decision, 14 Dec). Each commit message lists the change, the tests and the new SHA-256. Reviews refer to the commit, or go in `docs/reviews/<date>-<topic>.md`. A rejected change is reverted in a new commit.
 - Never commit credentials or personal journal data (see `.gitignore`). Never publish over the live app without Tarun's go-ahead.
 
 ## Open decisions (14 Dec 2026)
