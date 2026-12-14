@@ -20,7 +20,7 @@ The current project is **Market Desk**: a live charting workspace in the journal
 | File | Contents | SHA-256 |
 |---|---|---|
 | `app/journal-candidate-stage3b.html` | Stages 1, 2, 3A and 3B integrated; timeframes 5m, 15m, 1H, 4H, D (as approved) | `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870` |
-| `app/journal-candidate-timeframes.html` | The same plus 1m, W and M (Tarun's request, awaiting review) | `47578618f65d5a5e19c2a396708208eefd99b172a55a6ac15e6b45ea2b4ff933` |
+| `app/journal-candidate-timeframes.html` | The same plus 1m, W and M, with the monthly / fractional time-mapping fix (awaiting review) | `1b791df9d9fdaf00b652b85e471f5bc34938dcab1f1bba6bd973ca2866547ce2` |
 
 **Live (published) version:** 11 Dec, artifact version `1796990986-d0e5`, SHA-256 `e4f8bdb15141049f9b02c8aeea994a645b23650b510f883775e26cf816d6e955`. It is not in this repository and is not changed from here.
 
