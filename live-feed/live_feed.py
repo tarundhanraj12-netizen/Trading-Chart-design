@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+"""SFP Journal live feed: cTrader Open API -> ~/TradingCharts/live/live.json (14 Dec 2026).
+
+Connects to the cTrader Open API (JSON over WebSocket, port 5036) with your own app credentials,
+subscribes to live prices for the journal's symbols and writes, in New York time:
+  live.json        about every half second: bid, ask, and the running 1m, 5m and 15m candle per symbol
+  live_bars.json   every minute: the last 24 hours of 1m, 5m and 15m candles (fills the gap since the last export)
+Same format the JournalExporter cBot wrote, so the journal reads either one.
+
+Credentials stay on this Mac only, in ~/.sfp-openapi/credentials.json (readable by you only).
+They are typed in once with:  python3 live_feed.py --setup
+Standard Python only: nothing to install.
+"""
+import base64, getpass, json, os, random, socket, ssl, struct, sys, time, traceback
+from datetime import datetime, timedelta, timezone
+
+HOME = os.path.expanduser("~")
+CRED_DIR = os.path.join(HOME, ".sfp-openapi")
+CRED = os.path.join(CRED_DIR, "credentials.json")
+OUT = os.path.join(HOME, "TradingCharts", "live")
+LOG = os.path.join(OUT, "live_feed.log")
+PORT = 5036
+HOSTS = {True: "live.ctraderapi.com", False: "demo.ctraderapi.com"}
+
+# journal name = cTrader symbol (same as the JournalExporter cBot); file code as in data_live
+SYMBOLS = {"EURUSD": "EURUSD", "GBPUSD": "GBPUSD", "USDJPY": "USDJPY", "AUDUSD": "AUDUSD", "USDCHF": "USDCHF",
+           "NZDUSD": "NZDUSD", "USDCAD": "USDCAD", "XAUUSD": "XAUUSD", "USOIL": "SpotCrude", "US100": "NAS100",
+           "US500": "US500", "US30": "US30", "DXY": "USDX"}
+CODE = {"US100": "NQ", "US500": "ES", "US30": "YM", "XAUUSD": "GC", "USOIL": "CL"}
+
+PT = dict(HEARTBEAT=51, ERROR=50, APP_AUTH=2100, APP_AUTH_RES=2101, ACC_AUTH=2102, ACC_AUTH_RES=2103,
+          SYMBOLS=2114, SYMBOLS_RES=2115, SYMBOL_BY_ID=2116, SYMBOL_BY_ID_RES=2117, SUB_SPOTS=2127,
+          SUB_SPOTS_RES=2128, SPOT=2131, TRENDBARS=2137, TRENDBARS_RES=2138, OA_ERROR=2142,
+          TOKEN_INVALIDATED=2147, CLIENT_DISCONNECT=2148, ACCOUNTS=2149, ACCOUNTS_RES=2150,
+          ACCOUNT_DISCONNECT=2164, REFRESH=2173, REFRESH_RES=2174)
+M1, M5, M15 = 1, 5, 7                # ProtoOATrendbarPeriod
+STEP = {M1: 60, M5: 300, M15: 900}
+KEY = {M1: "m1", M5: "m5", M15: "m15"}
+WRITE_EVERY = 0.5                    # seconds between live.json writes (only when something changed)
+BARS_EVERY = 60                      # seconds between live_bars.json refreshes from the server
+TEST = {}                            # --test-host / --test-port / --insecure for the fake server
+
+
+def log(*a):
+    line = datetime.now().strftime("%Y-%m-%d %H:%M:%S ") + " ".join(str(x) for x in a)
+    print(line, flush=True)
+
+
+# ---------------------------------------------------------------- New York time (no extra packages)
+def _nth_sunday(y, m, n):
+    d = datetime(y, m, 1)
+    d += timedelta(days=(6 - d.weekday()) % 7)
+    return d + timedelta(weeks=n - 1)
+
+
+def ny(ts):
+    """UTC seconds -> New York wall-clock datetime (US DST: 2nd Sunday Mar 07:00 UTC .. 1st Sunday Nov 06:00 UTC)."""
+    u = datetime.fromtimestamp(ts, timezone.utc).replace(tzinfo=None)
+    start = _nth_sunday(u.year, 3, 2) + timedelta(hours=7)
+    end = _nth_sunday(u.year, 11, 1) + timedelta(hours=6)
+    return u - timedelta(hours=4 if start <= u < end else 5)
+
+
+def nys(ts, sec=False):
+    return ny(ts).strftime("%Y-%m-%d %H:%M:%S" if sec else "%Y-%m-%d %H:%M")
+
+
+# ---------------------------------------------------------------- tiny WebSocket client (TLS, text frames)
+class WS:
+    def __init__(self, host, port):
+        ctx = ssl.create_default_context()
+        if TEST.get("insecure"):
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+        raw = socket.create_connection((host, port), timeout=15)
+        self.s = ctx.wrap_socket(raw, server_hostname=host)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall(("GET / HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (host, port, key)).encode())
+        head = b""
+        while b"\r\n\r\n" not in head:
+            c = self.s.recv(4096)
+            if not c: raise ConnectionError("closed during handshake")
+            head += c
+        head, self.buf = head.split(b"\r\n\r\n", 1)
+        if b" 101 " not in head.split(b"\r\n")[0]:
+            raise ConnectionError("handshake refused: " + head.split(b"\r\n")[0].decode(errors="replace"))
+        self.s.settimeout(0.2)
+        self.parts = []
+
+    def send(self, text):
+        data = text.encode()
+        n = len(data)
+        hdr = bytes([0x81])
+        hdr += bytes([0x80 | n]) if n < 126 else (bytes([0x80 | 126]) + struct.pack(">H", n) if n < 65536
+                                                   else bytes([0x80 | 127]) + struct.pack(">Q", n))
+        mask = os.urandom(4)
+        self.s.sendall(hdr + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+    def _ctrl(self, op, payload):
+        mask = os.urandom(4)
+        self.s.sendall(bytes([0x80 | op, 0x80 | len(payload)]) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+    def _frame(self):
+        b = self.buf
+        if len(b) < 2: return None
+        op, n, i = b[0] & 15, b[1] & 127, 2
+        if n == 126:
+            if len(b) < 4: return None
+            n, i = struct.unpack(">H", b[2:4])[0], 4
+        elif n == 127:
+            if len(b) < 10: return None
+            n, i = struct.unpack(">Q", b[2:10])[0], 10
+        if b[1] & 128: i += 4                  # servers don't mask, but be safe
+        if len(b) < i + n: return None
+        self.buf = b[i + n:]
+        return b[0] & 128, op, b[i:i + n]
+
+    def recv(self):
+        """One text message, or None if nothing arrived within 0.2 s."""
+        while True:
+            f = self._frame()
+            if f:
+                fin, op, data = f
+                if op == 9: self._ctrl(10, data); continue          # ping -> pong
+                if op == 10: continue
+                if op == 8: raise ConnectionError("server closed the connection")
+                self.parts.append(data)
+                if fin:
+                    msg = b"".join(self.parts); self.parts = []
+                    return msg.decode("utf-8", errors="replace")
+                continue
+            try:
+                c = self.s.recv(65536)
+            except (socket.timeout, ssl.SSLWantReadError):
+                return None
+            if not c: raise ConnectionError("connection lost")
+            self.buf += c
+
+    def close(self):
+        try: self.s.close()
+        except Exception: pass
+
+
+# ---------------------------------------------------------------- credentials
+def load_cred():
+    with open(CRED) as f:
+        return json.load(f)
+
+
+def save_cred(c):
+    os.makedirs(CRED_DIR, exist_ok=True)
+    os.chmod(CRED_DIR, 0o700)
+    tmp = CRED + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(c, f, indent=1)
+    os.replace(tmp, CRED)
+    os.chmod(CRED, 0o600)
+
+
+def swap(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- one connection session
+class Feed:
+    def __init__(self, cred):
+        self.c = cred
+        self.n = 0
+        self.ws = None
+        self.sym = {}          # symbolId -> {name, code, digits, bid, ask, m5:[...], m15:[...]}
+        self.dirty = False
+        self.last_write = 0
+        self.last_bars = 0
+        self.queue = []        # trendbar requests waiting (rate limit 5/s for history)
+        self.last_req = 0
+
+    def send(self, pt, payload=None, mid=None):
+        self.n += 1
+        m = {"clientMsgId": mid or ("m%d" % self.n), "payloadType": pt}
+        if payload is not None: m["payload"] = payload
+        self.ws.send(json.dumps(m))
+
+    def wait(self, want, timeout=20):
+        """Wait for a response type (other messages are handled normally meanwhile)."""
+        end = time.time() + timeout
+        while time.time() < end:
+            t = self.ws.recv()
+            if t is None: continue
+            m = json.loads(t)
+            pt, p = m.get("payloadType"), m.get("payload") or {}
+            if pt in (PT["OA_ERROR"], PT["ERROR"]):
+                raise RuntimeError("%s: %s" % (p.get("errorCode"), p.get("description", "")))
+            if pt == want: return p
+            self.handle(pt, p)
+        raise TimeoutError("no answer from cTrader (waiting for %d)" % want)
+
+    def connect(self):
+        host = TEST.get("host") or HOSTS[bool(self.c.get("isLive"))]
+        self.ws = WS(host, TEST.get("port") or PORT)
+        self.send(PT["APP_AUTH"], {"clientId": self.c["clientId"], "clientSecret": self.c["clientSecret"]})
+        self.wait(PT["APP_AUTH_RES"])
+        if not self.c.get("ctidTraderAccountId"): self.find_account()
+        try:
+            self.send(PT["ACC_AUTH"], {"ctidTraderAccountId": self.c["ctidTraderAccountId"], "accessToken": self.c["accessToken"]})
+            self.wait(PT["ACC_AUTH_RES"])
+        except RuntimeError as e:
+            if "TOKEN" not in str(e).upper() and "ACCESS" not in str(e).upper(): raise
+            log("Access token refused (%s): refreshing it" % e)
+            self.refresh()
+            self.send(PT["ACC_AUTH"], {"ctidTraderAccountId": self.c["ctidTraderAccountId"], "accessToken": self.c["accessToken"]})
+            self.wait(PT["ACC_AUTH_RES"])
+        log("Connected to %s, account %s" % (host, self.c.get("accountNumber")))
+        self.symbols()
+
+    def find_account(self):
+        self.send(PT["ACCOUNTS"], {"accessToken": self.c["accessToken"]})
+        p = self.wait(PT["ACCOUNTS_RES"])
+        accs = p.get("ctidTraderAccount") or []
+        want = str(self.c.get("accountNumber", "")).strip()
+        for a in accs:
+            if str(a.get("traderLogin")) == want:
+                self.c["ctidTraderAccountId"] = a["ctidTraderAccountId"]
+                self.c["isLive"] = bool(a.get("isLive"))
+                save_cred(self.c)
+                if self.c["isLive"] and not TEST:          # live account: reconnect to the live host
+                    raise ConnectionResetError("account is live: switching host")
+                return
+        raise RuntimeError("account %s is not on this access token. Accounts found: %s"
+                           % (want, ", ".join("%s (%s)" % (a.get("traderLogin"), "live" if a.get("isLive") else "demo") for a in accs) or "none"))
+
+    def refresh(self):
+        if not self.c.get("refreshToken"): raise RuntimeError("access token expired and no refresh token saved: run the setup again")
+        self.send(PT["REFRESH"], {"refreshToken": self.c["refreshToken"]})
+        p = self.wait(PT["REFRESH_RES"])
+        self.c["accessToken"], self.c["refreshToken"] = p["accessToken"], p.get("refreshToken", self.c["refreshToken"])
+        self.c["expiresAt"] = int(time.time() + int(p.get("expiresIn", 0)))
+        save_cred(self.c)
+        log("Access token refreshed (good for %d days)" % (int(p.get("expiresIn", 0)) // 86400))
+
+    def symbols(self):
+        acc = self.c["ctidTraderAccountId"]
+        self.send(PT["SYMBOLS"], {"ctidTraderAccountId": acc, "includeArchivedSymbols": False})
+        lst = self.wait(PT["SYMBOLS_RES"]).get("symbol") or []
+        by = {s.get("symbolName", "").upper(): s for s in lst}
+        self.sym = {}
+        for name, ct in SYMBOLS.items():
+            s = by.get(ct.upper())
+            if not s:
+                hint = [k for k in by if k.startswith(ct.upper()[:3])][:8]
+                log("Symbol for %s not found ('%s'). Similar: %s" % (name, ct, ", ".join(hint)))
+                continue
+            self.sym[int(s["symbolId"])] = {"name": name, "code": CODE.get(name, name), "digits": 5,
+                                            "bid": None, "ask": None, "t": 0, "m1": [], "m5": [], "m15": []}
+        ids = list(self.sym)
+        if not ids: raise RuntimeError("none of the journal symbols were found on this account")
+        try:
+            self.send(PT["SYMBOL_BY_ID"], {"ctidTraderAccountId": acc, "symbolId": ids})
+            for s in self.wait(PT["SYMBOL_BY_ID_RES"]).get("symbol") or []:
+                if int(s["symbolId"]) in self.sym and s.get("digits") is not None:
+                    self.sym[int(s["symbolId"])]["digits"] = int(s["digits"])
+        except Exception as e:
+            log("Symbol digits not read (%s): using 5" % e)
+        self.send(PT["SUB_SPOTS"], {"ctidTraderAccountId": acc, "symbolId": ids, "subscribeToSpotTimestamp": True})
+        self.wait(PT["SUB_SPOTS_RES"])
+        log("Live prices on for %d symbols: %s" % (len(ids), ", ".join(v["code"] for v in self.sym.values())))
+        self.ask_bars()
+
+    def ask_bars(self):
+        now = int(time.time() * 1000)
+        for sid in self.sym:
+            for per in (M1, M5, M15):
+                self.queue.append({"ctidTraderAccountId": self.c["ctidTraderAccountId"], "symbolId": sid, "period": per,
+                                   "fromTimestamp": now - 24 * 3600 * 1000, "toTimestamp": now + 60000})
+        self.last_bars = time.time()
+
+    # ---------------- incoming
+    def handle(self, pt, p):
+        if pt == PT["SPOT"]:
+            s = self.sym.get(int(p.get("symbolId", -1)))
+            if not s: return
+            if p.get("bid") is not None: s["bid"] = int(p["bid"]) / 1e5
+            if p.get("ask") is not None: s["ask"] = int(p["ask"]) / 1e5
+            ts = int(p["timestamp"]) / 1000 if p.get("timestamp") else time.time()
+            s["t"] = ts
+            if p.get("bid") is not None: self.tick(s, s["bid"], ts)
+            self.dirty = True
+        elif pt == PT["TRENDBARS_RES"]:
+            s = self.sym.get(int(p.get("symbolId", -1)))
+            per = int(p.get("period", 0))
+            if not s or per not in STEP: return
+            rows = []
+            for b in p.get("trendbar") or []:
+                lo = int(b.get("low", 0))
+                rows.append([int(b["utcTimestampInMinutes"]) * 60, (lo + int(b.get("deltaOpen", 0))) / 1e5,
+                             (lo + int(b.get("deltaHigh", 0))) / 1e5, lo / 1e5, (lo + int(b.get("deltaClose", 0))) / 1e5])
+            rows.sort()
+            key = KEY[per]
+            old = s[key]
+            if old and rows and old[-1][0] == rows[-1][0]:          # keep what the ticks saw in the running candle
+                r, o = rows[-1], old[-1]
+                r[2], r[3], r[4] = max(r[2], o[2]), min(r[3], o[3]), o[4]
+            if old and rows and old[-1][0] > rows[-1][0]:            # ticks already started a newer candle
+                rows.append(old[-1])
+            s[key] = rows
+            self.dirty = True
+        elif pt == PT["HEARTBEAT"]:
+            pass
+        elif pt in (PT["TOKEN_INVALIDATED"], PT["CLIENT_DISCONNECT"], PT["ACCOUNT_DISCONNECT"]):
+            raise ConnectionResetError("cTrader ended the session (%d) %s" % (pt, p.get("reason", "")))
+        elif pt in (PT["OA_ERROR"], PT["ERROR"]):
+            log("cTrader error:", p.get("errorCode"), p.get("description", ""))
+
+    def tick(self, s, price, ts):
+        for key, step in (("m1", 60), ("m5", 300), ("m15", 900)):
+            k = int(ts // step * step)
+            rows = s[key]
+            if rows and rows[-1][0] == k:
+                r = rows[-1]; r[2] = max(r[2], price); r[3] = min(r[3], price); r[4] = price
+            elif not rows or rows[-1][0] < k:
+                rows.append([k, price, price, price, price])
+                if len(rows) > 1600: del rows[:-1500]
+
+    # ---------------- outgoing files
+    def num(self, v, d):
+        return None if v is None else round(v, d)
+
+    def bar(self, r, d):
+        return {"t": nys(r[0]), "o": self.num(r[1], d), "h": self.num(r[2], d), "l": self.num(r[3], d), "c": self.num(r[4], d)}
+
+    def write_live(self):
+        now = time.time()
+        out = {"_utc": int(now * 1000), "_t": nys(now, True), "_src": "openapi"}
+        for s in self.sym.values():
+            if s["bid"] is None or not s["m15"]: continue
+            d = s["digits"]
+            e = {"bid": self.num(s["bid"], d), "ask": self.num(s["ask"], d), "t": nys(s["t"] or now, True)}
+            if s["m1"]: e["bar1"] = self.bar(s["m1"][-1], d)
+            if s["m5"]: e["bar5"] = self.bar(s["m5"][-1], d)
+            e["bar15"] = self.bar(s["m15"][-1], d)
+            out[s["code"]] = e
+        swap(os.path.join(OUT, "live.json"), json.dumps(out, separators=(",", ":")) + "\n")
+
+    def write_bars(self):
+        now = time.time()
+        frm = now - 24 * 3600
+        out = {"_utc": int(now * 1000), "_src": "openapi"}
+        for s in self.sym.values():
+            d = s["digits"]
+            out[s["code"]] = {k: [[nys(r[0]), self.num(r[1], d), self.num(r[2], d), self.num(r[3], d), self.num(r[4], d)]
+                                  for r in s[k] if r[0] >= frm] for k in ("m1", "m5", "m15")}
+        swap(os.path.join(OUT, "live_bars.json"), json.dumps(out, separators=(",", ":")) + "\n")
+
+    def run(self):
+        last_hb = time.time()
+        bars_written = 0
+        while True:
+            t = self.ws.recv()
+            if t is not None:
+                m = json.loads(t)
+                self.handle(m.get("payloadType"), m.get("payload") or {})
+            now = time.time()
+            if now - last_hb >= 10:
+                self.send(PT["HEARTBEAT"]); last_hb = now
+            if self.queue and now - self.last_req >= 0.3:
+                self.send(PT["TRENDBARS"], self.queue.pop(0)); self.last_req = now
+            if now - self.last_bars >= BARS_EVERY:
+                self.ask_bars()
+            if self.dirty and now - self.last_write >= WRITE_EVERY:
+                self.write_live(); self.dirty = False; self.last_write = now
+            if not self.queue and self.last_bars > bars_written and now - self.last_req > 2:
+                self.write_bars(); bars_written = now
+            if self.c.get("expiresAt") and self.c["expiresAt"] - now < 3 * 86400 and self.c.get("refreshToken"):
+                try: self.refresh()
+                except Exception as e: log("Token refresh failed:", e); self.c["expiresAt"] = now + 3600 * 6 + 3 * 86400
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    if not os.path.exists(CRED):
+        log("No credentials yet. Run the setup first (Set up cTrader Live Feed.command).")
+        time.sleep(60); sys.exit(1)
+    wait = 2
+    while True:
+        try:
+            f = Feed(load_cred())
+            f.connect()
+            wait = 2
+            f.run()
+        except KeyboardInterrupt:
+            log("Stopped."); return
+        except ConnectionResetError as e:
+            log("Reconnecting:", e); wait = 2
+        except Exception as e:
+            log("Connection problem:", e)
+            if os.environ.get("SFP_DEBUG"): traceback.print_exc()
+        try: f.ws.close()
+        except Exception: pass
+        time.sleep(wait + random.random())
+        wait = min(wait * 2, 60)
+
+
+def setup():
+    print("\nSFP Journal live feed: cTrader Open API setup")
+    print("Paste each value and press Return. Secrets are not shown while you paste.")
+    print("They are saved only on this Mac, in %s (readable by you only).\n" % CRED)
+    old = {}
+    if os.path.exists(CRED):
+        old = load_cred()
+        print("Existing settings found: press Return on a line to keep the saved value.\n")
+    def ask(label, key, secret=False):
+        v = (getpass.getpass if secret else input)("%s%s: " % (label, " (saved)" if old.get(key) else ""))
+        return v.strip() or old.get(key, "")
+    c = {"clientId": ask("Client ID", "clientId"), "clientSecret": ask("Client Secret", "clientSecret", True),
+         "accessToken": ask("Access token", "accessToken", True), "refreshToken": ask("Refresh token", "refreshToken", True),
+         "accountNumber": ask("Pepperstone account number (the number shown in cTrader)", "accountNumber")}
+    if not all(c[k] for k in ("clientId", "clientSecret", "accessToken", "accountNumber")):
+        print("\nClient ID, Client Secret, access token and account number are all needed. Nothing saved."); sys.exit(1)
+    if old.get("accountNumber") == c["accountNumber"] and old.get("accessToken") == c["accessToken"]:
+        c["ctidTraderAccountId"], c["isLive"] = old.get("ctidTraderAccountId"), old.get("isLive")
+    c["expiresAt"] = old.get("expiresAt") if old.get("accessToken") == c["accessToken"] else int(time.time() + 25 * 86400)
+    save_cred(c)
+    print("\nSaved. Testing the connection...")
+    f = Feed(load_cred())
+    for attempt in range(2):
+        try:
+            f.connect(); break
+        except ConnectionResetError:
+            f.ws.close(); f = Feed(load_cred())
+    end = time.time() + 6
+    while time.time() < end:
+        t = f.ws.recv()
+        if t: m = json.loads(t); f.handle(m.get("payloadType"), m.get("payload") or {})
+    got = [s["code"] for s in f.sym.values() if s["bid"] is not None]
+    f.ws.close()
+    print("\nWorks: prices received for %d of %d symbols (%s)." % (len(got), len(f.sym), ", ".join(got) or "market closed?"))
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if "--test-host" in a: TEST["host"] = a[a.index("--test-host") + 1]
+    if "--test-port" in a: TEST["port"] = int(a[a.index("--test-port") + 1])
+    if "--insecure" in a: TEST["insecure"] = True
+    if "--out" in a: OUT = a[a.index("--out") + 1]
+    if "--cred" in a: CRED = a[a.index("--cred") + 1]; CRED_DIR = os.path.dirname(CRED)
+    try:
+        setup() if "--setup" in a else main()
+    except KeyboardInterrupt:
+        pass
+    except Exception as e:
+        print("\nProblem:", e); sys.exit(1)

@@ -1,0 +1,20 @@
+# secrets: never commit
+.sfp-openapi/
+credentials*.json
+*.pem
+*.key
+.env*
+
+# personal journal data, prices, live files
+journal-data.json
+local-journal/
+data_live/
+*.csv
+live.json
+live_bars.json
+*.log
+
+# local / OS
+.DS_Store
+__pycache__/
+*.pyc
