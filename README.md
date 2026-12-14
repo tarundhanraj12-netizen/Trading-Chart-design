@@ -12,6 +12,7 @@ The current project is **Market Desk**: a live charting workspace in the journal
 | `local-app/` | `build_local.py` + `shim.js`: they turn an app file into the local Mac version, served by `server.py` on localhost:8765. |
 | `live-feed/` | `live_feed.py`: cTrader Open API → `~/TradingCharts/live/live.json` and `live_bars.json`. Also its macOS setup script and `fake_server.py` for tests. |
 | `cbot/` | `JournalExporter.cs`: the cTrader cBot that exports the CSV price files. |
+| `docs/PROJECT_CONTEXT.md` | **Start here:** rules, process, session rules, architecture, open decisions. |
 | `docs/` | Engine audit, Market Desk spec (v3, approved), opacity audit, build log (every stage, test result and SHA-256), screenshots. |
 | `tests/` | Playwright test scripts used for each stage, with `tests/harness/reg.sh` (the full regression). |
 
