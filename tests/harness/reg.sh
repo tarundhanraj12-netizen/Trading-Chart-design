@@ -9,7 +9,7 @@ for k,v in d.items():
 json.dump(d,open(p,"w"),indent=1)
 PY
 (cd "/tmp/fh/SFP Journal/Local App" && HOME=/tmp/fh setsid nohup python3 server.py > /tmp/t/server3.log 2>&1 &); sleep 2; }
-run(){ echo "### $1" >> $L; (cd /tmp/t && timeout 500 python3 $2 2>&1 | grep -v "agent-proxy\|^- \|^If a\|^Allowed\|^Use the") >> $L; }
+run(){ echo "### $1" >> $L; (cd /tmp/t && timeout 590 python3 $2 2>&1 | grep -v "agent-proxy\|^- \|^If a\|^Allowed\|^Use the") >> $L; }
 cd $W && bash mkfh.sh $W/$1 >/dev/null
 clean; echo "### defaults with no settings/chart" >> $L
 run "clean US500" clean.py

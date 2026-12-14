@@ -76,6 +76,6 @@ London 02:00–05:00 ET is the default. Any ✗ suggests New York 07:00–10:00 
 - Never commit credentials or personal journal data (see `.gitignore`). Never publish over the live app without Tarun's go-ahead.
 
 ## Open decisions (14 Dec 2026)
-1. Timeframes: keep the approved 5m–D, or add 1m / W / M (`app/journal-candidate-timeframes.html`)? 1m needs the Open API live feed running on the Mac.
+1. Timeframes: keep the approved 5m–D, or add 1m / W / M (now in `app/journal.html`)? 1m needs the Open API live feed running on the Mac.
 2. Go-ahead to publish the integrated candidate. After a publish, the installed runtime must be checked there.
 3. Next stage order (spec v3): drawing management → comparison → visual memory snapshots → deep history.

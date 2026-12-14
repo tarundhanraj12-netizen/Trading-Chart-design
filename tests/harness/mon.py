@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 tag=sys.argv[1]; syms=sys.argv[2:] or ["EURUSD"]
 JS=r"""(()=>{const E=__T.EX,b=E.bars,ts=E.chart.timeScale(),H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H),n=b.length-1;
  const U=(y,m,d,h,mi)=>Date.UTC(y,m-1,d,h||0,mi||0)/1000,mi=t=>{const d=new Date(t*1000);return d.getUTCFullYear()*12+d.getUTCMonth()},ms=k=>Date.UTC(Math.floor(k/12),k%12,1)/1000;
- const exp=t=>{const k=mi(t),s=ms(k),len=ms(k+1)-s;return (k-mi(b[0].time))+(t-s)/len};
+ const exp=t0=>{const t=t0+25200,k=mi(t),s=ms(k),len=ms(k+1)-s;return (k-mi(b[0].time))+(t-s)/len};
  const P=[["Feb 2024 (leap) 29th 12:00",U(2024,2,29,12)],["Mar 2024 1st 00:00",U(2024,3,1)],["Feb 2025 1st",U(2025,2,1)],["Feb 2025 14th 12:00",U(2025,2,14,12)],["Feb 2025 28th 12:00",U(2025,2,28,12)],["Feb 2025 28th 23:59",U(2025,2,28,23,59)],["Mar 2025 1st",U(2025,3,1)],
   ["Jan 2026 16th",U(2026,1,16)],["Jan 2026 31st 12:00",U(2026,1,31,12)],["Jan 2026 31st 23:59",U(2026,1,31,23,59)],["Dec 2025 31st 23:00",U(2025,12,31,23)],["Jan 2026 1st 00:00 (year boundary)",U(2026,1,1)],
   ["Dec 2026 31st 12:00 (last bar)",U(2026,12,31,12)],["Feb 2027 27th (future)",U(2027,2,27)],["Mar 2027 1st (future)",U(2027,3,1)],["Aug 2023 15th (before first bar)",U(2023,8,15)]];

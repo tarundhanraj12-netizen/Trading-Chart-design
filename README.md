@@ -8,7 +8,8 @@ The current project is **Market Desk**: a live charting workspace in the journal
 
 | Folder | What it is |
 |---|---|
-| `app/` | The journal app: one self-contained HTML file per candidate (plain JS, Lightweight Charts 4.1.3). |
+| `app/journal.html` | The journal app: one self-contained HTML file (plain JS, Lightweight Charts 4.1.3). |
+| `baselines/` | Frozen approved versions, for comparison only. |
 | `local-app/` | `build_local.py` + `shim.js`: they turn an app file into the local Mac version, served by `server.py` on localhost:8765. |
 | `live-feed/` | `live_feed.py`: cTrader Open API → `~/TradingCharts/live/live.json` and `live_bars.json`. Also its macOS setup script and `fake_server.py` for tests. |
 | `cbot/` | `JournalExporter.cs`: the cTrader cBot that exports the CSV price files. |
@@ -16,13 +17,13 @@ The current project is **Market Desk**: a live charting workspace in the journal
 | `docs/` | Engine audit, Market Desk spec (v3, approved), opacity audit, build log (every stage, test result and SHA-256), screenshots. |
 | `tests/` | Playwright test scripts used for each stage, with `tests/harness/reg.sh` (the full regression). |
 
-### App candidates
-| File | Contents | SHA-256 |
+### Which file is authoritative
+| File | Role | SHA-256 |
 |---|---|---|
-| `app/journal-candidate-stage3b.html` | Stages 1, 2, 3A and 3B integrated; timeframes 5m, 15m, 1H, 4H, D (as approved) | `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870` |
-| `app/journal-candidate-timeframes.html` | The same plus 1m, W and M, with the monthly / fractional time-mapping fix (awaiting review) | `1b791df9d9fdaf00b652b85e471f5bc34938dcab1f1bba6bd973ca2866547ce2` |
+| **`app/journal.html`** | **The primary development candidate. All work happens here.** Stages 1–3B, timeframes 1m–M, time-placement fixes, input validation and empty states. | `890332de8a6134ac542cc7e7262b4df15d8f00e557683cfb0a3cbc0c1a366e4e` |
+| `baselines/journal-stage3b-approved.html` | Frozen approved baseline (Stages 1–3B, 5m–D). For comparison only; never edited. | `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870` |
 
-**Live (published) version:** 11 Dec, artifact version `1796990986-d0e5`, SHA-256 `e4f8bdb15141049f9b02c8aeea994a645b23650b510f883775e26cf816d6e955`. It is not in this repository and is not changed from here.
+**Live (published) app:** 11 Dec, artifact version `1796990986-d0e5`, SHA-256 `e4f8bdb15141049f9b02c8aeea994a645b23650b510f883775e26cf816d6e955`. It is not in this repository and is not changed from here.
 
 ## Status (14 Dec 2026)
 - **Stage 0:** backups. Done.
@@ -30,7 +31,9 @@ The current project is **Market Desk**: a live charting workspace in the journal
 - **Stage 2:** price scale (Auto, Manual, Fit visible / week / trading day / London / New York, Reset). Done.
 - **Stage 3A:** per-drawing line and fill opacity, tool defaults. Provisionally approved.
 - **Stage 3B:** ICT Everything, Zones and Positions strength. Provisionally approved.
-- **Timeframes 1m / W / M:** built, awaiting review.
+- **Timeframes 1m / W / M:** built and in the primary. 1m depends on the Open API feed, which is **not yet verified with real cTrader**.
+- **Reliability pass:** time placement on all timeframes, input validation, empty states. See the log.
+- **Not verified:** the installed Mac app and the real Open API feed (`docs/MAC_RUNTIME_CHECKLIST.md`).
 - **Next stages (need approval):** drawing management, comparison, visual memory snapshots, deep history.
 
 Details: `docs/MARKET_DESK_LOG.md`.

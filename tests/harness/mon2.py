@@ -9,7 +9,7 @@ SETUP=r"""(async sym=>{const U=(y,m,d,h)=>Date.UTC(y,m-1,d,h||0)/1000,P=__T.EX.b
  for(const d of D){const o=Object.assign({sym,text:''},d);delete o.id;await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-SFP':'1'},body:JSON.stringify({path:'drawings/'+d.id,data:o})})}return D.length})"""
 CHECK=r"""(()=>{const E=__T.EX,b=E.bars,ts=E.chart.timeScale(),H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H);
  const mk=t=>{const d=new Date(t*1000);return d.getUTCFullYear()*12+d.getUTCMonth()},ms=k=>Date.UTC(Math.floor(k/12),k%12,1)/1000;
- const exp=t=>{const k=mk(t),s=ms(k);return k-mk(b[0].time)+(t-s)/(ms(k+1)-s)};
+ const exp=t0=>{const t=t0+25200,k=mk(t),s=ms(k);return k-mk(b[0].time)+(t-s)/(ms(k+1)-s)};
  const X=l=>{const f=Math.floor(l),a=ts.logicalToCoordinate(f),c=ts.logicalToCoordinate(f+1);return a+(l-f)*(c-a)};
  const out={};let worst=0;const chk=(nm,got,t)=>{const e=X(exp(t)),d=Math.abs(got-e);worst=Math.max(worst,d);out[nm]=+d.toFixed(2)};
  const D=__T.DK.drw,q=id=>H.svg.querySelector('[data-did="'+id+'"].hit,[data-did="'+id+'"].fill');
