@@ -177,7 +177,7 @@ All nine tabs use the same top bar, tokens, type and components. Their content l
   - the month calendar;
   - Back up now.
   
-  Every item has a tooltip; » reopens the column. It is independent of the right and bottom panels.
+  Asset rows are 32 px; codes are 9.5 px; the short-bias ▼ is `#FF5C66`; open workflow rings are `#646E7F`. Every item has a native tooltip; » reopens the column. It is independent of the right and bottom panels. At 1440×900 it holds 11 assets with 7 px spare; more assets scroll and are never clipped.
 - **Plot sizes at 1440×900 (measured on the boards):**
   - all open 796×554
   - bottom collapsed 796×708
@@ -186,6 +186,8 @@ All nine tabs use the same top bar, tokens, type and components. Their content l
   - left collapsed 952×554
   - left + right collapsed 1202×554
   - left + right + bottom collapsed 1202×708
+  - left + bottom collapsed 952×708
+  - all 8 combinations are tested in M6 (`docs/F0_REVIEW.md` §5a)
 - **Bottom panel:** the chevron collapses it to its tab bar. Clicking a tab expands it. State is remembered per device, and the chart resizes without losing position.
 - **Focus:** as today, restores the exact layout on exit.
 - **Narrow windows:**

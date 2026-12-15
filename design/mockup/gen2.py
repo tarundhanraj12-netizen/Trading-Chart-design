@@ -95,7 +95,7 @@ def page(W,H,collapsed=False,rc=False,tab='Chart',lc=False):
     for t,sub,st in wf:
         if st=='done': mark=f'<span style="width:{round(18*k)}px;height:{round(18*k)}px;border-radius:50%;background:{T["chk"]};display:grid;place-items:center;flex:none">{ic("check",str(round(12*k)),"#05230F","2.4")}</span>'
         elif st=='cur': mark=f'<span style="width:{round(18*k)}px;height:{round(18*k)}px;border-radius:50%;box-sizing:border-box;border:2px solid {T["acc"]};flex:none;display:grid;place-items:center"><span style="width:6px;height:6px;border-radius:50%;background:{T["acc"]}"></span></span>'
-        else: mark=f'<span style="width:{round(18*k)}px;height:{round(18*k)}px;border-radius:50%;box-sizing:border-box;border:1.5px solid {T["bd2"]};flex:none"></span>'
+        else: mark=f'<span style="width:{round(18*k)}px;height:{round(18*k)}px;border-radius:50%;box-sizing:border-box;border:1.5px solid #646E7F;flex:none"></span>'
         A(f'<button type="button" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:{round(34*k)}px;padding:0 {round(8*k)}px;border:0;border-radius:7px;background:{T["s2"] if st=="cur" else "transparent"};color:{T["t1"]};text-align:left;cursor:pointer">'
           f'<span style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:{fs(12.5)};font-weight:{600 if st!="open" else 500};color:{T["t1"] if st!="open" else T["t2"]}">{t}</span><span style="font-size:{fs(11)};color:{T["t3"]}">{sub}</span></span>{mark}</button>')
     A('</div>')
@@ -289,25 +289,25 @@ def left_strip(A,m,y0,LW,lh,r,k,fs):
     bw=LW-12
     A(f'<aside aria-label="Markets and workflow (collapsed)" style="position:absolute;left:{m}px;top:{y0}px;width:{LW}px;height:{lh}px;box-sizing:border-box;background:{T["s1"]};border:1px solid {T["bd"]};border-radius:{r}px;display:flex;flex-direction:column;align-items:center;padding-top:{round(6*k)}px;gap:{round(2*k)}px;overflow:hidden">')
     A(f'<button type="button" aria-label="Expand markets and workflow" aria-expanded="false" title="Expand markets and workflow" style="width:{bw}px;height:{round(28*k)}px;border:1px solid {T["bd2"]};border-radius:7px;background:{T["s2"]};color:{T["t2"]};display:grid;place-items:center;cursor:pointer;flex:none">{ic("expandr",str(round(14*k)))}</button>')
-    lab=lambda t:f'<span style="font-size:{fs(9)};font-weight:700;letter-spacing:.08em;color:{T["t3"]};margin:{round(8*k)}px 0 {round(2*k)}px">{t}</span>'
+    lab=lambda t:f'<span style="font-size:{fs(9)};line-height:{round(12*k)}px;height:{round(12*k)}px;font-weight:700;letter-spacing:.08em;color:{T["t3"]};margin:{round(7*k)}px 0 {round(2*k)}px;flex:none">{t}</span>'
     A(lab('MARKETS'))
     mk=[('US500','7,056.1','−0.07%','s',1),('USOIL','78.21','+0.50%','s',0),('US100','25,412.0','+0.12%','s',0),('XAUUSD','2,684.30','+0.21%','l',0),('EURUSD','1.07952','−0.04%','',0),('GBPUSD','1.28297','−0.11%','',0),
         ('USDJPY','151.42','+0.08%','',0),('AUDUSD','0.65412','+0.03%','',0),('USDCHF','0.88931','−0.02%','',0),('NZDUSD','0.59870','+0.06%','',0),('US30','43,198.0','+0.12%','',0)]
     for sy,p,c,b,sel in mk:
         bias={'s':' · weekly short','l':' · weekly long'}.get(b,'')
         mark=''
-        if b: mark=f'<span style="position:absolute;right:2px;top:1px;font-size:{fs(7.5)};line-height:1;color:{T["dn"] if b=="s" else T["upt"]}">{"▼" if b=="s" else "▲"}</span>'
+        if b: mark=f'<span aria-hidden="true" style="position:absolute;right:2px;top:2px;font-size:{fs(8.5)};line-height:1;color:{"#FF5C66" if b=="s" else T["upt"]}">{"▼" if b=="s" else "▲"}</span>'
         code={'US500':'500','US100':'100','US30':'US30','XAUUSD':'XAU','USOIL':'OIL'}.get(sy,sy[:3] if not sy.startswith('USD') else sy[3:])
-        A(f'<button type="button" aria-label="{sy} {p} {c}{bias}" title="{sy}  {p}  {c}{bias}" style="position:relative;width:{bw}px;height:{round(34*k)}px;border:0;border-radius:7px;background:{T["sel"] if sel else "transparent"};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;flex:none">'
+        A(f'<button type="button" aria-label="{sy} {p} {c}{bias}" title="{sy}  {p}  {c}{bias}" style="position:relative;width:{bw}px;height:{round(32*k)}px;border:0;border-radius:7px;background:{T["sel"] if sel else "transparent"};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;flex:none">'
           +(f'<span style="position:absolute;left:0;top:5px;bottom:5px;width:2px;border-radius:2px;background:{T["acc"]}"></span>' if sel else '')
-          +f'{(flag(ASSET[sy][0],round(16*k)) if sy in IDX else sym(sy,round(16*k),T["sel"] if sel else T["s1"]))}<span style="font-size:{fs(8.5)};font-weight:600;color:{T["t1"] if sel else T["t2"]};letter-spacing:.02em">{code}</span>{mark}</button>')
+          +f'{(flag(ASSET[sy][0],round(16*k)) if sy in IDX else sym(sy,round(16*k),T["sel"] if sel else T["s1"]))}<span style="font-size:{fs(9.5)};line-height:{round(12*k)}px;height:{round(12*k)}px;font-weight:600;color:{T["t1"] if sel else T["t2"]};letter-spacing:.01em;white-space:nowrap">{code}</span>{mark}</button>')
     A(f'<span style="width:{bw-8}px;height:1px;background:{T["bd"]};margin-top:{round(6*k)}px;flex:none"></span>')
     A(lab('FLOW'))
     wf=[('Weekly bias','done'),('Weekly profile','done'),('News trigger','cur'),('Execution','open'),('Review','open')]
     for i,(t,st) in enumerate(wf,1):
         if st=='done': mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;background:{T["chk"]};display:grid;place-items:center">{ic("check",str(round(12*k)),"#05230F","2.4")}</span>'
         elif st=='cur': mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;box-sizing:border-box;border:2px solid {T["acc"]};display:grid;place-items:center;color:{T["acc"]};font-size:{fs(10)};font-weight:700">{i}</span>'
-        else: mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;box-sizing:border-box;border:1.5px solid {T["bd2"]};display:grid;place-items:center;color:{T["t3"]};font-size:{fs(10)};font-weight:600">{i}</span>'
+        else: mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;box-sizing:border-box;border:1.5px solid #646E7F;display:grid;place-items:center;color:{T["t3"]};font-size:{fs(10)};font-weight:600">{i}</span>'
         A(f'<button type="button" aria-label="Step {i}: {t}" title="{i} · {t}" style="width:{bw}px;height:{round(26*k)}px;border:0;border-radius:7px;background:{T["s2"] if st=="cur" else "transparent"};display:grid;place-items:center;cursor:pointer;flex:none">{mk_}</button>')
     A(f'<span style="width:{bw-8}px;height:1px;background:{T["bd"]};margin-top:{round(6*k)}px;flex:none"></span>')
     A(lab('LINKS'))
@@ -383,7 +383,7 @@ boards=[('Main.dc.html',1920,1080,False,False,'Chart','Market Desk · 1920×1080
  ('Desk-1440-collapsed.dc.html',1440,900,True,False,'Chart','1440×900 · bottom collapsed',False),('Desk-1440-right.dc.html',1440,900,False,True,'Chart','1440×900 · right collapsed',False),
  ('Desk-1440-both.dc.html',1440,900,True,True,'Chart','1440×900 · both collapsed',False),('Week-1440.dc.html',1440,900,False,False,'Week','Week tab · 1440×900 (U6)',False),
  ('U11-open.dc.html',1440,900,False,False,'Chart','U11 · all three columns open',False),('U11-left.dc.html',1440,900,False,False,'Chart','U11 · left collapsed',True),
- ('U11-left-right.dc.html',1440,900,False,True,'Chart','U11 · left + right collapsed',True),('U11-all.dc.html',1440,900,True,True,'Chart','U11 · left + right + bottom collapsed',True)]
+ ('U11-left-right.dc.html',1440,900,False,True,'Chart','U11 · left + right collapsed',True),('U11-all.dc.html',1440,900,True,True,'Chart','U11 · left + right + bottom collapsed',True),('U11-left-bottom.dc.html',1440,900,True,False,'Chart','U11 · left + bottom collapsed',True)]
 for f,W,H,c,rc,tab,t,lc in boards: open(f'{P}/{f}','w').write(doc(W,H,c,t,rc,tab,lc))
 print('ok',[os.path.getsize(f'{P}/{b[0]}') for b in boards])
 

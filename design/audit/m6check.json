@@ -1,0 +1,1866 @@
+{
+ "000": {
+  "plot": [
+   796,
+   554
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "Desk-1440"
+ },
+ "001": {
+  "plot": [
+   796,
+   708
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "Desk-1440-collapsed"
+ },
+ "010": {
+  "plot": [
+   1046,
+   554
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "Desk-1440-right"
+ },
+ "011": {
+  "plot": [
+   1046,
+   708
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "Desk-1440-both"
+ },
+ "100": {
+  "plot": [
+   952,
+   554
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "U11-left",
+  "strip": {
+   "strip": [
+    56,
+    834
+   ],
+   "scrollOverflow": 0,
+   "spareBottom": 7,
+   "minFont": 8.5,
+   "items": [
+    {
+     "label": "Expand markets and workflow",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "US500 7,056.1 \u22120.07% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "500",
+       "font": 9.5,
+       "contrast": 14.06,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 5.1,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      38,
+      60
+     ]
+    },
+    {
+     "label": "USOIL 78.21 +0.50% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "OIL",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US100 25,412.0 +0.12% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "100",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "XAUUSD 2,684.30 +0.21% \u00b7 weekly long",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "XAU",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25b2",
+       "font": 8.5,
+       "contrast": 8.39,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "EURUSD 1.07952 \u22120.04%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "EUR",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "GBPUSD 1.28297 \u22120.11%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "GBP",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDJPY 151.42 +0.08%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "JPY",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "AUDUSD 0.65412 +0.03%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "AUD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDCHF 0.88931 \u22120.02%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "CHF",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "NZDUSD 0.59870 +0.06%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "NZD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US30 43,198.0 +0.12%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "US30",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 1: Weekly bias",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 2: Weekly profile",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 3: News trigger",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "3",
+       "font": 10,
+       "contrast": 6.06,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "Step 4: Execution",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "4",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 5: Review",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "5",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "New journal entry",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Weekly plan",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "News calendar",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Study library",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Calendar and month stats",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Back up now, last 2026-12-14",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    }
+   ]
+  }
+ },
+ "101": {
+  "plot": [
+   952,
+   708
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "U11-left-bottom",
+  "strip": {
+   "strip": [
+    56,
+    834
+   ],
+   "scrollOverflow": 0,
+   "spareBottom": 7,
+   "minFont": 8.5,
+   "items": [
+    {
+     "label": "Expand markets and workflow",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "US500 7,056.1 \u22120.07% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "500",
+       "font": 9.5,
+       "contrast": 14.06,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 5.1,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      38,
+      60
+     ]
+    },
+    {
+     "label": "USOIL 78.21 +0.50% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "OIL",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US100 25,412.0 +0.12% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "100",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "XAUUSD 2,684.30 +0.21% \u00b7 weekly long",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "XAU",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25b2",
+       "font": 8.5,
+       "contrast": 8.39,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "EURUSD 1.07952 \u22120.04%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "EUR",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "GBPUSD 1.28297 \u22120.11%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "GBP",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDJPY 151.42 +0.08%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "JPY",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "AUDUSD 0.65412 +0.03%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "AUD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDCHF 0.88931 \u22120.02%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "CHF",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "NZDUSD 0.59870 +0.06%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "NZD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US30 43,198.0 +0.12%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "US30",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 1: Weekly bias",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 2: Weekly profile",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 3: News trigger",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "3",
+       "font": 10,
+       "contrast": 6.06,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "Step 4: Execution",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "4",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 5: Review",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "5",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "New journal entry",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Weekly plan",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "News calendar",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Study library",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Calendar and month stats",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Back up now, last 2026-12-14",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    }
+   ]
+  }
+ },
+ "110": {
+  "plot": [
+   1202,
+   554
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "U11-left-right",
+  "strip": {
+   "strip": [
+    56,
+    834
+   ],
+   "scrollOverflow": 0,
+   "spareBottom": 7,
+   "minFont": 8.5,
+   "items": [
+    {
+     "label": "Expand markets and workflow",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "US500 7,056.1 \u22120.07% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "500",
+       "font": 9.5,
+       "contrast": 14.06,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 5.1,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      38,
+      60
+     ]
+    },
+    {
+     "label": "USOIL 78.21 +0.50% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "OIL",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US100 25,412.0 +0.12% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "100",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "XAUUSD 2,684.30 +0.21% \u00b7 weekly long",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "XAU",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25b2",
+       "font": 8.5,
+       "contrast": 8.39,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "EURUSD 1.07952 \u22120.04%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "EUR",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "GBPUSD 1.28297 \u22120.11%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "GBP",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDJPY 151.42 +0.08%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "JPY",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "AUDUSD 0.65412 +0.03%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "AUD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDCHF 0.88931 \u22120.02%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "CHF",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "NZDUSD 0.59870 +0.06%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "NZD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US30 43,198.0 +0.12%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "US30",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 1: Weekly bias",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 2: Weekly profile",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 3: News trigger",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "3",
+       "font": 10,
+       "contrast": 6.06,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "Step 4: Execution",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "4",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 5: Review",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "5",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "New journal entry",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Weekly plan",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "News calendar",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Study library",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Calendar and month stats",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Back up now, last 2026-12-14",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    }
+   ]
+  }
+ },
+ "111": {
+  "plot": [
+   1202,
+   708
+  ],
+  "overlaps": [],
+  "offscreen": [],
+  "clipped": [],
+  "toolbarOverlaps": [],
+  "toolbarOutside": 0,
+  "gaps": {
+   "railToChart": 6,
+   "chartToRight": 6,
+   "chartToBottom": 6
+  },
+  "board": "U11-all",
+  "strip": {
+   "strip": [
+    56,
+    834
+   ],
+   "scrollOverflow": 0,
+   "spareBottom": 7,
+   "minFont": 8.5,
+   "items": [
+    {
+     "label": "Expand markets and workflow",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "US500 7,056.1 \u22120.07% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "500",
+       "font": 9.5,
+       "contrast": 14.06,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 5.1,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      38,
+      60
+     ]
+    },
+    {
+     "label": "USOIL 78.21 +0.50% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "OIL",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US100 25,412.0 +0.12% \u00b7 weekly short",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "100",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25bc",
+       "font": 8.5,
+       "contrast": 6.24,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "XAUUSD 2,684.30 +0.21% \u00b7 weekly long",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "XAU",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      },
+      {
+       "text": "\u25b2",
+       "font": 8.5,
+       "contrast": 8.39,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "EURUSD 1.07952 \u22120.04%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "EUR",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "GBPUSD 1.28297 \u22120.11%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "GBP",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDJPY 151.42 +0.08%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "JPY",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "AUDUSD 0.65412 +0.03%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "AUD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "USDCHF 0.88931 \u22120.02%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "CHF",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "NZDUSD 0.59870 +0.06%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "NZD",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "US30 43,198.0 +0.12%",
+     "title": true,
+     "w": 44,
+     "h": 32,
+     "inside": true,
+     "texts": [
+      {
+       "text": "US30",
+       "font": 9.5,
+       "contrast": 10.64,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 1: Weekly bias",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 2: Weekly profile",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 3: News trigger",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "3",
+       "font": 10,
+       "contrast": 6.06,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      17,
+      23,
+      31
+     ]
+    },
+    {
+     "label": "Step 4: Execution",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "4",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Step 5: Review",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [
+      {
+       "text": "5",
+       "font": 10,
+       "contrast": 6.2,
+       "overflow": false
+      }
+     ],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "New journal entry",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Weekly plan",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "News calendar",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Study library",
+     "title": true,
+     "w": 44,
+     "h": 26,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Calendar and month stats",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    },
+    {
+     "label": "Back up now, last 2026-12-14",
+     "title": true,
+     "w": 44,
+     "h": 28,
+     "inside": true,
+     "texts": [],
+     "bg": [
+      13,
+      18,
+      26
+     ]
+    }
+   ]
+  }
+ }
+}
