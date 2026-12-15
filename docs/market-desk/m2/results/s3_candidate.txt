@@ -1,0 +1,9 @@
+US500 day => {"from": "2026-12-09 18:00", "to": "2026-12-10 16:45", "bars": 92, "candlesInsidePane": true, "allInView": true, "label": "Manual \u25be"}
+US500 lon => {"from": "2026-12-10 02:00", "to": "2026-12-10 04:45", "bars": 12, "candlesInsidePane": true, "allInView": true, "label": "Manual \u25be"}
+US500 ny => {"from": "2026-12-10 07:00", "to": "2026-12-10 09:45", "bars": 12, "candlesInsidePane": true, "allInView": true, "label": "Manual \u25be"}
+EURUSD day => {"from": "2026-12-09 17:00", "to": "2026-12-10 16:45", "bars": 96, "candlesInsidePane": true, "allInView": true, "label": "Manual \u25be"}
+EURUSD lon => {"from": "2026-12-10 02:00", "to": "2026-12-10 04:45", "bars": 12, "candlesInsidePane": true, "allInView": true, "label": "Manual \u25be"}
+EURUSD ny => {"from": "2026-12-10 07:00", "to": "2026-12-10 09:45", "bars": 12, "candlesInsidePane": true, "allInView": true, "label": "Manual \u25be"}
+4H menu items => ['auto', 'vis', 'week', 'day', 'reset']
+errors => []
+exit 0

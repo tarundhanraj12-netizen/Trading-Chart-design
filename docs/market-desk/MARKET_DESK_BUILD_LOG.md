@@ -157,3 +157,44 @@ Paths are scrubbed to `<work>`. No CSVs, journal data or test home are included.
 - **M1 baselines for `mdtabs`/`widths`/`calhdr`:** M3-only selectors.
 
 **New SHA-256 `app/market-desk.html`:** `3ad3a78f6241fe927fb8d342ed8ba2eeed1ba40a1a6346f94c5427bc333d22e5` (script `eea31d1e…`).
+
+## M2 (F1b): colour integration (Tarun's standing go-ahead, T-11)
+**Change script:** `design/build/m2_colours.py`, applied to M3+M4 `3ad3a78f…` (exact-count `R()`, marker `MARKET DESK M2`; the second run exits "M2 already applied"). **New SHA-256: `bb218bca5ede2c488c1f556f9b376b50047c903a7f643c7684dde12cfca9fb07`.**
+
+**What changed (colours only; no geometry, logic, LWC upgrade or stored data):**
+- **Tokens:** every CSS colour literal in the chrome is a token. New tokens are `light-dark(<old light literal>, <spec dark token>)` (`--onacc --onup --knob --teal --tealt --red --redt --amb --ambd`), tints use `color-mix()`, so light values are kept. Filled accent controls (`.btn.pri .msg.u .rvg.on .wkr.pick` hints, `.rptag`) use `--accf` with `--onacc` text; filled green/red result pills use `--onup` text. `.wkev.p1` -> `var(--accs)`.
+- **LWC (Chart, Chart desk, Charts):** `layout.background` = `--plot`, `textColor` = `--ink-chart`, grid = `--grid`, scale borders = `--line` (read through `MC()`, because `light-dark()` tokens do not resolve in `getPropertyValue`). `.exbox` and `.dk-stage` also use `--plot`. Drawing host ink/bg = `--ink-chart`/`--plot`.
+- **U4:** stored drawing colours below 3:1 on `--plot` are painted `#D1D4DC` at paint time. `#131722` swatch shown light, labelled "Ink (shown light on dark charts)", still stores `#131722`.
+- **U5 (approved):** I7 verticals .40 -> .81; I6/I8/I9 .10 -> .12 (I9 outline stays decorative, I10 watermark untouched); Z1 .12, Z2 .17, Z8 .09, Z10 .17; Zones blue labels `#5B8CFF` (lines unchanged); P2 stop fill .27 (default strength; a user-set posFill still applies to both).
+- **Carry-forward:** `--faint` -> `--mut` only in `.tile.done` "—", out-of-month days in the highlighted week, and out-of-month days on result days.
+- **Lead-accepted legibility additions** (needed for "text >= 4.5:1 / lines >= 3:1 on all 9 tabs"; 1, 2, 4 accepted, 3 accepted as revised):
+  1. Label text of stored drawing colours below 4.5:1 (purple 3.07, blue 3.95) is painted in the same hue mixed toward `--ink-chart` until 4.5:1; the channel middle line (70 %) likewise to 3:1. Paint time only.
+  2. Tag text (`drwTag`/`dkTag`) is white or `#05090E`, whichever is >= 4.5:1 on its fill (white on red/green was 3.6-3.9).
+  3. (revised) Dimmed "past" rows/days and inactive impact chips: opacity 1, text `--mut`, subtle `--tint` fill, so they stay visibly dimmer than active/upcoming rows (their text was 2.2-3.5:1 at opacity .45-.6). Impact dots/flag icons are no longer dimmed. Crop: `m2/past-row-before-after.png`.
+  4. Chart desk P/D overlay colours moved to the chart palette (`#f23645/#089981/#8B95A5`), because `#c62828/#2e7d32/#546e7a` were 3.1-3.7:1 on the dark plot.
+- **Kept as they are (listed):** neutral black shadows/scrims (`rgba(0,0,0,..)`, `rgba(16,24,40,..)`), brand logo gradients and app-icon canvas, candle colours `#089981/#f23645` (audited as is; spec `#12C99B` is M15), drawing palette, fib level colours, event-type colours, ICT range-table `#1cac78/#ff4040`, ICT/Zones orange `#ff9800`, review mini-chart colours, lightbox `#fff` text, dead legacy `exPosSvg`, white `E` on the Earnings icon.
+- **No exact token existed, mapped to nearest:** `#26a69a`->`--up`, `#1b7f75`->`--pro`, `#e0301e/#c62828`->`--dn`/`--los`, `#b36200/#b26a00/#f59e0b/#f08a24`->`--warn`, `#2962ff` (chrome)->`--acc`/`--accf`, `#089981` (chrome)->`--up`/`--pro`, `#131722` (tooltips/toasts)->`--soft`, `#7aa2ff`->`--acc`, `#e9eefc/#1f3fbf`->`--accs`/`--acc`, `#808080`->`--mut`, `rgba(124,92,255,.12)`->`--acc` 12 %, `rgba(128,128,140,.35)`->`--line2`, `#fff` knobs/text->`--knob`/`--ink`.
+
+**Results.** Level for every row: **browser test (test data), this Mac.** Base = `3ad3a78f`, run with the same scripts. Evidence: `docs/market-desk/m2/` (`results/`, screenshots, `tests/`).
+
+| Check | Base | Candidate | Result |
+|---|---|---|---|
+| U5 audit read from the candidate (`u5_audit.py`) | today on dark: 13 FAIL (contrast.json) | 35 items: 33 PASS, 2 decorative (I9, I10), **0 FAIL**, every value equals the approved proposal | pass |
+| C scan, 9 tabs 1440x900 (text 4.5 / large 3, lines+icons 3, light surfaces) | 106 problems (text 90, lines 12, light surfaces 4) | **0 problems**, 0 light surfaces, 0 page errors | pass |
+| G geometry (ICT all options + Zones + positions + 74 drawings x palette; Chart m15/1H US500+EURUSD, Chart desk), colour/opacity attributes stripped | reference | identical (613/613, 620/620 elements; `G_geometry_diff.txt`) | pass |
+| S stored drawings/positions (219 docs incl. 8 x `#131722`) before vs after rendering all 9 tabs | — | byte-identical (sha 76a1e5a396e2c6d6 both), `#131722` still stored | pass |
+| U4 paint | `#131722` painted `#131722` | painted `rgb(209,212,220)`; other 7 palette colours unchanged; swatch label "Ink (shown light on dark charts)" | pass |
+| `e2e.py` placement | 0.00 px | 0.00 px, output identical except `ready_ms` | pass |
+| `tf.py`, `err.py`, `empty.py` | reference | byte-identical to base | pass |
+| `mdtabs.py` | 51/51 | 51/51 | pass |
+| Widths, D1, D2, calhdr, `shots.py` | reference | identical; `shots.py` Week light surfaces 4 -> 0 (intended: `.wkev.p1`) | pass |
+| R: `test_draw`, 3A `s3a s3b v3`, 3B `s3c`, price scale `s2 s2b s3`, `smoke1` (older scripts, path-adapted copies) | reference | output identical to base (ids and timestamps masked) | pass |
+| Frozen SHAs | — | journal `e371b8db…`, baselines `890332de…`, `304eec7d…` unchanged | pass |
+
+**Known limitations**
+- Studies tab shows a white iframe page (`{"error": "not found"}` on test data, also in the base). It is outside the DOM scan; the scan cannot see it. Its content is not colour-integrated here.
+- LWC canvases cannot be scanned; their colours are checked by the option values and screenshots, the U5 audit covers the overlays.
+- The ICT watermark and box outline are below threshold by decision (D, E); the scan reports 6 watermark texts as decorative.
+- Not tested: actual Mac app (Inter, drag strip), light theme (kept reversible only by design), 1920 width, Review/Insights with states beyond test data, the Chart-desk dialogs and popovers open (hover/menus), live-feed states.
+
+**M2 revision after lead review (addition 3):** new SHA `bb218bca…fb07`. Re-test (browser test, test data, this Mac): contrast scan 9 tabs 0 problems (0 light surfaces, 0 errors), `mdtabs.py` 51/51, 9 tab shots re-taken. e2e/G/S/R not re-run: the revision is CSS colour/opacity only (6 rules), geometry and logic untouched.

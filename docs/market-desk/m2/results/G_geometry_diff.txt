@@ -1,0 +1,5 @@
+US500_m15: stripped-colour SVG identical=True elements base/cand=613/613 sha256=b4b3aee418617b5d/b4b3aee418617b5d
+US500_h1: stripped-colour SVG identical=True elements base/cand=613/613 sha256=7f159de2a9edae1b/7f159de2a9edae1b
+EURUSD_m15: stripped-colour SVG identical=True elements base/cand=620/620 sha256=2397658e2d7fa30a/2397658e2d7fa30a
+EURUSD_h1: stripped-colour SVG identical=True elements base/cand=620/620 sha256=49ad5951194bfa7d/49ad5951194bfa7d
+desk: stripped-colour SVG identical=True elements base/cand=620/620 sha256=6dbe3f97196ff612/6dbe3f97196ff612

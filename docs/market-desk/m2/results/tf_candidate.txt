@@ -1,0 +1,13 @@
+buttons => ['1m', '5m', '15m', '1H', '4H', 'D', 'W', 'M'] | toolbar height 40
+m1 => {"bars": 1440, "first": "2026-12-13 10:20", "last": "2026-12-14 10:19", "gaps_s": "60/60/60/60/60", "legend": "EURUSD \u00b7 1", "note": "", "ictShapes": 3, "future": 720, "futFirst": "2026-12-14 10:20"}
+m5 => {"bars": 3165, "first": "2026-11-27 07:30", "last": "2026-12-14 10:15", "gaps_s": "300/300/300/300/300", "legend": "EURUSD \u00b7 5", "note": "", "ictShapes": 9, "future": 432, "futFirst": "2026-12-14 10:20"}
+m15 => {"bars": 1056, "first": "2026-11-27 07:30", "last": "2026-12-14 10:15", "gaps_s": "900/900/900/900/900", "legend": "EURUSD \u00b7 15", "note": "", "ictShapes": 9, "future": 144, "futFirst": "2026-12-14 10:30"}
+h1 => {"bars": 266, "first": "2026-11-27 07:00", "last": "2026-12-14 10:00", "gaps_s": "3600/3600/3600/3600/3600", "legend": "EURUSD \u00b7 1H", "note": "", "ictShapes": 0, "future": 36, "futFirst": "2026-12-14 11:00"}
+h4 => {"bars": 68, "first": "2026-11-27 05:00", "last": "2026-12-14 09:00", "gaps_s": "14400/14400/14400/14400/14400", "legend": "EURUSD \u00b7 4H", "note": "", "ictShapes": 0, "future": 10, "futFirst": "2026-12-14 13:00"}
+d1 => {"bars": 818, "first": "2023-10-19 00:00", "last": "2026-12-14 00:00", "gaps_s": "86400/86400/86400/172800/86400", "legend": "EURUSD \u00b7 D", "note": "", "ictShapes": 0, "future": 8, "futFirst": "2026-12-15 00:00"}
+weekly candle = its days [week, days, high, low, open, close] => ['Mon, 30 Nov 2026', 5, True, True, True, True]
+w1 => {"bars": 166, "first": "2023-10-16 00:00", "last": "2026-12-14 00:00", "gaps_s": "604800/604800/604800/604800/604800", "legend": "EURUSD \u00b7 W", "note": "", "ictShapes": 0, "future": 8, "futFirst": "2026-12-21 00:00"}
+mo1 => {"bars": 39, "first": "2023-10-01 00:00", "last": "2026-12-01 00:00", "gaps_s": "2678400/2678400/2592000/2678400/2592000", "legend": "EURUSD \u00b7 M", "note": "", "ictShapes": 0, "future": 6, "futFirst": "2027-01-01 00:00"}
+weekly check => ['Thu, 01 Oct 2026', 5, True, False, True, False]
+errors => []
+exit 0
