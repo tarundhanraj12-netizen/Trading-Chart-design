@@ -119,6 +119,10 @@ The toolbar row spans the main and right columns, as in the vision (full screen 
   
   Steps 1–3 are the app's existing per-asset ticks (`CHK`: bias, profile, news) for the selected asset this week. Execution is done when a trade is logged; Review when that trade is reviewed. Clicking a row opens the place where that step is done.
 - **Quick links.** Real destinations only: New journal entry, Weekly plan (Week tab), News calendar, Study library.
+- **Left column footer (U6).** "Calendar · month stats" fold, folded by default on the Chart tab, as today; then "Charts: ~/SFP Journal" and "Back up now · last <date>", always visible.
+  - On the other 8 tabs the left column shows the calendar, month stats, the green/red note, the folder and Back up now, as on the Week board.
+  - The watchlist rows are 28 px at 1440, so all 11 assets fit.
+- **Chart colours on dark:** see `docs/F0_REVIEW.md` §3, U4 (paint-time light ink for stored colours below 3:1, data unchanged) and U5 (10 opacity/label-colour items).
 - **Toolbar row.** As in the vision, each control or group is its **own small card** on the page background (not one long bar). Left to right:
   - Asset button: symbol, name, "cTrader CFD", chevron; opens the asset list.
   - Segmented timeframes: 1m 5m 15m 1H 4H D W M, one container with the active pill in `accent.fill`.
@@ -164,6 +168,12 @@ The toolbar row spans the main and right columns, as in the vision (full screen 
 All nine tabs use the same top bar, tokens, type and components. Their content layouts are unchanged in F1 (dark theme only) and get their own fidelity pass after the Chart tab, since the vision only shows the Chart tab.
 
 ## 7. Behaviour
+- **Right panel (U2):** a collapse chevron on its tab bar reduces the whole right column (Context panel + Today's Focus) to a **40 px strip** (48 at 1920). The strip holds expand, then Context, Drawings (count), Layers and Today's Focus (2/4) icons, and the weekly bias written vertically. An icon reopens the panel at that tab. It is independent of the bottom panel; state is remembered.
+- **Plot sizes at 1440×900 (measured on the boards):**
+  - all open 796×554
+  - bottom collapsed 796×708
+  - right collapsed 1046×554
+  - both collapsed 1046×708
 - **Bottom panel:** the chevron collapses it to its tab bar. Clicking a tab expands it. State is remembered per device, and the chart resizes without losing position.
 - **Focus:** as today, restores the exact layout on exit.
 - **Narrow windows:**
