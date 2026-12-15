@@ -342,3 +342,60 @@ Patch script: `design/build/m7_toolbar.py`, applied to `4d38161e` (M6 HEAD `db84
 - The asset list is two clicks where the pills were one. Starred assets are on top and tagged; the watchlist (M9) is the quick way later.
 - Asset button has no flag icon; Layers popup right-aligned to its button so it stays on screen.
 - Not tested: 1920; native tooltip rendering; touch; light theme (dark only).
+
+## M8 (F6): the Chart-tab drawing rail as an attached card
+Patch script: `design/build/m8_rail.py`, applied to `c860fe24` (M7 HEAD `d3b036f`). New SHA-256 of `app/market-desk.html`: `c92f8c7776f50bfe2d92e2289919ddcc5c0802a4f1d614b5b7089885573c7bab`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`).
+
+**What changed** (the `.exrail` node: `drwRail` markup order/separators + icon set, and CSS; no tool, engine, overlay, drawing-geometry or stored-data change):
+- The rail is a card as on the board: `--card` fill, 1 px `--line` border, radius 10, 44 px wide, full chart height (224,114 / 44 x 584 at 1440, identical to the board), 8 px top padding, 2 px gap. It was already a separate 44 px column since M5; M8 restyles it.
+- Tool buttons 32 x 32, radius 8, 16 px icons (1.5 px stroke, round caps), `--ink2` ink; hover +4% white; active = accent.soft fill + accent ink; 2 px accent focus ring.
+- Groups with 20 px hairline separators, as on the board: pointer | trend-line group | rectangle, Fibonacci, long/short | range tools, text | magnet, hide, undo, delete selected, remove all. Render order only (`drwRail` draws the same 6 `DT_GRP` groups, rectangle/channel group before Fibonacci). 12 buttons + 4 separators, so the last button lands where the board's last one does.
+- Flyout carets kept (the small corner triangle on a group button, restyled 9 px for the 32 px button); flyout panel re-skinned (card fill, `--line2` border, radius 10). Opens to the right of the rail over the chart, as before.
+- The Chart desk tab's rail (same `drwRail`) keeps its own icons, order and separators: the new behaviour applies only when the rail node is `.exrail`.
+- `drwBar` and `exBarPlace`: **no change needed.** The bar lives in the chart card (the rail is outside it), and stayed clear of the legend, price axis, time axis, toolbar and panels (below).
+
+**Icon substitutions.** From the board's set (`design/mockup/build.py IC`): pointer, trend line, ray, horizontal line, rectangle, Fibonacci, long and short (both use the board's `pos` icon, the label tells them apart), price range (the board's `measure`), text, magnet, hide (`eye`), remove all (`trash`), undo. **No board equivalent, current icon kept (scaled to 16 px):** extended line, horizontal ray, vertical line, arrow, channel, date range, delete selected (also the lock icon in `drwBar`, unchanged). The board's "..." (more) button is **not** added: nothing is hidden, so it would be a dead control (spec: "for anything that doesn't fit").
+
+**V (1440, vs board-Desk-1440 gen2 geometry):** rail card 224,114 / 44 x 584 vs 224,114 / 44 x 584 (0 px); first tool (pointer) 230,123 / 32 x 32 vs 230,123 (0 px); last tool (remove all) 230,541 vs 230,541 (0 px); separators 20 x 1 at x 236. Chart card moved 0 px (274,114 / 864 x 584).
+
+**Results (all `browser test (test data)`, 1440x928 viewport = 1440x900 app area, fake home, 8765 test server only; logs in `docs/market-desk/m8/logs/`)**
+
+| Check | Result |
+|---|---|
+| Every tool draws: 15 tools (6 group leads and every flyout item) each create 1 drawing/position, select it, show `drwBar`, and delete via the rail "Delete selected" (`rail.py`) | pass for 14. `text`: created, selected, bar shown; after the text is committed (Enter) nothing is selected, so "Delete selected" has nothing to delete: **identical in base** (diagnosed with a probe; existing behaviour, not changed) |
+| Rail state snapshot base (`c860fe24`) vs candidate (all drawings, selection, bar, magnet, hide, undo, clear prompt) | identical apart from the `made` timestamp on long/short |
+| Magnet, hide toggle on/off; undo; clear opens its prompt | as base |
+| `drwBar` clear of legend, price axis, time axis (inside chart card), toolbar, panels, rail: all 8 M6 states x US500 / EURUSD x 15m + a rotating 2nd TF (`m6/matrix.py`, T6) | 32 / 32 true |
+| Matrix T1 (plot sizes), T2, T3, T4, T5, T7 (Focus), T8 in all 8 states | all pass; stored data identical; 0 page errors |
+| e2e placement US500, EURUSD m15 / h1 / d1 | 0.00 px everywhere (output identical to M7 except `ready_ms`) |
+| G (`geom`) / S stored drawings | identical to M7 |
+| V rail card + first / last tool within +-4 px | 0 px (above) |
+| tf, err, empty, mdtabs (51 / 51), shots, test_draw, s2, s2b_m5, s3, s3a, s3b, s3c, smoke1, layout | output identical to the M7 run |
+| v3_m5 | identical except the random id of the stored text drawing |
+| `ctrl.py` (55 toolbar actions, state snapshot after each) | 55 / 55 identical to the M7 candidate run |
+
+**Tests added** (`docs/market-desk/m8/tests/`): `rail.py` (every tool + flyout shots), `vrail.py` (V), `side.py` (before/after composer), `run_m8.sh` (M7 runner + matrix, ctrl, rail), `ctrl.py` (M7 copy, writes to `m8`). Screenshots: `docs/market-desk/m8/shots/` (`rail_board_before_after.png`: board / before / after; `fly_{trend,rect,long,prange}_before_after.png`; `chart_tab_after_M8.png`).
+
+**Known limitations**
+- The trend group's lead button shows the last-used tool of that group (existing `DRW.grp` behaviour), so after a session it may show the arrow's current-style icon rather than the board's trend icon.
+- Flyout items in the trend / channel / date-range groups mix board-set icons and current ones (see substitutions).
+- The flyout opens over the chart legend area (as before).
+- Not tested: 1920; light theme (dark only); touch; the Chart desk tab's own rail was only covered by the existing R tests (it keeps its old icons).
+
+**Draft commit message**
+```
+M8 (F6): drawing rail as an attached card (44 px card, 32 px tools, 16 px board icons, grouped)
+
+Chart-tab rail restyled as a card as on board-Desk-1440: card fill/border/radius 10,
+32 px tool buttons, 20 px group separators, flyout carets, accent active state,
+16 px line icons from the board set (tools without a board equivalent keep their icon).
+Render order/separators and CSS only: drwRail click logic, drwBar/exBarPlace, DT, DT_GRP,
+DT_PAL, drawing geometry and stored data unchanged. Chart desk rail unchanged.
+
+Tests (browser test, test data): every tool draws/selects/shows drwBar/deletes (state identical
+to base); drwBar clear in all 8 M6 states on US500+EURUSD (32/32); e2e 0.00 px; G/S identical;
+V rail card and first/last tool 0 px vs board; R identical to M7; ctrl 55/55; mdtabs 51/51.
+app/market-desk.html sha256 c92f8c7776f50bfe2d92e2289919ddcc5c0802a4f1d614b5b7089885573c7bab
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+```

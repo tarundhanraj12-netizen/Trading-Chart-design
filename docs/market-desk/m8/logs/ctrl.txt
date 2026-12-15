@@ -1,0 +1,39 @@
+{
+ "asset_list_rows": 13,
+ "tf_buttons": 8,
+ "scale_items": 7,
+ "feed_in_replay": [
+  null,
+  "Replay"
+ ],
+ "feed_offline": [
+  null,
+  "Offline",
+  "mdfeed off"
+ ],
+ "feed_forced_live": [
+  null,
+  "Live \u00b7 cTrader",
+  "mdfeed on"
+ ],
+ "ict_popup": [
+  "ict"
+ ],
+ "zones_popup": [
+  "zones",
+  "exwl"
+ ],
+ "layers_popup": [
+  "ict",
+  "zones",
+  "drw",
+  "pos"
+ ],
+ "line_tool": "trend",
+ "fibclr_prompt": false,
+ "scale_menu_closes_on_Escape": true,
+ "scale_menu_closes_on_outside_click": true,
+ "errors": []
+}
+55 snapshots
+exit 0
