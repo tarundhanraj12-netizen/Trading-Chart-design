@@ -198,3 +198,37 @@ Paths are scrubbed to `<work>`. No CSVs, journal data or test home are included.
 - Not tested: actual Mac app (Inter, drag strip), light theme (kept reversible only by design), 1920 width, Review/Insights with states beyond test data, the Chart-desk dialogs and popovers open (hover/menus), live-feed states.
 
 **M2 revision after lead review (addition 3):** new SHA `bb218bca…fb07`. Re-test (browser test, test data, this Mac): contrast scan 9 tabs 0 problems (0 light surfaces, 0 errors), `mdtabs.py` 51/51, 9 tab shots re-taken. e2e/G/S/R not re-run: the revision is CSS colour/opacity only (6 rules), geometry and logic untouched.
+
+## M5 (F3): Chart-tab grid at the 1440 board sizes
+Patch script: `design/build/m5_grid.py`, applied to `bb218bca` (M2 HEAD `2cf7704`). New SHA-256 of `app/market-desk.html`: `682026ee8e3bb9b23c00cd262fe1436ca878315eca1992918ad0d799e903164a`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`).
+
+**What changed** (Chart tab only; `execHtml` containers and CSS): `.exw2` is a grid, 6 px gutters, rows toolbar 48 / chart row / bottom 190, columns main + right 290. Rail 44 + 6 gap + chart card. Left column unchanged (212 + 6, M3+M4). The 1440 values apply at every width above 860 px (1920 values: M16, T-10).
+**Region content before M7-M14:** toolbar row = existing toolbar; rail slot = the existing rail node stretched to 44 x full height; chart card = existing `.exbox` mounted by `exMount` (unchanged); right column = existing Panels aside (Session rules, Be active, Zones), unchanged inside; bottom panel = **interim: empty until M14 (lead T-13)**, a bordered card with no text and no controls; the area under the right column stays empty until M13.
+**Panels toggle** (button, `]`, `sfpExSide`): kept; shows/hides the right column; default is now open (only a stored explicit off keeps it closed). The e2e "panels open" step now toggles open -> closed, so its label flips: both states are measured (0.00 px) across the load and panels steps. Retired in M11.
+**Focus:** logic unchanged; CSS drops the grid to one full-window cell and hides the bottom panel. **Not changed:** chart engine, overlays, drawing geometry, logic, other tabs.
+
+**Measuring:** the test build runs in the Mac `.desk` shell, which has a 28 px drag strip above the top bar. V is measured at viewport 1440x928 (strip + 1440x900 app area), tops relative to the top bar. One literal 1440x900 viewport run for reference: chart card 864x556, plot 800x526 (28 px shorter, as expected).
+
+| V region (1440x900 app area) | board | app | delta |
+|---|---|---|---|
+| top bar | 54 high | 54 | 0 |
+| left | 212 x 834 | 212 x 834 | 0 |
+| toolbar row | 1210 x 48 | 1210 x 48 | 0 |
+| rail | 44 x 584 | 44 x 584 | 0 |
+| chart card | 864 x 584 | 864 x 584 | 0 |
+| plot (LWC paneSize, excl. scales) | 796 x 554 | 800 x 554 | +4 w (at the +-4 limit; LWC auto price-scale width 64 vs 68; engine untouched) |
+| right | 290 x 584 | 290 x 584 | 0 |
+| bottom | 914 x 190 | 914 x 190 | 0 |
+
+| Check | Result | Level |
+|---|---|---|
+| V (above) | pass; plot at the +-4 limit | browser test (test data) |
+| Focus on/off (key, button + Esc): boxes, logical range, price range | identical | browser test (test data) |
+| e2e placement, US500+EURUSD m15/h1/d1 | 0.00 px everywhere (load, zoom+pan, resize, panels, Focus, replay, reload) | browser test (test data) |
+| G: overlay + drawing SVG dumps, 5 views (base box forced to 864x584 so plot is identical) | identical (613/613/620/620/620 nodes); S stored drawings identical | browser test (test data) |
+| tf, err, empty | identical to base except toolbar height 40 -> 48 (intended) | browser test (test data) |
+| mdtabs 9 tabs | 51/51, same as base; shots metrics identical | browser test (test data) |
+| test_draw, s2, s3, s3a, s3b, s3c, smoke1 | no errors; only layout-dependent numbers differ (pane height, click points, drag prices, Chart text length) | browser test (test data) |
+| s2b, v3 | **obsolete assumptions** (default Panels off; hard-coded click x beyond the narrower chart): failed in the unmodified scripts (kept: `results/s2b_cand.txt`, `v3_cand.txt`). Replacements `t/m5/s2b_m5.py`, `v3_m5.py` set `sfpExSide` to explicit off: identical to base except layout numbers, toolbar 48, random id | browser test (test data) |
+
+**Known limitations / untested:** phone layout (<= 860 px) hides the bottom card, untested; widths other than 1440/1920 and 1500 (s2b) not measured; 1920 uses 1440 values (M16); right-column text is cramped at 290 px (content unchanged until M12/M13); Studies is an iframe. Evidence: `docs/market-desk/m5/` (main sheet `shots/m5-chart-board-before-after.png`: board, after, before, Focus after).

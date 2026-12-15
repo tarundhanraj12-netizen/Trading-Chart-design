@@ -491,6 +491,22 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 }
 @media(max-width:1320px){.mdname span{display:none}.mdbrand{width:auto}.mdnav .mdtl{display:none}.mdnav button{padding:0 10px}}
 @media(max-width:860px){.mdtop{position:sticky;top:0;gap:10px;padding:0 10px}.mdname{display:none}.mdclock span{display:none}.mdright .mcal{display:inline-flex}}
+/* MARKET DESK M5 */
+/* ---------- MARKET DESK M5: Chart-tab grid (board-Desk-1440; 1440 values at every width above 860 px) ---------- */
+.main:has(>.exw2 .exmain){padding:0;gap:0}
+.exw2{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(48px,auto) minmax(0,1fr) 190px;gap:6px;height:var(--mdh);min-height:560px;padding:6px 6px 6px 0;box-sizing:border-box}
+.exw2.exsb{grid-template-columns:minmax(0,1fr) 290px}
+.exw2 .exmain{display:contents}
+.exw2 .extb{grid-column:1/-1;grid-row:1;min-height:48px}
+.exw2 .exslot{grid-column:1;grid-row:2}
+.exw2 .exside{grid-column:2;grid-row:2;width:auto;min-height:0}
+.exw2 .exbp{grid-column:1;grid-row:3;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.exw2 .exbox{margin-left:50px}
+.exw2 .exrail{left:-51px;top:-1px;width:44px;height:calc(100% + 2px);max-height:none;box-sizing:border-box;align-items:center}
+.exw2.focus,.exw2.focus.exsb{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:0}
+.exw2.focus .exbp{display:none}
+.exw2.focus .exslot{grid-column:1;grid-row:1}
+@media(max-width:860px){.exw2 .exbp{display:none}.exw2,.exw2.exsb{grid-template-rows:auto minmax(320px,1fr)}.exw2.exsb{grid-template-columns:minmax(0,1fr)}.exw2 .exside{grid-column:1;grid-row:3;max-height:300px}}
 </style>
 </head>
 <body>
@@ -682,7 +698,7 @@ const DN3=d=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt(d).getUTCDay()];
 /* Market Desk stage 1 (14 Dec 2026): the Chart tab's layout. Same data and calculations as before (exData, exRules, exSugg, slActiveHtml, ICT, zones);
    only the place on screen changed: compact toolbar, large chart, collapsible right sidebar (closed by default), Layers menu, Focus Mode. */
 const EXL0={ict:true,zones:true,pos:true};let EXLAY=Object.assign({},EXL0);try{Object.assign(EXLAY,JSON.parse(localStorage.getItem("sfpExLay")||"{}"))}catch(e){}
-try{S.exSide=localStorage.getItem("sfpExSide")==="1"}catch(e){}
+try{S.exSide=localStorage.getItem("sfpExSide")!==""}catch(e){}
 const exLaySave=()=>{try{localStorage.setItem("sfpExLay",JSON.stringify(EXLAY))}catch(e){}};
 function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(today).getUTCDay(),all=assets();
   let list=all.filter(a=>P[a]&&P[a].star);const starred=list.length>0;if(!starred)list=all.slice();if(all.indexOf(EX.sym)<0)EX.sym=list[0];
@@ -713,7 +729,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
       '<details data-exsec="ba"'+(op("ba")?" open":"")+'><summary>Be active this week</summary>'+slActiveHtml(wk).replace('<section class="card bact slact ba2"','<section class="bact slact ba2 exba"')+'</details>'+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
       (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>')+'</aside>'}
-  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'</div>';
+  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"></section></div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
    (through live prices, redraws, Focus Mode, switching away and back, reloads) until Auto or Reset. Fit visible / week / session set a manual range
