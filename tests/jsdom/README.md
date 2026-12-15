@@ -10,3 +10,4 @@ Used for M2W because no real browser was available in Claude's cloud workspace. 
   - zero page errors;
   - `csslint.js`: every added or changed CSS rule must be rooted at `.wk2`, `.chw`, `.chg`, `.ec` or `#studyEl`; no `:root` change.
 - Fixed clock 2026-12-15 08:10 New York. `fixture.json` and the price files are synthetic (made by `make_fixture.js` / `prices.js`); no journal data.
+- `node week_timeline.js <app.html>`: focused checks of the Week tab (the week timeline): 12 assets in Markets, lanes and news diamonds, collapse / strips / Focus saved in `mdWeekUi`, asset switching, bias / daily / star / profile / notes edits reaching the db, week switching, no folder access and the web app, no `undefined` / `NaN` / `null` text, no page errors.
