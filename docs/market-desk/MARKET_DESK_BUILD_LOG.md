@@ -20,3 +20,19 @@ Evidence levels, always kept separate:
 | Live cTrader | not tested | — |
 
 Production artifact not touched. No other file changed.
+
+## Decisions A–J (Tarun, 15 Dec ~10:20 IST): all recommendations approved
+| | Decision |
+|---|---|
+| A | F0 approved (spec, mockups, plan M0–M16, M6 8-state matrix) |
+| B | U11 left-column collapse: **included** |
+| C | ICT opening-time verticals: **meet 3:1** (α .40 → .81) |
+| D | CBDR/ASIA/FLOUT box outline: **decorative** (1.12:1, equal to the fill) |
+| E | Box watermark: **decorative** (1.26:1, unchanged) |
+| F | Other U5 changes approved (fills matched to today, Zones blue labels `#5B8CFF`, stop fill .27) |
+| G | U4 paint-time light ink for stored colours below 3:1 (data unchanged) |
+| H | First launch: all panels open; each remembers its state |
+| I | Acceptance size 1440×900 |
+| J | Fill strength on dark = today's |
+
+**Pace (Tarun):** one step at a time, carefully. Each step is pushed to GitHub with evidence for ChatGPT's review, and stops for Tarun's OK before the next.
