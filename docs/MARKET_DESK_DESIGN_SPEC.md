@@ -122,7 +122,7 @@ The toolbar row spans the main and right columns, as in the vision (full screen 
 - **Left column footer (U6).** "Calendar · month stats" fold, folded by default on the Chart tab, as today; then "Charts: ~/SFP Journal" and "Back up now · last <date>", always visible.
   - On the other 8 tabs the left column shows the calendar, month stats, the green/red note, the folder and Back up now, as on the Week board.
   - The watchlist rows are 28 px at 1440, so all 11 assets fit.
-- **Chart colours on dark:** see `docs/F0_REVIEW.md` §3, U4 (paint-time light ink for stored colours below 3:1, data unchanged) and U5 (10 opacity/label-colour items).
+- **Chart colours on dark:** see `docs/F0_REVIEW.md` §3, U4 (paint-time light ink for stored colours below 3:1, data unchanged) and U5 (corrected rev 3 audit: lines ≥3:1, text ≥4.5:1, fills ≥ today's strength on white; the CBDR/ASIA box outline and watermark are proposed as decorative and are listed as below threshold).
 - **Toolbar row.** As in the vision, each control or group is its **own small card** on the page background (not one long bar). Left to right:
   - Asset button: symbol, name, "cTrader CFD", chevron; opens the asset list.
   - Segmented timeframes: 1m 5m 15m 1H 4H D W M, one container with the active pill in `accent.fill`.
@@ -169,11 +169,23 @@ All nine tabs use the same top bar, tokens, type and components. Their content l
 
 ## 7. Behaviour
 - **Right panel (U2):** a collapse chevron on its tab bar reduces the whole right column (Context panel + Today's Focus) to a **40 px strip** (48 at 1920). The strip holds expand, then Context, Drawings (count), Layers and Today's Focus (2/4) icons, and the weekly bias written vertically. An icon reopens the panel at that tab. It is independent of the bottom panel; state is remembered.
+- **Left column (U11, if approved):** collapses to a **56 px strip** with:
+  - expand;
+  - MARKETS (11 symbols with short codes and bias marks, click switches the asset);
+  - FLOW (5 numbered step circles with state);
+  - LINKS (4 icons);
+  - the month calendar;
+  - Back up now.
+  
+  Every item has a tooltip; » reopens the column. It is independent of the right and bottom panels.
 - **Plot sizes at 1440×900 (measured on the boards):**
   - all open 796×554
   - bottom collapsed 796×708
   - right collapsed 1046×554
   - both collapsed 1046×708
+  - left collapsed 952×554
+  - left + right collapsed 1202×554
+  - left + right + bottom collapsed 1202×708
 - **Bottom panel:** the chevron collapses it to its tab bar. Clicking a tab expands it. State is remembered per device, and the chart resizes without losing position.
 - **Focus:** as today, restores the exact layout on exit.
 - **Narrow windows:**

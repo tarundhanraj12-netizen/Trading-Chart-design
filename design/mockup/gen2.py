@@ -5,6 +5,9 @@ src=open('/home/claude/mdmock/src/build.py').read().split("src=open(sys.argv[1])
 ns={};exec(src,ns)
 IC,ic,FL,flag=ns['IC'],ns['ic'],ns['FL'],ns['flag']
 IC['dollar']='<path d="M8 2v12M11 4.6C10.4 3.8 9.3 3.4 8 3.4c-1.9 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.2 2.4-3 2.4-1.5 0-2.6-.6-3.2-1.5"/>'
+IC['save']='<path d="M3 2.5h8l2.5 2.5v8.5h-10.5z"/><path d="M5.5 2.5v3h5v-3M5.5 13.5V9.5h5v4"/>'
+IC['monthcal']='<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/><path d="M5.5 11.5v-2M8 11.5v-3M10.5 11.5v-1.5"/>'
+IC['expandr']='<path d="M3.5 4l4 4-4 4M8.5 4l4 4-4 4"/>'
 IC['chev']='<path d="M4 6.2l4 4 4-4"/>'
 FL['DXY']='<rect width="20" height="20" fill="#1C3A2E"/><text x="10" y="14.2" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="800" fill="#7EE0B5">$</text>'
 ASSET={'US500':('US',),'US100':('US',),'US30':('US',),'XAUUSD':('AU',),'USOIL':('OIL',),'DXY':('DXY',),
@@ -25,10 +28,12 @@ def sym(code,px,ring):
 T=dict(page='#05090E',bar='#090E14',s1='#0D121A',s2='#11171F',plot='#090E14',bd='#1A212C',bd2='#232C39',t1='#F2F5F9',t2='#BBC4CE',t3='#8B95A5',
        acc='#229AFA',accf='#0A5EAF',accs='#0A2F52',sel='#11263C',up='#12C99B',upt='#27C490',chk='#10D877',dn='#F23645',zs='#3E1922',zn='#19212A',warn='#F0A93B',grid='#121821')
 
-def page(W,H,collapsed=False,rc=False,tab='Chart'):
+def page(W,H,collapsed=False,rc=False,tab='Chart',lc=False):
     big=W>=1800; k=15/13 if big else 1.0
     m=8 if big else 6; top=72 if big else 54; LW=286 if big else 212; RW=388 if big else 290
     RWe=(40 if not big else 48) if rc else RW
+    LW0=LW
+    if lc: LW=56 if not big else 64
     MW=W-4*m-LW-RWe; TB=62 if big else 48; RAIL=58 if big else 44; BP=(44 if big else 36) if collapsed else (250 if big else 190)
     FOC=250 if big else 190
     r=12 if big else 10; pad=16 if big else 12
@@ -42,7 +47,7 @@ def page(W,H,collapsed=False,rc=False,tab='Chart'):
     # ---------- top bar
     A(f'<header style="position:absolute;left:0;top:0;width:{W}px;height:{top}px;background:{T["bar"]};border-bottom:1px solid {T["bd"]};display:flex;align-items:center;padding:0 {pad+4}px;box-sizing:border-box;gap:{round(18*k)}px">')
     lg=round(30*k)
-    A(f'<div style="display:flex;align-items:center;gap:{round(10*k)}px;width:{LW-pad}px;flex:none"><svg width="{lg}" height="{lg}" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg{W}{int(collapsed)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3AA8FF"/><stop offset="1" stop-color="#1663D6"/></linearGradient></defs><path d="M3 24L9.5 6h5L8 24zM12 24L18.5 6h5L17 24z" fill="url(#lg{W}{int(collapsed)})"/><path d="M21 24l4.5-12.5L28 24z" fill="#229AFA" opacity=".55"/></svg>'
+    A(f'<div style="display:flex;align-items:center;gap:{round(10*k)}px;width:{LW0-pad}px;flex:none"><svg width="{lg}" height="{lg}" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="lg{W}{int(collapsed)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3AA8FF"/><stop offset="1" stop-color="#1663D6"/></linearGradient></defs><path d="M3 24L9.5 6h5L8 24zM12 24L18.5 6h5L17 24z" fill="url(#lg{W}{int(collapsed)})"/><path d="M21 24l4.5-12.5L28 24z" fill="#229AFA" opacity=".55"/></svg>'
       f'<div style="display:flex;flex-direction:column;line-height:1.15"><b style="font-size:{fs(18)};font-weight:700;letter-spacing:-.01em">Market Desk</b><span style="font-size:{fs(10.5)};color:{T["t3"]}">Trading Operating Environment</span></div></div>')
     TAB=tab
     tabs=[('week','Week'),('charts','Charts'),('calendar','Calendar'),('studies','Studies'),('chart','Chart'),('desk','Chart desk'),('journal','Journal'),('review','Review'),('insights','Insights')]
@@ -60,6 +65,10 @@ def page(W,H,collapsed=False,rc=False,tab='Chart'):
         page_other(A,W,H,k,m,top,LW,r,pad,fs);A('</div>');return '\n'.join(out)
     # ---------- left column
     lh=H-y0-m
+    A_real=A
+    if lc:
+        left_strip(A,m,y0,LW,lh,r,k,fs)
+        A=lambda x: None   # the full column is not drawn when collapsed
     A(f'<aside aria-label="Markets and workflow" style="position:absolute;left:{m}px;top:{y0}px;width:{LW}px;height:{lh}px;box-sizing:border-box;background:{T["s1"]};border:1px solid {T["bd"]};border-radius:{r}px;display:flex;flex-direction:column;overflow:hidden">')
     def sec(label,extra=''):
         return f'<div style="display:flex;justify-content:space-between;align-items:center;padding:{round(14*k)}px {pad}px {round(8*k)}px"><span style="font-size:{fs(11)};font-weight:600;letter-spacing:.06em;color:{T["t3"]}">{label}</span>{extra}</div>'
@@ -98,9 +107,10 @@ def page(W,H,collapsed=False,rc=False,tab='Chart'):
     A('</div>')
     A(f'<div style="margin-top:auto;border-top:1px solid {T["bd"]};padding:{round(6*k)}px {round(6*k)}px 0">'
       f'<button type="button" aria-expanded="false" style="display:flex;align-items:center;justify-content:space-between;width:100%;height:{round(28*k)}px;padding:0 {round(8*k)}px;border:0;border-radius:7px;background:transparent;color:{T["t2"]};font-size:{fs(12.5)};cursor:pointer">'
-      f'<span style="display:flex;align-items:center;gap:{round(10*k)}px">{ic("calendar",str(round(16*k)),T["t3"])}Calendar · month stats</span>{ic("right",str(round(13*k)),T["t3"])}</button></div>')
+      f'<span style="display:flex;align-items:center;gap:{round(10*k)}px">{ic("monthcal",str(round(16*k)),T["t3"])}Calendar · month stats</span>{ic("right",str(round(13*k)),T["t3"])}</button></div>')
     A(f'<div style="padding:{round(4*k)}px {pad}px {round(10*k)}px;font-size:{fs(11)};color:{T["t3"]};line-height:1.45">Charts: ~/SFP Journal<br><a href="#" style="color:{T["acc"]};text-decoration:none;font-weight:500">Back up now</a> · last 2026-12-14</div>')
     A('</aside>')
+    A=A_real
     # ---------- toolbar row (main + right)
     tw=MW+m+RWe; bh=round(32*k)
     BTN=f'display:flex;align-items:center;gap:{round(7*k)}px;height:{bh+round(8*k)}px;padding:0 {round(12*k)}px;border:1px solid {T["bd"]};border-radius:{r}px;background:{T["s1"]};color:{T["t1"]};font-size:{fs(13)};font-weight:500;cursor:pointer;flex:none'
@@ -275,6 +285,39 @@ def page_other(A,W,H,k,m,top,LW,r,pad,fs):
         A(f'<tr style="border-top:1px solid {T["bd"]}"><td style="padding:{round(6*k)}px 6px;width:{round(56*k)}px;font-weight:600">{d}</td><td style="padding:{round(6*k)}px 6px;color:{T["t2"]};width:{round(52*k)}px">{t}</td><td style="padding:0 6px;width:{round(64*k)}px"><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:{dot};margin-right:7px"></span>{c}</td><td style="padding:0 6px;color:{T["t1"]}">{n}</td><td style="padding:0 6px;text-align:right;color:{T["t3"]}">{("F "+f_) if f_ else ""}</td><td style="padding:0 6px;text-align:right;color:{T["t3"]}">{("P "+p_) if p_ else ""}</td></tr>')
     A('</tbody></table></section></main>')
 
+def left_strip(A,m,y0,LW,lh,r,k,fs):
+    bw=LW-12
+    A(f'<aside aria-label="Markets and workflow (collapsed)" style="position:absolute;left:{m}px;top:{y0}px;width:{LW}px;height:{lh}px;box-sizing:border-box;background:{T["s1"]};border:1px solid {T["bd"]};border-radius:{r}px;display:flex;flex-direction:column;align-items:center;padding-top:{round(6*k)}px;gap:{round(2*k)}px;overflow:hidden">')
+    A(f'<button type="button" aria-label="Expand markets and workflow" aria-expanded="false" title="Expand markets and workflow" style="width:{bw}px;height:{round(28*k)}px;border:1px solid {T["bd2"]};border-radius:7px;background:{T["s2"]};color:{T["t2"]};display:grid;place-items:center;cursor:pointer;flex:none">{ic("expandr",str(round(14*k)))}</button>')
+    lab=lambda t:f'<span style="font-size:{fs(9)};font-weight:700;letter-spacing:.08em;color:{T["t3"]};margin:{round(8*k)}px 0 {round(2*k)}px">{t}</span>'
+    A(lab('MARKETS'))
+    mk=[('US500','7,056.1','−0.07%','s',1),('USOIL','78.21','+0.50%','s',0),('US100','25,412.0','+0.12%','s',0),('XAUUSD','2,684.30','+0.21%','l',0),('EURUSD','1.07952','−0.04%','',0),('GBPUSD','1.28297','−0.11%','',0),
+        ('USDJPY','151.42','+0.08%','',0),('AUDUSD','0.65412','+0.03%','',0),('USDCHF','0.88931','−0.02%','',0),('NZDUSD','0.59870','+0.06%','',0),('US30','43,198.0','+0.12%','',0)]
+    for sy,p,c,b,sel in mk:
+        bias={'s':' · weekly short','l':' · weekly long'}.get(b,'')
+        mark=''
+        if b: mark=f'<span style="position:absolute;right:2px;top:1px;font-size:{fs(7.5)};line-height:1;color:{T["dn"] if b=="s" else T["upt"]}">{"▼" if b=="s" else "▲"}</span>'
+        code={'US500':'500','US100':'100','US30':'US30','XAUUSD':'XAU','USOIL':'OIL'}.get(sy,sy[:3] if not sy.startswith('USD') else sy[3:])
+        A(f'<button type="button" aria-label="{sy} {p} {c}{bias}" title="{sy}  {p}  {c}{bias}" style="position:relative;width:{bw}px;height:{round(34*k)}px;border:0;border-radius:7px;background:{T["sel"] if sel else "transparent"};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;flex:none">'
+          +(f'<span style="position:absolute;left:0;top:5px;bottom:5px;width:2px;border-radius:2px;background:{T["acc"]}"></span>' if sel else '')
+          +f'{(flag(ASSET[sy][0],round(16*k)) if sy in IDX else sym(sy,round(16*k),T["sel"] if sel else T["s1"]))}<span style="font-size:{fs(8.5)};font-weight:600;color:{T["t1"] if sel else T["t2"]};letter-spacing:.02em">{code}</span>{mark}</button>')
+    A(f'<span style="width:{bw-8}px;height:1px;background:{T["bd"]};margin-top:{round(6*k)}px;flex:none"></span>')
+    A(lab('FLOW'))
+    wf=[('Weekly bias','done'),('Weekly profile','done'),('News trigger','cur'),('Execution','open'),('Review','open')]
+    for i,(t,st) in enumerate(wf,1):
+        if st=='done': mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;background:{T["chk"]};display:grid;place-items:center">{ic("check",str(round(12*k)),"#05230F","2.4")}</span>'
+        elif st=='cur': mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;box-sizing:border-box;border:2px solid {T["acc"]};display:grid;place-items:center;color:{T["acc"]};font-size:{fs(10)};font-weight:700">{i}</span>'
+        else: mk_=f'<span style="width:{round(20*k)}px;height:{round(20*k)}px;border-radius:50%;box-sizing:border-box;border:1.5px solid {T["bd2"]};display:grid;place-items:center;color:{T["t3"]};font-size:{fs(10)};font-weight:600">{i}</span>'
+        A(f'<button type="button" aria-label="Step {i}: {t}" title="{i} · {t}" style="width:{bw}px;height:{round(26*k)}px;border:0;border-radius:7px;background:{T["s2"] if st=="cur" else "transparent"};display:grid;place-items:center;cursor:pointer;flex:none">{mk_}</button>')
+    A(f'<span style="width:{bw-8}px;height:1px;background:{T["bd"]};margin-top:{round(6*k)}px;flex:none"></span>')
+    A(lab('LINKS'))
+    for i_,t in [('pen','New journal entry'),('plan','Weekly plan'),('calendar','News calendar'),('studies','Study library')]:
+        A(f'<a href="#" aria-label="{t}" title="{t}" style="width:{bw}px;height:{round(26*k)}px;border-radius:7px;color:{T["t3"]};display:grid;place-items:center;flex:none">{ic(i_,str(round(16*k)))}</a>')
+    A('<span style="flex:1"></span>')
+    A(f'<button type="button" aria-label="Calendar and month stats" title="Calendar · month stats" style="width:{bw}px;height:{round(28*k)}px;border:0;border-radius:7px;background:transparent;color:{T["t2"]};display:grid;place-items:center;cursor:pointer;flex:none">{ic("monthcal",str(round(16*k)))}</button>')
+    A(f'<button type="button" aria-label="Back up now, last 2026-12-14" title="Back up now · last 2026-12-14 · Charts: ~/SFP Journal" style="width:{bw}px;height:{round(28*k)}px;border:0;border-radius:7px;background:transparent;color:{T["acc"]};display:grid;place-items:center;cursor:pointer;flex:none;margin-bottom:{round(6*k)}px">{ic("save",str(round(16*k)))}</button>')
+    A('</aside>')
+
 def chart_svg(w,h,k):
     AX=round(66*k); TA=round(28*k); pw=w-AX; ph=h-TA
     rnd=random.Random(7)
@@ -311,7 +354,7 @@ def chart_svg(w,h,k):
         s.append(f'<text x="{X(i)}" y="{ph+18*k}" fill="{T["t2"]}" font-size="{round(11.5*k,1)}" font-weight="{600 if "Tue" in t else 400}" font-family="Inter,sans-serif">{t}</text>')
     s.append('</svg>');return ''.join(s)
 
-def doc(W,H,collapsed,title,rc=False,tab='Chart'):
+def doc(W,H,collapsed,title,rc=False,tab='Chart',lc=False):
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -326,7 +369,7 @@ def doc(W,H,collapsed,title,rc=False,tab='Chart'):
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>body{{margin:0;background:#05090E}} button{{font:inherit}} a:hover{{color:#F2F5F9}}</style>
 </helmet>
-{page(W,H,collapsed,rc,tab)}
+{page(W,H,collapsed,rc,tab,lc)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":{W},"height":{H}}}}}'>
 class Component extends DCLogic {{ renderVals(){{ return {{}} }} }}
@@ -336,8 +379,77 @@ class Component extends DCLogic {{ renderVals(){{ return {{}} }} }}
 '''
 import os,json
 P='/home/claude/mdmock/project'
-boards=[('Main.dc.html',1920,1080,False,False,'Chart','Market Desk · 1920×1080'),('Desk-1440.dc.html',1440,900,False,False,'Chart','1440×900 · all panels open'),
- ('Desk-1440-collapsed.dc.html',1440,900,True,False,'Chart','1440×900 · bottom collapsed'),('Desk-1440-right.dc.html',1440,900,False,True,'Chart','1440×900 · right collapsed'),
- ('Desk-1440-both.dc.html',1440,900,True,True,'Chart','1440×900 · both collapsed'),('Week-1440.dc.html',1440,900,False,False,'Week','Week tab · 1440×900 (U6)')]
-for f,W,H,c,rc,tab,t in boards: open(f'{P}/{f}','w').write(doc(W,H,c,t,rc,tab))
+boards=[('Main.dc.html',1920,1080,False,False,'Chart','Market Desk · 1920×1080',False),('Desk-1440.dc.html',1440,900,False,False,'Chart','1440×900 · all panels open',False),
+ ('Desk-1440-collapsed.dc.html',1440,900,True,False,'Chart','1440×900 · bottom collapsed',False),('Desk-1440-right.dc.html',1440,900,False,True,'Chart','1440×900 · right collapsed',False),
+ ('Desk-1440-both.dc.html',1440,900,True,True,'Chart','1440×900 · both collapsed',False),('Week-1440.dc.html',1440,900,False,False,'Week','Week tab · 1440×900 (U6)',False),
+ ('U11-open.dc.html',1440,900,False,False,'Chart','U11 · all three columns open',False),('U11-left.dc.html',1440,900,False,False,'Chart','U11 · left collapsed',True),
+ ('U11-left-right.dc.html',1440,900,False,True,'Chart','U11 · left + right collapsed',True),('U11-all.dc.html',1440,900,True,True,'Chart','U11 · left + right + bottom collapsed',True)]
+for f,W,H,c,rc,tab,t,lc in boards: open(f'{P}/{f}','w').write(doc(W,H,c,t,rc,tab,lc))
 print('ok',[os.path.getsize(f'{P}/{b[0]}') for b in boards])
+
+def u5_panel(w,h,bg,variant,title,sub):
+    # variant: dict with keys v_a (verticals alpha), o_a (outline alpha), wm_a (watermark alpha), f_a (box fill alpha), teal
+    rnd=random.Random(3); top,bot=1.0900,1.0780; Y=lambda p:round((top-p)/(top-bot)*(h-40)+30,1)
+    n=72; bw=(w-60)/n; X=lambda i:round(8+i*bw,1); p=1.0830; path=[]
+    for i in range(n):
+        d=-0.00003 if i<24 else 0.00002 if i<44 else 0.00006 if i<56 else -0.00004
+        p+=d+(rnd.random()-.5)*0.0007; path.append(p)
+    up,dn=('#089981','#f23645')
+    gr='#787b86'
+    s=[f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" style="display:block;border-radius:10px" aria-hidden="true"><rect width="{w}" height="{h}" fill="{bg}"/>']
+    # CBDR box (i 6..22) and ASIA box (i 22..40)
+    def box(i0,i1,hi,lo,lab):
+        x0,x1=X(i0),X(i1); y0,y1=Y(hi),Y(lo)
+        s.append(f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" fill="{gr}" fill-opacity="{variant["f_a"]}" stroke="{gr}" stroke-opacity="{variant["o_a"]}"/>')
+        fs=min(28,(x1-x0)/len(lab)*1.4,(y1-y0)*.6)
+        s.append(f'<text x="{(x0+x1)/2}" y="{(y0+y1)/2+fs/3}" text-anchor="middle" fill="#808080" fill-opacity="{variant["wm_a"]}" font-size="{fs:.1f}" font-family="Inter,sans-serif">{lab}</text>')
+    box(6,22,1.0846,1.0826,'CBDR'); box(22,40,1.0842,1.0818,'ASIA')
+    for i in (44,57,61):
+        x=X(i); s.append(f'<line x1="{x}" x2="{x}" y1="0" y2="{h}" stroke="{variant["teal"]}" stroke-opacity="{variant["v_a"]}"/>')
+    prev=1.0830
+    for i,c in enumerate(path):
+        o=prev; hi=max(o,c)+rnd.random()*0.0003; lo=min(o,c)-rnd.random()*0.0003; col=up if c>=o else dn; x=X(i); cw=bw*.6
+        s.append(f'<line x1="{x+cw/2:.1f}" x2="{x+cw/2:.1f}" y1="{Y(hi)}" y2="{Y(lo)}" stroke="{col}"/><rect x="{x:.1f}" y="{Y(max(o,c))}" width="{cw:.1f}" height="{max(1,abs(Y(o)-Y(c))):.1f}" fill="{col}"/>');prev=c
+    s.append('</svg>')
+    tc='#0B0F17' if bg=='#FFFFFF' else T['t1']
+    return (f'<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:15px;color:{T["t1"]}">{title}</b><span style="font-size:12px;color:{T["t2"]}">{sub}</span></div>'
+            +''.join(s)+'</div>')
+
+def page_u5(W,H):
+    pw,ph=(W-3*24)//2,(H-190)//2
+    V=[('#FFFFFF',dict(v_a=.40,o_a=.10,wm_a=.20,f_a=.10,teal='#008080'),'1 · Today, light chart','verticals 1.77:1 · box outline 1.12:1 · watermark 1.26:1 (all below threshold today)'),
+       (T['plot'],dict(v_a=.47,o_a=.12,wm_a=.20,f_a=.12,teal='#008080'),'2 · Dark, faint look preserved','verticals 1.77:1 · outline 1.12:1 · watermark 1.26:1, same strength as today'),
+       (T['plot'],dict(v_a=.81,o_a=.12,wm_a=.20,f_a=.12,teal='#008080'),'3 · PROPOSED','verticals 3.02:1 (meets 3:1) · outline + watermark decorative'),
+       (T['plot'],dict(v_a=.81,o_a=.74,wm_a=.95,f_a=.12,teal='#008080'),'4 · Every element at its threshold','verticals 3.02:1 · outline 3.0:1 · watermark 4.5:1')]
+    out=[f'<div style="width:{W}px;height:{H}px;box-sizing:border-box;padding:24px;background:{T["page"]};font-family:Inter,system-ui,sans-serif;color:{T["t1"]}">',
+         f'<div style="font-size:20px;font-weight:700">U5 trade-off · ICT opening-time verticals, CBDR/ASIA box outline, box watermark</div>',
+         f'<div style="font-size:13px;color:{T["t2"]};margin:6px 0 16px">Same candles and ICT geometry in every panel; only colour opacity changes. Contrast measured against each panel\'s background.</div>',
+         f'<div style="display:grid;grid-template-columns:{pw}px {pw}px;gap:20px 24px">']
+    for bg,v,t,sub in V: out.append(u5_panel(pw,ph,bg,v,t,sub))
+    out.append('</div></div>');return '\n'.join(out)
+
+def doc_raw(W,H,title,body):
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{{margin:0;background:#05090E}}</style>
+</helmet>
+{body}
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":{W},"height":{H}}}}}'>
+class Component extends DCLogic {{ renderVals(){{ return {{}} }} }}
+</script>
+</body>
+</html>
+'''
+open(f'{P}/U5-tradeoff.dc.html','w').write(doc_raw(1440,900,'U5 colour trade-off',page_u5(1440,900)))
+print('u5 ok')

@@ -1,68 +1,102 @@
-BG='#090E14'; LIGHT='#FFFFFF'
-def rgb(h): h=h.lstrip('#'); h=''.join(c*2 for c in h) if len(h)==3 else h; return tuple(int(h[i:i+2],16) for i in (0,2,4))
-def comp(fg,a,bg): f,b=rgb(fg),rgb(bg); return '#%02X%02X%02X'%tuple(round(f[i]*a+b[i]*(1-a)) for i in range(3))
-def L(h):
-    c=[x/255 for x in rgb(h)];c=[x/12.92 if x<=.03928 else ((x+.055)/1.055)**2.4 for x in c];return .2126*c[0]+.7152*c[1]+.0722*c[2]
-def cr(a,b): x,y=sorted([L(a),L(b)],reverse=True);return (x+.05)/(y+.05)
-rows=[ # (group,item,used as,colour,alpha,kind) kind: line(3:1) text(4.5:1) fill(visible: >=1.2 vs bg as area)
-('ICT','Midnight lines (dashed 1 3)','line','#787b86',1,'line'),
-('ICT','Day-of-week labels (12 px)','text','#787b86',1,'text'),
-('ICT','Opening-price lines (dotted 1 3)','line','#787b86',1,'line'),
-('ICT','Opening-price labels (12 px)','text','#787b86',1,'text'),
-('ICT','SD lines','line','#787b86',1,'line'),
-('ICT','Session highlight fill','fill','#787b86',.10,'fill'),
-('ICT','Opening-time verticals (London/NY/Europe)','line','#008080',.40,'line'),
-('ICT','CBDR/ASIA/FLOUT box fill','fill','#787b86',.10,'fill'),
-('ICT','CBDR/ASIA/FLOUT box outline','line','#787b86',.10,'line'),
-('ICT','Box watermark label','text','#808080',.20,'wm'),
-('ICT','Range table good / bad (text)','text','#1cac78',1,'text'),
-('ICT','Range table bad (text)','text','#ff4040',1,'text'),
-('Zones','Long zones 62–79% fill','fill','#089981',.10,'fill'),
-('Zones','Short zones 62–79% fill','fill','#f23645',.10,'fill'),
-('Zones','Zone labels long (11 px)','text','#089981',1,'text'),
-('Zones','Zone labels short (11 px)','text','#f23645',1,'text'),
-('Zones','Level lines blue (Asia ± pips)','line','#2962ff',.9,'line'),
-('Zones','Level labels blue (11 px)','text','#2962ff',1,'text'),
-('Zones','Level lines orange','line','#ff9800',.9,'line'),
-('Zones','Time bands fill (protraction, window)','fill','#2962ff',.05,'fill'),
-('Zones','Time band labels (11 px)','text','#2962ff',1,'text'),
-('Zones','Picked zone band','fill','#2962ff',.10,'fill'),
-('Positions','Target fill','fill','#089981',.2,'fill'),
-('Positions','Stop fill','fill','#f23645',.2,'fill'),
-('Positions','Entry line','line','#787b86',1,'line'),
-('Drawings palette','Blue','line','#2962ff',1,'line'),
-('Drawings palette','Red','line','#f23645',1,'line'),
-('Drawings palette','Green','line','#089981',1,'line'),
-('Drawings palette','Orange','line','#ff9800',1,'line'),
-('Drawings palette','Purple','line','#9c27b0',1,'line'),
-('Drawings palette','Cyan','line','#00bcd4',1,'line'),
-('Drawings palette','Grey (also trend default)','line','#787b86',1,'line'),
-('Drawings palette','Near-black','line','#131722',1,'line'),
-('Candles','Up','fill','#089981',1,'solid'),
-('Candles','Down','fill','#f23645',1,'solid'),
-]
-import json;out=[]
-for g,i,u,c,a,k in rows:
-    eff=comp(c,a,BG); r=cr(eff,BG); need={'line':3,'text':4.5,'fill':1.15,'wm':1.15,'solid':3}[k]
-    out.append((g,i,c,a,eff,round(r,2),need,r>=need))
-for o in out: print(f'{o[0]:16s}|{o[1]:42s}|{o[2]} a={o[3]}|eff {o[4]}|{o[5]:5.2f}:1 need {o[6]}|{"OK" if o[7] else "LOW"}')
-json.dump(out,open('/tmp/t/aud/contrast.json','w'))
+"""U5 colour audit for the Market Desk dark chart (rev 3, 15 Dec 2026).
 
-print('\n--- match today\'s visibility on the white chart ---')
-WH='#FFFFFF'
-def alpha_for(fg,target,bg=BG):
-    best=None
-    for k in range(1,101):
-        a=k/100
-        if cr(comp(fg,a,bg),bg)>=target: return a
-    return 1
-lows=[('ICT session fill','#787b86',.10),('ICT box fill','#787b86',.10),('ICT box outline','#787b86',.10),('ICT opening-time verticals','#008080',.40),
-      ('Zones long fill','#089981',.10),('Zones short fill','#f23645',.10),('Zones time bands','#2962ff',.05),('Zones picked band','#2962ff',.10)]
-for n,c,a in lows:
-    t=cr(comp(c,a,WH),WH); na=alpha_for(c,t)
-    print(f'{n:28s} today on white {t:.2f}:1  -> dark needs alpha {na:.2f} (now {a}) -> {cr(comp(c,na,BG),BG):.2f}:1')
-# lighter teal alternative for verticals
-for alt in ['#1A9E9E','#26A69A']:
-    for a in (.4,.5,.6): print('teal alt',alt,a,round(cr(comp(alt,a,BG),BG),2))
-for alt in ['#4F7CFF','#5B8CFF','#6E98FF']: print('blue label alt',alt,round(cr(alt,BG),2))
-print('ink #D1D4DC',round(cr('#D1D4DC',BG),2),' text.1 #E8EAEE',round(cr('#E8EAEE',BG),2))
+One rule set, applied the same way to "today on dark" and "proposed on dark":
+  line  : contrast >= 3:1 against the chart background (WCAG 1.4.11 non-text)
+  text  : contrast >= 4.5:1 (WCAG 1.4.3, 11-12 px labels)
+  fill  : contrast on dark >= the same fill's contrast on today's white chart
+          (visibility preserved; fills are areas behind candles, not judged by 3:1)
+  decorative : an element deliberately kept faint. It is NOT a pass: it is reported
+          as "below threshold, decorative by decision", with its contrast shown.
+Colours are blended with their own transparency onto the background before measuring.
+"""
+import json
+BG = '#090E14'; WHITE = '#FFFFFF'
+
+def rgb(h):
+    h = h.lstrip('#'); h = ''.join(c * 2 for c in h) if len(h) == 3 else h
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+def blend(fg, a, bg):
+    f, b = rgb(fg), rgb(bg); return '#%02X%02X%02X' % tuple(round(f[i] * a + b[i] * (1 - a)) for i in range(3))
+def lum(h):
+    c = [x / 255 for x in rgb(h)]; c = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+def cr(a, b):
+    x, y = sorted([lum(a), lum(b)], reverse=True); return (x + .05) / (y + .05)
+def min_alpha(fg, target, bg=BG):
+    for k in range(1, 101):
+        if cr(blend(fg, k / 100, bg), bg) >= target - 1e-9: return k / 100
+    return None
+
+# (id, group, item, kind, colour, alpha today, proposal colour, proposal alpha, note)
+ITEMS = [
+ ('I1','ICT','Midnight lines (dashed 1 3)','line','#787b86',1,None,None,''),
+ ('I2','ICT','Day-of-week labels (12 px)','text','#787b86',1,None,None,''),
+ ('I3','ICT','Opening-price lines (dotted 1 3)','line','#787b86',1,None,None,''),
+ ('I4','ICT','Opening-price labels (12 px)','text','#787b86',1,None,None,''),
+ ('I5','ICT','SD lines','line','#787b86',1,None,None,''),
+ ('I6','ICT','Session highlight fill','fill','#787b86',.10,'#787b86',.12,''),
+ ('I7','ICT','Opening-time verticals (London open, 08:30, Europe open)','line','#008080',.40,'#008080',.81,'option A: meets 3:1'),
+ ('I8','ICT','CBDR/ASIA/FLOUT box fill','fill','#787b86',.10,'#787b86',.12,''),
+ ('I9','ICT','CBDR/ASIA/FLOUT box outline','line','#787b86',.10,'#787b86',.12,'option B: decorative (outline equals fill today)'),
+ ('I10','ICT','Box watermark label (CBDR/ASIA/FLOUT, large faint text)','text','#808080',.20,'#808080',.20,'decorative watermark'),
+ ('I11','ICT','Range table: in range (text)','text','#1cac78',1,None,None,''),
+ ('I12','ICT','Range table: out of range (text)','text','#ff4040',1,None,None,''),
+ ('Z1','Zones','Long 62-79% zone fill','fill','#089981',.10,'#089981',.12,''),
+ ('Z2','Zones','Short 62-79% zone fill','fill','#f23645',.10,'#f23645',.17,''),
+ ('Z3','Zones','Zone labels long (11 px)','text','#089981',1,None,None,''),
+ ('Z4','Zones','Zone labels short (11 px)','text','#f23645',1,None,None,''),
+ ('Z5','Zones','Level lines blue (Asia +/- pips)','line','#2962ff',.9,None,None,''),
+ ('Z6','Zones','Level labels blue (11 px)','text','#2962ff',1,'#5B8CFF',1,''),
+ ('Z7','Zones','Level lines orange','line','#ff9800',.9,None,None,''),
+ ('Z8','Zones','Time band fill (protraction, buy/sell window)','fill','#2962ff',.05,'#2962ff',.09,''),
+ ('Z9','Zones','Time band labels (11 px)','text','#2962ff',1,'#5B8CFF',1,''),
+ ('Z10','Zones','Picked zone band','fill','#2962ff',.10,'#2962ff',.17,''),
+ ('P1','Positions','Target fill','fill','#089981',.20,None,None,''),
+ ('P2','Positions','Stop fill','fill','#f23645',.20,'#f23645',.27,''),
+ ('P3','Positions','Entry line','line','#787b86',1,None,None,''),
+ ('D1','Drawings','Palette blue','line','#2962ff',1,None,None,''),
+ ('D2','Drawings','Palette red','line','#f23645',1,None,None,''),
+ ('D3','Drawings','Palette green','line','#089981',1,None,None,''),
+ ('D4','Drawings','Palette orange','line','#ff9800',1,None,None,''),
+ ('D5','Drawings','Palette purple','line','#9c27b0',1,None,None,''),
+ ('D6','Drawings','Palette cyan','line','#00bcd4',1,None,None,''),
+ ('D7','Drawings','Palette grey (trend default)','line','#787b86',1,None,None,''),
+ ('D8','Drawings','Palette near-black (U4)','line','#131722',1,'#D1D4DC',1,'U4 paint-time ink'),
+ ('C1','Candles','Up','line','#089981',1,None,None,''),
+ ('C2','Candles','Down','line','#f23645',1,None,None,''),
+]
+NEED = {'line': 3.0, 'text': 4.5}
+DECORATIVE = {'I9', 'I10'}  # proposed classification, pending Tarun's decision
+
+def judge(kind, c, white_ref, decorative):
+    need = white_ref if kind == 'fill' else NEED[kind]
+    if c >= need - 1e-9: return 'PASS', need
+    return ('DECORATIVE (below threshold)' if decorative else 'FAIL'), need
+
+rows = []
+for iid, g, name, kind, col, a, pc, pa, note in ITEMS:
+    white = cr(blend(col, a, WHITE), WHITE)
+    now = cr(blend(col, a, BG), BG)
+    st_now, need = judge(kind, now, white, False)
+    changed = pc is not None
+    if not changed: pc, pa = col, a
+    prop = cr(blend(pc, pa, BG), BG)
+    st_prop, _ = judge(kind, prop, white, iid in DECORATIVE)
+    rows.append(dict(id=iid, group=g, item=name, kind=kind, colour=col, alpha=a, white_contrast=round(white, 2),
+                     dark_now=round(now, 2), status_now=st_now, threshold=round(need, 2),
+                     proposed_colour=pc if changed else None, proposed_alpha=pa if changed else None,
+                     dark_proposed=round(prop, 2), status_proposed=st_prop, note=note))
+
+alts = {
+ 'I7_same_teal_008080_min_alpha_for_3to1': min_alpha('#008080', 3.0),
+ 'I7_008080_contrast_at_full_opacity': round(cr('#008080', BG), 2),
+ 'I9_same_grey_787b86_min_alpha_for_3to1': min_alpha('#787b86', 3.0),
+ 'I10_same_grey_808080_min_alpha_for_4.5to1': min_alpha('#808080', 4.5),
+}
+if __name__ == '__main__':
+    for r in rows:
+        print(f"{r['id']:4s} {r['kind']:5s} {r['item'][:46]:46s} now {r['dark_now']:5.2f} {r['status_now']:5s} | "
+              f"proposed {r['dark_proposed']:5.2f} need {r['threshold']:4.2f} {r['status_proposed']}")
+    print(json.dumps(alts, indent=1))
+    json.dump({'rules': __doc__, 'background': BG, 'items': rows, 'alternatives': alts},
+              open(__file__.replace('.py', '.json'), 'w'), indent=1)
