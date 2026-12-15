@@ -399,3 +399,118 @@ app/market-desk.html sha256 c92f8c7776f50bfe2d92e2289919ddcc5c0802a4f1d614b5b708
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 ```
+
+## M9 (F3): the MARKETS watchlist (expanded card and collapsed strip)
+Patch script: `design/build/m9_watchlist.py`, applied to `c92f8c77` (M8 HEAD `81c2972`). New SHA-256 of `app/market-desk.html`: `ad02d55b3378ec7725299bb02df7c8c48e653198222f0de0ad18338f8bf26576`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`). Diff vs M8: 72 insertions, 2 deletions (the two `return` lines of `exLStrip` and `sideHtml` that gain one call each). Evidence: `docs/market-desk/m9/` (`logs/`, `shots/`, `tests/`).
+
+**What changed** (Chart tab left column only):
+- **Expanded:** a MARKETS section at the top of the left card (header "MARKETS", then one row per `assets()` entry; 11 on the default list, 13 in the test home, see below). Row = flag badge, symbol, Tarun's weekly bias mark, last price, % change. The current asset has the `select.row` fill and the 2 px accent bar. Calendar fold and footer stay below until M10.
+- **Collapsed strip (M6):** MARKETS label (9 px) and one 44 x 32 row per asset: flag, short code (9.5 px, 600), bias mark top right (short = down mark `#FF5C66`, long = up mark), native tooltip with symbol, price, change and bias. The list scrolls inside the strip (scrollbar hidden), so rows are never clipped; Calendar and Back up now stay pinned below.
+- **Click:** every row is a `data-exsym` button, so it runs the existing delegated handler of the M7 asset list. No new click code.
+- **Data (no new loads):** price = last close of the cached 15m series `DK.data[a].m15` (live candles reach it through `lvMerge`); % change = that price against the previous trading-day close in the cached D1 series (day buckets as `lvMerge`: `floor((t+25200)/86400)`). An asset with no cached data shows a neutral "—" (no change text). The card itself loads nothing. A 1.5 s timer refreshes the visible numbers in place (text only, no `render()`), so live ticks and background loads show.
+- **Background fill (lead T-17):** the same timer (`mdWlFill`) loads the not-yet-cached watchlist assets, **one at a time, in idle time** (`requestIdleCallback`), through the EXISTING loader `dkLoadData` (same 5 CSVs per asset: 15m, 5m, 1m, 4H, D1, same cache `DK.data`; the loader has no partial mode, so no smaller set was possible). It starts only when the chart has painted (`EX.bars.length>0`), the current asset is cached and not loading, no Replay is running and the Chart tab is the view; it never starts while another asset (or the current one) is loading, and skips if the tab changes before its idle slot. Assets with no files are remembered (`MDWF`) and keep the dash, with no page error and no retry. No `render()` is triggered by a fill.
+- **Build dependency:** `m9_watchlist.py` reads the flag SVGs from `design/mockup/build.py` and `design/mockup/gen2.py` at build time. Both are committed.
+- **Bias:** `(plans(weekOf(nyToday()))[a]||{}).bias`, the same value the Chart tab and the asset list use. long = up mark, short = down mark, wait / empty = no mark. Never derived from price.
+- **Not changed:** chart engine, overlays, drawings, plans / bias logic, session rules, stored data, other tabs.
+
+**Substitutions / decisions**
+- **Flags:** the board's SVG flag set (`design/mockup/build.py` + the extra flags in `gen2.py`) is embedded as is: US, EU, GB, JP, AU, OIL, AU (Australia), CH, CA, NZ, DXY. The index badges (500 / 100 / 30) are the board's. A custom asset not in that set (e.g. GER40 added on the Week tab) gets a neutral two-letter circle badge instead of a flag.
+- **"+" button of the board: not drawn.** The only add-asset action lives on the Week tab (`data-act="addasset"` inside its own edit state); nothing on the Chart tab can add an asset, so a "+" would be a dead control.
+- **Short codes** (strip, as `gen2.py`): US500 = 500, US100 = 100, US30, XAUUSD = XAU, USOIL = OIL, EURUSD = EUR, USDxxx = xxx (JPY, CHF, CAD), other XXXUSD = first 3 letters; custom assets = first 3 letters.
+- **Collapse chevron** (`lcb`, unchanged since M6) sits where the board's "+" is; it was not moved.
+- **Price decimals** follow the asset's own data (`D.dec`): USOIL shows 78.208 where the board mock shows 78.21.
+- **Asset count:** the test home's asset list has 13 entries (the default 11 plus USDCAD and DXY), so 13 rows are shown there. All 13 fit at 1440x900 without scrolling (card 413 px of 834).
+
+**Which assets show data in the test home:** all 13 (every asset has data files there). Opening the Chart tab (US500) shows USOIL, US100 and US500 at once only if already cached; the other rows fill in one by one within about 15 s of the first paint (22 s wait used for the shots). Assets without files keep the dash (`nodata.py`: GBPUSD 15m file moved away, row stays dash, requested once, no page error, the other 12 rows filled).
+
+**Cost of the background fill (`timing.py`, 5 runs each, fresh page per run, test server on this Mac):**
+
+| | base `c92f8c77` | candidate |
+|---|---|---|
+| time to first chart paint (reload to `EX.bars>0`), runs | 802, 662, 862, 690, 949 ms (median 802) | 553, 523, 613, 546, 630 ms (median 553) |
+| e2e `ready_ms` (6 values) | 54 84 55 66 51 51 | 57 81 53 68 67 54 |
+| CSV reads per run | 39-44 | 89-94 (+50 = 10 assets x 5 files) |
+| CSV bytes per run | 11.7-12.0 MB | 14.3-14.5 MB (+2.6 MB) |
+| extra request paths (net log) | - | 50, all `readFile` of `<code>_{15m,5m,1m,4H,D1}_ET.csv` in `data_live`; no other URL, no new format |
+
+The current asset is not slowed: candidate paint was not slower than base (the candidate runs ran second, so file-cache warmth may help it; the point is no slowdown beyond noise). `ready_ms` is within noise. Extra cost = 50 file reads / 2.6 MB per Chart-tab open, spread over about 15 s, plus each cached asset being merged by `lvTick` every second while live (existing behaviour for cached assets).
+
+**D (source cross-check; `watch.py`)**
+- 13 / 13 rows (price text, % text, bias) equal values recomputed in the test from `DK.data` (own implementation of last close and previous D1 close) and the stored plan `S.weeks[weekOf(today)].plans`. After the background fill all 13 rows have data (every asset that has files shows price + change; assets without files keep the dash).
+- Week tab cross-check: for every asset the Week tab's bias button (`data-wbias`) equals the row's mark (13 / 13); S.ws is the current week.
+- Bias edit on the Week tab (US30 none to long, US500 short to none): the card shows US30 long / US500 no mark; the strip shows the long mark; US500 set back to short: strip mark colour `rgb(255,92,102)` = `#FF5C66`.
+- Live in-place refresh: changing the cached last close of US500 updates the row text within 1.5 s with 0 extra `render()` calls.
+- 58 PASS lines, 0 fail (`logs/watch.txt`).
+- **Request log** (`net_base.json`, `net_cand.json`; every POST body, `live.json` excluded, Chart tab opened on US500, 16 s): base 33 distinct requests / 62 total; candidate 83 distinct / 109 total. All 50 extra paths are `readFile` of the 5 loader CSVs of the 10 other assets; the 33 base requests are all still present. (This replaces the first-build comparison, which was identical by design before T-17.)
+
+**Click (`click.py`):** for all 13 assets, a watchlist row gives the same state snapshot as the M7 asset-list row (symbol, timeframe, bar count, visible range, price range, legend, scale, stored selection keys, drawing SVG size, localStorage `sfpExSym`/`sfpExTf`, menu flags), in the expanded state (13 / 13 identical) and in the strip state (13 / 13 identical). Replay / fib state reset as the list does (same handler).
+
+**V (1440x900 app area, vs board-Desk-1440 / board-U11-left; `vwl.py`; board numbers from `gen2.py`, limit +-4 px):**
+
+| Item | Board | App | Delta |
+|---|---|---|---|
+| Left card | 6,60 / 212 wide | 6,60 / 212 wide | 0 |
+| Header (14 + 24 + 8) | first row top 107 | first row top 107 | 0 |
+| Rows (all 13) | top 107 + 28 i, x 13, 198 x 28 | same | 0 |
+| Row columns | icon 18, name 42, price right 162, change right 206 | same | 0 |
+| Fonts | 12 / 12 / 11 | 12 / 12 / 11 | 0 |
+| Selected row | `#11263C` | `#11263C` | 0 |
+| Strip card | 56 wide | 56 wide | 0 |
+| Strip rows (all 13) | first top 120, 44 x 32, pitch 34, x 12 | same | 0 |
+| Strip code / flag / label | 9.5 px / 16 (14 first flag of a pair) / 9 px | same | 0 |
+| Strip at 560 px high | scrolls, never clips | list scrolls to the last row inside its box; Back up now still visible | n/a |
+
+Screenshots (`shots/`): `left_expanded_board_before_after.png` and `left_strip_board_before_after.png` (board / before M8 / after M9), `chart_tab_after_M9.png`, `chart_tab_strip_after_M9.png`. The board lists US500, USOIL, US100, XAUUSD first; the test home lists assets in its own settings order (EURUSD first), so rows differ in order only.
+
+**R (all `browser test (test data)`; logs in `logs/`; compared with the M8 logs of the same base `c92f8c77`):**
+
+| Check | Result |
+|---|---|
+| layout (V + Focus), geom (G / S), mdtabs (51 / 51), e2e (US500, EURUSD m15 / h1 / d1), tf, empty, matrix (8 states T1-T8), ctrl (55 toolbar actions), rail (every tool), shots, test_draw, s2, s2b_m5, s3, s3a, s3c, smoke1 | output byte-identical to the M8 run (e2e: `ready_ms` ignored) |
+| e2e placement | 0.00 px everywhere |
+| err | **line 4 differs (obsolete precondition, replaced; see below)**; all other lines identical |
+| s3b, v3_m5 | identical except the scrubbed path text in s3b and the random id of the stored text drawing in v3_m5 |
+| M6 matrix T1 / T5 in states 100 and 000 (inside the 8-state matrix) | pass; plots 800x554 (US500) / 794x554 (EURUSD) in 000, 956x554 / 950x554 in 100, as M8 |
+
+**Obsolete test, replaced (`err.py` step 4):** the test removed `NZDUSD_15m_ET.csv` after the page had loaded, then selected NZDUSD and expected "No cTrader prices" and 0 bars. With the background fill NZDUSD is already cached by then, so the chart shows the cached bars (the same thing the base does for an asset visited in the last 60 s). The replacement moves the file away BEFORE the page loads (all assertions unchanged); its output is identical to the M8 `err.txt` for all 6 steps (`logs/err_replacement.txt`; the run's own `logs/err.txt` keeps the old-precondition result).
+
+**Intended test changes** (`tests/intended_test_changes.diff`, copies of the M8 tests under `t9/`): the existing tests click `[data-act="exas"]` and then `[data-exsym="X"]`. Since M9 the same attribute is on the watchlist rows, so that selector matches two elements (Playwright strict mode). The click selectors were scoped to the asset list, `.exas [data-exsym=...]` (36 changed lines plus the err.py change above; the diff covers 27 files, the rest are the `out/m9` path changes); assertions unchanged. `ctrl.py`, `rail.py`, `vrail.py` write to `out/m9`.
+
+**Failures and unlogged probes (reported plainly)**
+- First `vwl.py` run (kept as `logs/vwl_run1_FAIL_obsolete_flag_expectation.txt`): 7 FAIL lines. The test expected a 16 px first flag on every strip row; the board draws the first flag of a currency pair at 0.86 x 16 = 14 px (`gen2.py sym()`), and the app does the same. Expectation fixed; 76 PASS, 0 fail.
+- An early `click.py` run overlapped in time with a regression run on the single test server and reported a strip DIFF (`logs/click_run_overlapped_with_regression_DIFF.txt`); not valid evidence. `click.py` was re-run alone after the T-17 change: 13 / 13 identical in both states (`logs/click.txt`).
+- The first M9 build (before T-17, SHA `8fac4332`) was fully tested too (regression byte-identical to M8, D 56 PASS, V 76 PASS, click 13 / 13); its logs were replaced by the T-17 build's, which re-ran D, V, click and the whole regression.
+- `err` step 4 changed with T-17 (above), diagnosed as a test precondition, not a regression.
+- Unlogged probes: `t9/probe.py`, `probe2.py`, `probe3.py` (DOM geometry, request listing), two screenshot probes, and the first strip-screenshot script (3 s wait, showed only one filled row; replaced by `stripshot.py` with a 22 s wait). Output not kept.
+
+**Known limitations / not tested**
+- Rows fill in over about 15 s after the first paint (one asset at a time); until then they show the dash. Time and cost on the real Mac with the real data folder (more or larger files) are untested.
+- % change uses the previous D1 close of the cached series; its definition (session day, 17:00 ET roll) follows the app's own D1 labels and has not been compared with cTrader's daily change. Not tested live.
+- Custom (non-board) assets use the neutral badge.
+- Native tooltip rendering (only the `title` text is checked); 1920; touch; the narrow-window collapse rule (still M16).
+- The collapse chevron stays where M6 put it, not at the board's "+" position.
+- Evidence is browser test (test data) only.
+
+**Draft commit message**
+```
+M9 (F3): MARKETS watchlist in the left column (expanded card + collapsed strip)
+
+Chart tab left column: a MARKETS section above the calendar fold (rows of flag badge,
+symbol, weekly-bias mark, last price, % change) and the same assets with short codes and
+bias marks in the 56 px strip (32 px rows, 9.5 px codes, short mark #FF5C66, native tooltips,
+scrolls inside the strip). Rows are data-exsym buttons: the M7 asset-list handler runs.
+Price and change read DK.data (cached/live candles), bias only plans(). After the first
+chart paint the uncached assets are loaded one at a time in idle time with the existing
+loader dkLoadData (no render, never while another load runs; assets without files keep a dash).
+The board's "+" is not drawn (no add-asset action on the Chart tab). Chart engine, overlays,
+drawings, plans and other tabs unchanged. The patch script needs design/mockup/build.py and
+gen2.py (flag SVGs) at build time.
+
+Tests (browser test, test data): D 13/13 rows equal DK.data / plans() / Week tab incl. a bias
+edit, all 13 filled; first paint not slower (median 553 vs 802 ms), +50 CSV reads / +2.6 MB
+per open; click: row == asset list for 13 assets, expanded and strip; V rows 0 px vs board;
+R identical to M8 except err step 4 (obsolete precondition, replaced); e2e 0.00 px; M6 matrix pass.
+app/market-desk.html sha256 ad02d55b3378ec7725299bb02df7c8c48e653198222f0de0ad18338f8bf26576
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+```

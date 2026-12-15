@@ -1,0 +1,3 @@
+expanded assets 13 identical
+strip assets 13 identical
+OVERALL PASS
