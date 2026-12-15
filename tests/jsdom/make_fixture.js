@@ -1,0 +1,81 @@
+// Writes fixture.json: the in-memory db documents and the calendar files the app reads. Run once; output is committed as data.
+"use strict";
+const fs=require("fs");
+const DEFAULT_ASSETS=["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCHF","NZDUSD","XAUUSD","USOIL","US100","US500","US30"];
+const cal=[ // date,time_et,currency,impact,event,forecast,previous,actual  (New York time)
+"2026-12-09,10:00,USD,Medium,JOLTS Job Openings,7.48M,7.44M,7.66M",
+"2026-12-10,08:30,USD,High,CPI m/m,0.3%,0.2%,0.3%",
+"2026-12-10,08:30,USD,High,Core CPI m/m,0.3%,0.3%,0.3%",
+"2026-12-11,08:30,USD,Medium,PPI m/m,0.2%,0.2%,0.4%",
+"2026-12-13,18:50,JPY,Medium,Tankan Manufacturing Index,14,13,15",
+"2026-12-14,04:00,EUR,Low,Trade Balance,11.2B,12.5B,9.8B",
+"2026-12-14,08:30,USD,Medium,Empire State Manufacturing Index,3.2,1.1,4.5",
+"2026-12-14,08:30,CAD,Medium,Housing Starts,255K,252K,260K",
+"2026-12-14,10:00,USD,Low,NAHB Housing Market Index,47,46,48",
+"2026-12-15,02:00,GBP,High,Claimant Count Change,21.5K,26.7K,18.2K",
+"2026-12-15,02:00,GBP,Medium,Average Earnings Index 3m/y,4.6%,4.8%,4.7%",
+"2026-12-15,04:00,EUR,High,Flash Manufacturing PMI,49.6,49.2,49.8",
+"2026-12-15,04:30,GBP,High,Flash Manufacturing PMI,48.5,48.0,48.9",
+"2026-12-15,05:00,EUR,Medium,German ZEW Economic Sentiment,8.2,7.4,10.1",
+"2026-12-15,08:30,USD,High,Core Retail Sales m/m,0.4%,0.3%,",
+"2026-12-15,08:30,USD,High,Retail Sales m/m,0.5%,0.4%,",
+"2026-12-15,08:30,CAD,High,CPI m/m,0.1%,0.4%,",
+"2026-12-15,09:45,USD,High,Flash Manufacturing PMI,49.9,49.7,",
+"2026-12-15,10:00,USD,Low,Business Inventories m/m,0.1%,0.1%,",
+"2026-12-15,13:00,USD,Low,20-y Bond Auction,,4.69|2.4,",
+"2026-12-16,All Day,ZAR,Non-Economic,Day of Reconciliation,,,",
+"2026-12-16,02:00,GBP,High,CPI y/y,2.6%,2.3%,",
+"2026-12-16,05:00,EUR,Medium,Final CPI y/y,2.3%,2.3%,",
+"2026-12-16,08:30,USD,Medium,Building Permits,1.43M,1.42M,",
+"2026-12-16,10:30,USD,Low,Crude Oil Inventories,-1.2M,-1.4M,",
+"2026-12-16,14:00,USD,High,Federal Funds Rate,4.25%,4.50%,",
+"2026-12-16,14:00,USD,High,FOMC Statement,,,",
+"2026-12-16,14:30,USD,High,FOMC Press Conference,,,",
+"2026-12-17,Tentative,JPY,High,BOJ Policy Rate,0.50%,0.50%,",
+"2026-12-17,07:00,GBP,High,Official Bank Rate,4.75%,4.75%,",
+"2026-12-17,08:30,USD,High,Final GDP q/q,2.8%,2.8%,",
+"2026-12-17,08:30,USD,Medium,Unemployment Claims,230K,242K,",
+"2026-12-17,08:30,USD,Medium,Philly Fed Manufacturing Index,2.9,-5.5,",
+"2026-12-17,10:00,USD,Medium,Existing Home Sales,4.09M,3.96M,",
+"2026-12-18,All Day,All,Low,OPEC-JMMC Meetings,,,",
+"2026-12-18,02:00,GBP,Medium,Retail Sales m/m,0.5%,-0.7%,",
+"2026-12-18,08:30,USD,High,Core PCE Price Index m/m,0.2%,0.3%,",
+"2026-12-18,08:30,CAD,Medium,Core Retail Sales m/m,0.3%,0.1%,",
+"2026-12-18,10:00,USD,Medium,Revised UoM Consumer Sentiment,74.0,74.0,",
+"2026-12-22,08:30,USD,High,Final GDP Price Index q/q,1.9%,1.9%,",
+"2026-12-23,08:30,USD,High,Durable Goods Orders m/m,-0.4%,0.3%,",
+"2026-12-25,All Day,USD,Non-Economic,Christmas Day,,,"];
+const earn=[ // date,time,ticker,company,market_cap_b,indices
+"2026-12-15,After close,LEN,Lennar,40,US500",
+"2026-12-16,After close,MU,Micron Technology,145,US100 US500",
+"2026-12-16,After close,ORCL,Oracle,450,US100 US500",
+"2026-12-17,Before open,ACN,Accenture,220,US500",
+"2026-12-17,After close,NKE,Nike,110,US500 US30",
+"2026-12-18,Before open,CCL,Carnival,30,US500"];
+const W="2026-12-14",P="2026-12-07";
+const db={
+ "settings/app":{assets:DEFAULT_ASSETS.concat(["DXY"]),folder:"~/SFP Journal",lastBackup:"2026-12-14"},
+ ["weeks/"+W]:{start:W,plans:{
+   US100:{bias:"long",gDaily:true,wprof:"low",star:true,plan:"Buy after the week's low forms; Retail Sales Tue 08:30 is the trigger."},
+   US500:{bias:"long",gDaily:true,plan:"Same bet as US100: backup only."},
+   US30:{bias:"short",gDaily:false},
+   XAUUSD:{bias:"short",gDaily:true,wprof:"high",plan:"Sell in premium into FOMC Wed 14:00."},
+   USOIL:{bias:"wait"},
+   EURUSD:{bias:"long",gDaily:true,star:true},
+   GBPUSD:{bias:"short",gDaily:false,plan:"Wait for CPI Wed 02:00."},
+   USDJPY:{bias:"wait"},
+   AUDUSD:{bias:"long"},
+   USDCHF:{},
+   DXY:{bias:"short"}}},
+ ["weeks/"+P]:{start:P,plans:{US100:{bias:"long",gDaily:true,star:true,plan:"Last week's plan."},XAUUSD:{bias:"short"}},review:"Good week: followed the bias."},
+ "trades/t1":{date:"2026-12-08",week:P,asset:"US100",side:"long",time:"09:45",entry:"20890",stop:"20850",exit:"20970",r:"2",usd:"500",note:"Fixture trade, last week",tags:["sweep"],by:"you",created:"2026-12-08T15:00:00.000Z",updated:"2026-12-08T15:00:00.000Z"},
+ "trades/t2":{date:"2026-12-10",week:P,asset:"XAUUSD",side:"short",time:"08:40",entry:"2660",stop:"2668",exit:"2668",r:"-1",usd:"-250",note:"Stopped",tags:[],by:"you",created:"2026-12-10T14:00:00.000Z",updated:"2026-12-10T14:00:00.000Z"},
+ "trades/t3":{date:"2026-12-14",week:W,asset:"US100",side:"long",time:"10:05",entry:"20980",stop:"20940",exit:"20960",r:"-0.5",usd:"-125",note:"Early entry",tags:["early"],by:"you",created:"2026-12-14T15:10:00.000Z",updated:"2026-12-14T15:10:00.000Z"},
+ "trades/t4":{date:"2026-12-15",week:W,asset:"XAUUSD",side:"short",time:"02:10",entry:"2655",stop:"2662",exit:"2641",r:"2",usd:"500",note:"London sweep",tags:["sweep"],by:"you",created:"2026-12-15T07:30:00.000Z",updated:"2026-12-15T07:30:00.000Z"},
+ "positions/p1":{sym:"US100",dir:1,t:Date.UTC(2026,11,14,9,30)/1000,entry:20990,sl:20950,tp:21070,note:"Fixture position"}
+};
+fs.writeFileSync(__dirname+"/fixture.json",JSON.stringify({now:"2026-12-15T13:10:00Z",db,
+  calendarHeader:"date,time_et,currency,impact,event,forecast,previous,actual",calendar:cal,
+  earningsHeader:"date,time,ticker,company,market_cap_b,indices",earnings:earn,
+  packAssets:["US100"]},null,1));
+console.log("fixture.json written");
