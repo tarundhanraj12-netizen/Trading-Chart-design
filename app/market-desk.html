@@ -507,6 +507,31 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2.focus .exbp{display:none}
 .exw2.focus .exslot{grid-column:1;grid-row:1}
 @media(max-width:860px){.exw2 .exbp{display:none}.exw2,.exw2.exsb{grid-template-rows:auto minmax(320px,1fr)}.exw2.exsb{grid-template-columns:minmax(0,1fr)}.exw2 .exside{grid-column:1;grid-row:3;max-height:300px}}
+/* MARKET DESK M6 */
+/* ---------- MARKET DESK M6: independent collapse (left 56 / right 40 / bottom 36) ---------- */
+.exsx,.lcb,.exbx,.lsb.lx{border:1px solid var(--line2);border-radius:7px;background:var(--soft);color:var(--ink2);display:grid;place-items:center;padding:0;cursor:pointer;font:inherit}
+.exsx:hover,.lcb:hover,.exbx:hover,.lsb:hover{color:var(--ink);background:var(--accs)}
+.exside .exsx{position:sticky;top:0;align-self:flex-end;flex:none;width:26px;height:26px;margin:0 -4px -32px 0;z-index:2}
+.exside.exstrip .exsx{position:static;align-self:center;width:30px;height:30px;margin:0}
+.exside.exstrip{align-items:center;padding:6px 0;overflow:hidden;gap:4px}
+.exw2 .exbp{position:relative;overflow:hidden}
+.exbx{position:absolute;right:10px;top:5px;width:28px;height:28px}
+.exw2.exbc .exbx{top:3px}
+.shell .side{position:relative}
+.side .lcb{position:absolute;top:6px;right:8px;width:24px;height:24px;z-index:2}
+.side .lstrip{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0}
+.lstrip .lsb{width:44px;height:28px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;font:inherit}
+.lstrip .lsb.lx{border:1px solid var(--line2);background:var(--soft)}
+.lstrip .lsb.lbk{color:var(--acc);margin-bottom:6px}
+.lstrip .lfill{flex:1}
+@media(min-width:861px){
+.shell.exl.dkwide{grid-template-columns:68px minmax(0,1fr)}
+.exw2.exsc{grid-template-columns:minmax(0,1fr) 40px}
+.exw2.exbc{grid-template-rows:minmax(48px,auto) minmax(0,1fr) 36px}
+.exw2 .exside.exstrip{grid-column:2;grid-row:2/4}
+.exw2.focus.exsc,.exw2.focus.exbc{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+}
+@media(max-width:860px){.exw2.exsc{grid-template-columns:minmax(0,1fr)}.exw2 .exside.exstrip{grid-column:1;grid-row:3;flex-direction:row;justify-content:center}.side .lstrip{flex-direction:row;justify-content:center;padding:4px}.lstrip .lfill{display:none}.side .lcb{display:none}}
 </style>
 </head>
 <body>
@@ -699,10 +724,22 @@ const DN3=d=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt(d).getUTCDay()];
    only the place on screen changed: compact toolbar, large chart, collapsible right sidebar (closed by default), Layers menu, Focus Mode. */
 const EXL0={ict:true,zones:true,pos:true};let EXLAY=Object.assign({},EXL0);try{Object.assign(EXLAY,JSON.parse(localStorage.getItem("sfpExLay")||"{}"))}catch(e){}
 try{S.exSide=localStorage.getItem("sfpExSide")!==""}catch(e){}
+/* MARKET DESK M6: independent collapse (left / right / bottom); each remembered under its own key, all open on first launch */
+try{S.exL=localStorage.getItem("sfpExL")==="1";S.exB=localStorage.getItem("sfpExB")==="1"}catch(e){}
+const exI=(p,z)=>'<svg width="'+(z||14)+'" height="'+(z||14)+'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const EXI_P={lx:'M3.5 4l4 4-4 4M8.5 4l4 4-4 4',lc:'M12.5 4l-4 4 4 4M7.5 4l-4 4 4 4',rc:'M6.2 4l4 4-4 4',rx:'M9.8 4l-4 4 4 4',bc:'M4 6.2l4 4 4-4',bx:'M4 9.8l4-4 4 4',
+  cal:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/><path d="M5.5 11.5v-2M8 11.5v-3M10.5 11.5v-1.5"/>',
+  save:'<path d="M3 2.5h8l2.5 2.5v8.5h-10.5z"/><path d="M5.5 2.5v3h5v-3M5.5 13.5V9.5h5v4"/>'};
+const exIp=k=>exI(EXI_P[k].charAt(0)==="<"?EXI_P[k]:'<path d="'+EXI_P[k]+'"/>',k==="cal"||k==="save"?16:14);
+const exSave=(k,v)=>{try{localStorage.setItem(k,v?"1":"")}catch(e){}};
+function exLStrip(){const lb=S.settings&&S.settings.lastBackup;
+  return'<div class="lstrip" role="group" aria-label="Left panel (collapsed)"><button type="button" class="lsb lx" data-act="exl" aria-expanded="false" aria-label="Expand the left panel" title="Expand the left panel">'+exIp("lx")+'</button><span class="lfill"></span>'+
+    '<button type="button" class="lsb" data-act="excal" aria-label="Calendar and month stats" title="Calendar \u00b7 month stats (opens the left panel)">'+exIp("cal")+'</button>'+
+    '<button type="button" class="lsb lbk" data-act="backup" aria-label="Back up now" title="Back up now'+(lb?' \u00b7 last '+esc(lb):"")+' \u00b7 Charts: '+esc(folder())+'">'+exIp("save")+'</button></div>'}
 const exLaySave=()=>{try{localStorage.setItem("sfpExLay",JSON.stringify(EXLAY))}catch(e){}};
 function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(today).getUTCDay(),all=assets();
   let list=all.filter(a=>P[a]&&P[a].star);const starred=list.length>0;if(!starred)list=all.slice();if(all.indexOf(EX.sym)<0)EX.sym=list[0];
-  let h='<section class="exw2'+(S.exFocus?" focus":"")+(S.exSide?" exsb":"")+'" aria-label="Chart">';
+  let h='<section class="exw2'+(S.exFocus?" focus":"")+(S.exSide?" exsb":" exsc")+(S.exB?" exbc":"")+'" aria-label="Chart">';
   if(!(desk&&desk.fs))return h+'<div class="extb"><b>Chart</b></div><p class="m" style="margin:12px">The Chart tab reads your cTrader prices, so it works in the installed SFP Journal app.</p></section>';
   if(!EC.news&&!EC.loading)ecLoad(false);
   /* asset: every asset in the picker; starred ones also as quick chips (dot = suggested session, as before) */
@@ -725,11 +762,12 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
   EX.tfHide=EX_TF[EX.tf][1]>1860;
   /* sidebar: Session (the Rules panel), Be active this week, Zones (the All zones list) */
   let sd="";if(S.exSide){const op=k=>(S.exSec||{})[k]!==false;
-    sd='<aside class="exside" aria-label="Panels"><details data-exsec="ses"'+(op("ses")?" open":"")+'><summary>Session · '+esc(EX.sym)+'</summary>'+(cur&&cur.R?'<div class="exrules"><div class="m" style="font-size:12px;margin-bottom:4px">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</div>'+cur.R.map(r=>'<div class="exr"><i class="'+r[0]+'">'+(r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓")+'</i><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>').join("")+'<div class="m" style="font-size:11.5px;margin-top:4px">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</div></div>':'<p class="m">Reading the rules…</p>')+'</details>'+
+    sd='<aside class="exside" aria-label="Panels"><button type="button" class="exsx" data-act="exside" aria-expanded="true" aria-label="Collapse the right panel" title="Collapse the right panel (])">'+exIp("rc")+'</button><details data-exsec="ses"'+(op("ses")?" open":"")+'><summary>Session · '+esc(EX.sym)+'</summary>'+(cur&&cur.R?'<div class="exrules"><div class="m" style="font-size:12px;margin-bottom:4px">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</div>'+cur.R.map(r=>'<div class="exr"><i class="'+r[0]+'">'+(r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓")+'</i><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>').join("")+'<div class="m" style="font-size:11.5px;margin-top:4px">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</div></div>':'<p class="m">Reading the rules…</p>')+'</details>'+
       '<details data-exsec="ba"'+(op("ba")?" open":"")+'><summary>Be active this week</summary>'+slActiveHtml(wk).replace('<section class="card bact slact ba2"','<section class="bact slact ba2 exba"')+'</details>'+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
       (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>')+'</aside>'}
-  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"></section></div>';
+  else sd='<aside class="exside exstrip" aria-label="Panels (collapsed)"><button type="button" class="exsx" data-act="exside" aria-expanded="false" aria-label="Expand the right panel" title="Expand the right panel (])">'+exIp("rx")+'</button></aside>';
+  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"><button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
    (through live prices, redraws, Focus Mode, switching away and back, reloads) until Auto or Reset. Fit visible / week / session set a manual range
@@ -1451,7 +1489,7 @@ function studyMount(){const el=$("studyEl");if(el.firstChild)return;window.__sfp
 function render(){
   if(!S.loaded)return;
   const keep=keepFocus();
-  shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("aihide",!!S.aiHide);side.classList.toggle("showcal",S.showCal);
+  shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("exl",S.view==="exec"&&!!S.exL);shell.classList.toggle("aihide",!!S.aiHide);side.classList.toggle("showcal",S.showCal);
   $("mdtop").innerHTML=mdTopHtml();side.innerHTML=sideHtml();
   const dkOn=S.view==="desk",stOn=S.view==="study";main.hidden=dkOn||stOn;dkEl.hidden=!dkOn;$("studyEl").hidden=!stOn;if(stOn)studyMount();if(DK.ai==null){try{DK.ai=!!localStorage.getItem("sfpDeskAi")}catch(x){DK.ai=false}}shell.classList.toggle("dkwide",(dkOn&&!DK.ai)||S.view==="exec"||S.view==="plan"||S.view==="charts"||stOn);
   main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():dkOn||stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():S.view==="charts"?chHtml():weekHtml());
@@ -1500,12 +1538,13 @@ setInterval(mdTopTick,1000);
 const nb=(v,ic,t)=>'<button type="button" data-view-go="'+v+'" class="'+(S.view===v?"on":"")+'" title="'+t+'">'+ico(ic)+'<span class="nbt">'+t+'</span></button>';
 try{S.navC=localStorage.getItem("sfpNavC")==="1";S.sideCal=localStorage.getItem("sfpSideCal")==="1"}catch(e){}
 function sideHtml(){
+  if(S.view==="exec"&&S.exL)return exLStrip();
   const mm=(S.month||S.ws.slice(0,7)).split("-"),first=mm[0]+"-"+mm[1]+"-01",start=monOf(first),today=nyToday();
   const byDay={};S.trades.forEach(t=>{const v=val(t);if(!t.date)return;byDay[t.date]=byDay[t.date]||{n:0,v:0};byDay[t.date].n++;if(v!==null)byDay[t.date].v+=v});
   let g="";for(let i=0;i<42;i++){const s=add(start,i),d=dt(s);if(i>=35&&d.getUTCMonth()!==+mm[1]-1)break;const b=byDay[s];
     g+='<button type="button" class="d'+(d.getUTCMonth()!==+mm[1]-1?" out":"")+(weekOf(s)===S.ws&&S.view==="week"?" wk":"")+(s===S.day?" sel":"")+(s===today?" today":"")+(b?(b.v>0?" pos":b.v<0?" neg":""):"")+'" data-day="'+s+'" aria-label="'+esc(dayl(s))+(b?", "+b.n+" trades, "+esc(fmt(b.v)):"")+'">'+d.getUTCDate()+'</button>'}
   const mt=S.trades.filter(t=>t.date&&t.date.slice(0,7)===mm[0]+"-"+mm[1]),ms=stats(mt);
-  return (S.view==="exec"?'<details class="sidecal"'+(S.sideCal?" open":"")+'><summary>Calendar \u00b7 month stats</summary>':"")+'<div class="cal box"><div class="ch"><button type="button" data-mon="-12" aria-label="Previous year">«</button><button type="button" data-mon="-1" aria-label="Previous month">‹</button><b>'+MONL[+mm[1]-1]+" "+mm[0]+'</b><button type="button" data-mon="1" aria-label="Next month">›</button><button type="button" data-mon="12" aria-label="Next year">»</button></div><div class="g">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>'<span class="wd">'+x+'</span>').join("")+g+'</div>'+
+  return (S.view==="exec"?'<button type="button" class="lcb" data-act="exl" aria-expanded="true" aria-label="Collapse the left panel" title="Collapse the left panel">'+exIp("lc")+'</button>':"")+(S.view==="exec"?'<details class="sidecal"'+(S.sideCal?" open":"")+'><summary>Calendar \u00b7 month stats</summary>':"")+'<div class="cal box"><div class="ch"><button type="button" data-mon="-12" aria-label="Previous year">«</button><button type="button" data-mon="-1" aria-label="Previous month">‹</button><b>'+MONL[+mm[1]-1]+" "+mm[0]+'</b><button type="button" data-mon="1" aria-label="Next month">›</button><button type="button" data-mon="12" aria-label="Next year">»</button></div><div class="g">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>'<span class="wd">'+x+'</span>').join("")+g+'</div>'+
    '<div class="mwrap"><div class="mstat"><div><div class="k">Month</div><div class="v mono '+cls(ms.net)+'">'+fmt(ms.net)+'</div></div><div><div class="k">Trades</div><div class="v mono">'+ms.n+'</div></div><div><div class="k">Win rate</div><div class="v mono">'+ms.wr+'</div></div><div><div class="k">Avg trade</div><div class="v mono '+cls(ms.avg)+'">'+fmt(ms.avg)+'</div></div></div></div></div>'+(S.view==="exec"?'</details>':"")+
    '<div class="sfoot"><span>Green and red days show that day\'s result.</span><span>Charts: '+esc(folder())+'</span><span><button type="button" class="link" data-act="backup" style="padding:0">Back up now</button>'+(S.settings&&S.settings.lastBackup?' · last '+esc(S.settings.lastBackup):"")+'</span></div>';
 }
@@ -1856,6 +1895,9 @@ document.addEventListener("click",async e=>{
   if(d.exlay){const k=d.exlay;if(k==="drw"){DRW.hide=!DRW.hide;drwSave();drwAll()}else{EXLAY[k]=!EXLAY[k];exLaySave()}EX.dk0="";exOverlay(true);render();return}
   if(d.act==="exfocus"){exFocus(!S.exFocus);return}
   if(d.act==="exside"){S.exSide=!S.exSide;try{localStorage.setItem("sfpExSide",S.exSide?"1":"")}catch(x){}render();return}
+  if(d.act==="exl"){S.exL=!S.exL;exSave("sfpExL",S.exL);render();return}
+  if(d.act==="exb"){S.exB=!S.exB;exSave("sfpExB",S.exB);render();return}
+  if(d.act==="excal"){S.exL=false;exSave("sfpExL",false);S.sideCal=true;try{localStorage.setItem("sfpSideCal","1")}catch(x){}render();return}
   if(d.wgo){if(d.wgo==="exec"){EX.sym=d.exsym;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}S.view=d.wgo==="journal"?"week":d.wgo;try{localStorage.setItem("sfpView",S.view)}catch(x){}main.scrollTop=0;render();return}
   if(d.chsym){if(d.chsym!==CH.sym){CH.sym=d.chsym;CH.key="";try{localStorage.setItem("sfpChSym",CH.sym)}catch(x){}}render();return}
   if(d.wsel){S.wsel=d.wsel;S.sel=d.wsel;render();return}

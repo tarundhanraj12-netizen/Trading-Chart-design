@@ -232,3 +232,49 @@ Patch script: `design/build/m5_grid.py`, applied to `bb218bca` (M2 HEAD `2cf7704
 | s2b, v3 | **obsolete assumptions** (default Panels off; hard-coded click x beyond the narrower chart): failed in the unmodified scripts (kept: `results/s2b_cand.txt`, `v3_cand.txt`). Replacements `t/m5/s2b_m5.py`, `v3_m5.py` set `sfpExSide` to explicit off: identical to base except layout numbers, toolbar 48, random id | browser test (test data) |
 
 **Known limitations / untested:** phone layout (<= 860 px) hides the bottom card, untested; widths other than 1440/1920 and 1500 (s2b) not measured; 1920 uses 1440 values (M16); right-column text is cramped at 290 px (content unchanged until M12/M13); Studies is an iframe. Evidence: `docs/market-desk/m5/` (main sheet `shots/m5-chart-board-before-after.png`: board, after, before, Focus after).
+
+## M6 (F3): independent collapse of the left, right and bottom panels
+Patch script: `design/build/m6_collapse.py`, applied to `682026ee` (M5 HEAD `9028b74`). New SHA-256 of `app/market-desk.html`: `4d38161e5d827d585225943c2488bbd0209ebf0769016c168597bbdcc1a52f52`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`). Evidence: `docs/market-desk/m6/` (`results.md`, `logs/`, `tests/`, `shots/`).
+
+**What changed** (Chart tab only; markup, CSS and three click handlers; every change goes through the existing `render()` path, so `exMount` re-attaches the same chart box and the existing `ResizeObserver` / LWC `autoSize` resizes the chart; no new resize code):
+- **Left column -> 56 px strip** (shell grid column 68 = 56 + 2 x 6 gutters). Key `sfpExL` (`"1"` = collapsed). Collapse chevron (`<<`) at the top right of the left card; `>>` expands.
+- **Right column -> 40 px strip** (full height down to the bottom, as the boards). The existing Panels toggle (toolbar button, `]`, key `sfpExSide`) is now this collapse (T-14). A stored `""` = right-collapsed (unchanged meaning); anything else = open. A chevron (`>`) at the top right of the panel and `<` on the strip call the same action as the toolbar button.
+- **Bottom panel -> 36 px bar**. Key `sfpExB`. Chevron at the right end of the card (`v` open, `^` collapsed), as the boards.
+- All three independent, each with its own key; first launch all open (decision H).
+- **Interim strip contents (T-14, only features that exist today; every control has a native `title` tooltip):** left strip = expand, Calendar (re-opens the column with the calendar fold open, the existing `sfpSideCal` fold), Back up now (the existing `backup` action; tooltip carries the last-backup date and folder). Right strip = expand only. No MARKETS / FLOW / LINKS (M9, M10) and no Context / Drawings / Layers / Today's Focus icons (M11 to M13). The bottom bar has the chevron only (content comes in M14).
+- **Focus** is unchanged logic; the three flags are untouched by it and the grid rules for `focus` win over the new classes.
+- **Not changed:** chart engine, overlays, drawings, logic, stored data, other tabs.
+
+**Narrow windows (spec 7) NOT implemented; deferred to M16 (reported to lead).** "Under 1280 the right column becomes an overlay opened from a toolbar button" and "under 1100 the left column becomes the 56 px strip" need state logic (a default-collapsed rule per width and a `matchMedia` re-render for the left strip markup), not CSS alone. Behaviour below 1440 is as in M5 (grid kept above 860 px; phone layout hides the bottom card).
+
+**Plot sizes (T1, 1440x900 app area; limit +-4):**
+
+| L R B | board | expected | app (US500) | delta | app (EURUSD) | delta |
+|---|---|---|---|---|---|---|
+| 0 0 0 | Desk-1440 | 796x554 | 800x554 | +4 x 0 | 794x554 | -2 x 0 |
+| 0 0 1 | Desk-1440-collapsed | 796x708 | 800x708 | +4 x 0 | 794x708 | -2 x 0 |
+| 0 1 0 | Desk-1440-right | 1046x554 | 1050x554 | +4 x 0 | 1044x554 | -2 x 0 |
+| 0 1 1 | Desk-1440-both | 1046x708 | 1050x708 | +4 x 0 | 1044x708 | -2 x 0 |
+| 1 0 0 | U11-left | 952x554 | 956x554 | +4 x 0 | 950x554 | -2 x 0 |
+| 1 0 1 | U11-left-bottom | 952x708 | 956x708 | +4 x 0 | 950x708 | -2 x 0 |
+| 1 1 0 | U11-left-right | 1202x554 | 1206x554 | +4 x 0 | 1200x554 | -2 x 0 |
+| 1 1 1 | U11-all | 1202x708 | 1206x708 | +4 x 0 | 1200x708 | -2 x 0 |
+
+Widths carry M5's +4 (LWC auto price-scale width), at the limit; heights are exact.
+
+| Check | Result | Level |
+|---|---|---|
+| T1-T7 in all 8 states x (US500, EURUSD) x (15m + one rotated timeframe: 5m, 1H, D, W, M all covered) = 32 combinations | all pass (T3 0.00 px at load and after a 1180x760 resize; T5 no overlap/clip/off-screen, right panel scrolls on purpose; T6 drawing bar clear of legend, price scale, panels; T7 Focus restores flags, boxes, plot, ranges) | browser test (test data) |
+| T4 reload in each state | same 3 flags (and keys) and plot | browser test (test data) |
+| T8 strip tooltips (6 states with a strip) | every strip control has a `title`; no tooltip element over the chart after hovering the strip; a trend line is started and finished at once, then deleted. **Native OS tooltips are not in the DOM, so Playwright cannot see them; only the DOM-level conditions are proven** | browser test (test data) |
+| S1 (36 paths from all open), S2 (36 paths from all collapsed) | 216 steps each, 0 failures; T1/T3/T5 at every step | browser test (test data) |
+| S3 200 seeded toggles + reload | 0 failures; final reload T4 ok | browser test (test data) |
+| S4 Replay running / drawing selected / mid-drag | Replay keeps its bar, selection and bar survive, drag completes cleanly (stored = memory, no leftover drag state). Note: the dragged drawing ends under the pointer in the new layout (time shifts with the width change) | browser test (test data) |
+| S5 toggle, timeframe/asset change, toggle back | 0 failures, 0.00 px | browser test (test data) |
+| G overlay + drawing SVG dumps (5 views) vs M5 | byte-identical; S stored drawings byte-identical (76a1e5a3...) | browser test (test data) |
+| V + Focus (`layout.py`), mdtabs 9 tabs | identical to M5 (800x554 plot, regions 0 delta); 51/51, no page errors | browser test (test data) |
+| tf, err, empty, test_draw, s2, s3, s3a, s3b, s3c, smoke1, shots | output identical to M5 | browser test (test data) |
+| e2e US500+EURUSD m15/h1/d1 | 0.00 px everywhere; only `ready_ms` differs | browser test (test data) |
+| s2b_m5, v3_m5 | identical to M5 except layout-dependent numbers (s2b: Focus `from` 779.6 -> 776.4 because the right panel now starts as a 40 px strip, not absent; v3: random ids) | browser test (test data) |
+
+**Known limitations / untested:** narrow-window rules (above); 1920 (M16); native tooltip rendering; strip contents are interim (T-14); the bottom bar and right strip show only a chevron until M11 and M14; tests ran at 1440x900 only (plus a 1180x760 resize for T3); Studies is an iframe; real Mac app not tested.
