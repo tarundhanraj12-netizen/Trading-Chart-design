@@ -278,3 +278,67 @@ Widths carry M5's +4 (LWC auto price-scale width), at the limit; heights are exa
 | s2b_m5, v3_m5 | identical to M5 except layout-dependent numbers (s2b: Focus `from` 779.6 -> 776.4 because the right panel now starts as a 40 px strip, not absent; v3: random ids) | browser test (test data) |
 
 **Known limitations / untested:** narrow-window rules (above); 1920 (M16); native tooltip rendering; strip contents are interim (T-14); the bottom bar and right strip show only a chevron until M11 and M14; tests ran at 1440x900 only (plus a 1180x760 resize for T3); Studies is an iframe; real Mac app not tested.
+
+## M7 (F5): the Chart-tab toolbar row as separate cards
+Patch script: `design/build/m7_toolbar.py`, applied to `4d38161e` (M6 HEAD `db8455c`). New SHA-256 of `app/market-desk.html`: `c860fe24b00dcb23fe6d3fe2305c16e6ddf7fee819efd7f0ca44c7b4097d294a`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`). Evidence: `docs/market-desk/m7/` (logs, shots, tests).
+
+**What changed** (Chart tab toolbar markup + CSS; four tiny state/handler edits; no chart engine, overlay, drawing, logic, other-tab or stored-data change):
+- Asset `<select>` -> asset button (symbol, "cTrader CFD", chevron, 176 x 48) opening a list. Each row is the existing `data-exsym` switch (the same handler the pick pills used). The existing `change` listener for the old select is left in place (harmless).
+- Timeframes: one segmented card, all 8 (`data-extf`, active = accent fill).
+- Price scale card (`Auto`/`Manual`, existing menu `exScHtml`: Auto, Fit visible / week / trading day / London / New York, Reset). `exPsUi` now writes the label into its own span (was the button's first text node).
+- Replay, ICT, Zones, Layers (icon), Undo, Focus cards. ICT and Zones open the existing rows of the Layers panel on their own (`exLayHtml("ict" | "zn")`); the Layers icon still opens the whole panel unchanged. Same toggles, same state, two ways in.
+- Undo card calls the existing `dkUndo()` (new `data-act="exundo"`), exactly what Cmd/Ctrl+Z does.
+- Spec "Buttons": surface.2 fill, border.strong, radius 8, hover +4% white, active accent.soft + accent text, 2 px accent focus ring. Heights are the board's (40 buttons / 48 asset and Focus), not the spec's 32 (the board and spec disagree; board wins for V).
+- Menus (asset list, scale, ICT, Zones, Layers, "...") share the existing "one open at a time, close on outside click / Escape" rules (`S.exAs` added next to `S.exLay/exSc/exMore`; ICT and Zones reuse `S.exLay` with the values `"ict"` / `"zn"`).
+- Below a 1180 px container the Replay / ICT / Zones text labels hide (icons stay) so the row keeps one line at a 1280 window. (The old `max-width:1440px` rule that hid the Replay label is gone.)
+
+**Mapping: old control -> where it is now**
+
+| Old control | Now |
+|---|---|
+| Asset `<select>` | Asset button + list (`exas`; rows `data-exsym`) |
+| Starred pick pills ("USOIL SHORT", "US100 SHORT", with session dot) | Merged into the asset list: starred first, star, session dot (suggested London / NY), LONG / SHORT bias tag, tick on the current asset. One extra click vs a pill. The list does not start loading price files for assets the old toolbar did not load (checked: err / empty tests) |
+| 8 timeframe buttons | Segmented card, same `data-extf` |
+| "Auto ▾" price-scale button + menu | Price-scale card (icon, Auto/Manual, chevron), same menu and Alt+R |
+| "Layers ▾" | Layers icon card, whole panel unchanged |
+| (no separate ICT / Zones menus existed: they were rows inside Layers) | ICT ▾ and Zones ▾ cards show those rows; Layers still has them |
+| Replay (⏪) | Replay card (`exreplay`), Shift+arrows unchanged |
+| Refresh ↻ | Icon card, right side, `exrefresh` |
+| Status note ("No 1-minute prices yet", "Weekend...", "No cTrader prices for X", "Loading prices...") | Kept, same place (fills the gap before the right-hand cards) |
+| Toolbar Offline / Live / Replay pill (`#exLive`) | **Removed.** Top-bar pill (`mdFeed()`) is the same state from the same `LV` / `EX.rp`: both give Offline (+ last time), Replay; verified in all three states. Wording differs only for Live: toolbar "● Live", top bar "Live · cTrader" |
+| "⋯" More (remove this asset's fibs) | Icon card, right side, unchanged menu |
+| Compare / Memory slots (`.exslots`, aria-hidden, empty) | Kept (empty, `display:none` while empty) |
+| Focus ⤢ | Focus card, far right, `exfocus`, F key |
+| Panels ⟩ toggle | **Removed from the toolbar.** Since M6 the right panel has its own collapse chevron / strip button (`exside`) and the `]` key is unchanged |
+| (no Chart-tab toolbar undo existed; rail undo button + Cmd/Ctrl+Z) | New Undo card -> `dkUndo()`. Rail undo button kept |
+
+**V (1440, toolbar boxes, x / width; board = pixel edges of `board-Desk-1440.png`, +-1 px):** asset 224/176 vs 224/176; timeframes 408/286 vs ~408/287; Auto 702 vs 703; Replay 807 vs 808; ICT 905 vs 905; Zones 1001 vs 1002; Layers 1115 vs 1116; Undo 1338 vs 1338; Focus 1386 vs 1386; all y/heights equal (asset 60/48, buttons 64/40, timeframes 67/34, Focus 60/48). Worst delta 1.3 px. Not on the board and added: refresh (1242) and "..." (1290) cards. Note: a re-render of `gen2.py` with the machine's own font gives card widths 2-3 px narrower and Layers at 1106 (8 px off); the PNG is the reference used here. Board asset flag icon is not drawn (no flag art in the app; M9).
+
+**Results (all `browser test (test data)`, 1440x928 viewport = 1440x900 app area, fake home, 8765 test server only)**
+
+| Check | Result |
+|---|---|
+| Every control exercised: `ctrl.py` runs 55 actions in base (`4d38161e`) and candidate and compares a state snapshot after each (sym, tf, bars, price-scale mode and range, visible range, replay time / bar count / playing, Layers / ICT stores, Drawings flag, Focus, undo history, drawing SVG size, right panel) | **55 / 55 snapshots identical.** Covers: asset switch x3 (13 rows both), 8 timeframes, Auto + all 6 Fit items + Reset, axis drag then menu Auto, Alt+R, Replay pick / start / step fwd x2 / back / Shift+Right / Shift+Left / play / pause / exit / toggle, ICT toggle + ICT setting + back, Zones toggle + All zones + back, Layers: Drawings, Positions, ICT, draw a line then Undo button, Cmd+Z, refresh, "..." menu (fib-clear item present), Focus by button / Escape / F, `]` twice, menus close on Escape and on outside click |
+| Feed pill equivalence | Offline: `Offline` = `Offline`; Replay: `Replay` = `Replay`; forced Live: top bar "Live · cTrader" (toolbar text did not redraw in that forced test, same `LV` source) |
+| V +-4 px | pass (worst 1.3 px) |
+| e2e US500, EURUSD m15 / h1 / d1 | 0.00 px everywhere; only `ready_ms` differs from M6 |
+| mdtabs | 51 / 51, 0 page errors |
+| tf, err, empty, shots, test_draw, s3a, s3b, s3c | output byte-identical to the M6 run |
+| layout (V + Focus), geom (G / S) | identical to M6 (800x554 plot; stored drawings unchanged) |
+| s2, s3 | identical after removing the " ▾" from the price-scale label (intended) |
+| s2b_m5 | identical except the label, and the **"3 future buttons" probe: 48 / 48 -> 48 / 102 at 1500 and 1280** (see limitations) |
+| v3_m5, smoke1 | v3: random id only; smoke1: Chart view text length 2945 -> 2822 (toolbar wording) |
+| T1 + T5 (+T2, T3, T4, T6, T7, T8) in states 000 and 111, US500 / EURUSD, 4 combos each (`matrix_sub.py`) | all pass; plots 800x554 / 1206x708 as M6; no toolbar overlap, every control inside the row; stored data identical |
+
+**Intended test changes** (`docs/market-desk/m7/tests/intended_test_changes.diff`; assertions kept; copies of the old tests live in `t7`, base results come from the existing M6 run of the same SHA):
+1. Every `pg.select_option("[data-exsel]", X)` (18 files) -> open the asset list and click the row (`[data-act="exas"]`, `[data-exsym="X"]`), then move the mouse off the chart (the open list leaves the pointer on the chart and the legend would show a hovered bar).
+2. `old/s2.py` step 10: the conditional click on a `US100` pill now opens the list first (the pill no longer exists).
+3. `err.py`: the "toolbar:" text reads the top-bar pill (`#mdFeed span`) because the toolbar pill is gone.
+4. New: `m7/ctrl.py` (+ `compare.py`), `m7/vshot.py`, `m7/matrix_sub.py` (matrix at 000 / 111 only).
+
+**Known limitations / for the lead**
+- **Room for the future Compare / Memory slot buttons.** At the board's 1440 layout the row is full by design; with three extra buttons the row wraps to two lines (102 px) at 1500 and 1280 where M6 stayed at 48. The 3-button probe in `s2b_m5` is informational; whoever builds those slots needs a decision (shrink, hide labels earlier, or a second row).
+- Narrow windows (< 1280, spec 7) still M16. Below a 1180 px container only the text labels hide; the row wraps instead of overlapping.
+- The asset list is two clicks where the pills were one. Starred assets are on top and tagged; the watchlist (M9) is the quick way later.
+- Asset button has no flag icon; Layers popup right-aligned to its button so it stays on screen.
+- Not tested: 1920; native tooltip rendering; touch; light theme (dark only).

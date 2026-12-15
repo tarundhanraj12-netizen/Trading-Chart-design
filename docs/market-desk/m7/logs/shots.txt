@@ -1,0 +1,10 @@
+Week {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Charts {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Calendar {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Studies {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Chart {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Chart desk {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Journal {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Review {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+Insights {"interFaces": 4, "loaded": ["400", "500", "600", "700"], "bodyFont": "Inter, system-ui, -apple-system, sans-serif", "scheme": "dark", "bg": "rgb(5, 9, 14)", "ink": "rgb(242, 245, 249)", "lightSurfaces": 0, "errors": []}
+exit 0
