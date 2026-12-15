@@ -376,6 +376,16 @@ The layout check used on the mockups (`design/audit/m6check.py`) becomes T1/T5 f
 ## 6. Separate tracks
 Mac runtime verification of `e371b8db…` and the cTrader feed work stay in `docs/MAC_VERIFICATION_2026-12-15.md`, unchanged and unmixed.
 
+## 6a. Evidence levels for this review
+Everything in F0 was checked on **generated mockup boards** in Claude's cloud browser and cloud copy of the artifact viewer (L0), plus contrast **calculations**.
+
+Not yet tested at all:
+- the redesigned app, which doesn't exist yet (the M6 matrix is a plan);
+- tooltip behaviour (only the presence of tooltips was checked);
+- rendering on Tarun's Mac.
+
+See `docs/F0_DECISION_SHEET.md` for the evidence table and the A–J decision sheet. The 8-state sheet is `docs/design-fidelity/eight-states.png`.
+
 ## 7. Decisions needed before implementation
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
