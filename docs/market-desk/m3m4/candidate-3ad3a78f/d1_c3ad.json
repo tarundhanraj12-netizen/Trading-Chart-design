@@ -1,0 +1,30 @@
+{
+ "tag": "c3ad",
+ "day": "2026-12-15",
+ "removed_before": [
+  "sfp-journal-2026-12-15.json",
+  "sfp-journal-trades-2026-12-15.csv"
+ ],
+ "toast": "Backed up to ~/SFP Journal/backups",
+ "newer_than_marker": [
+  "SFP Journal/backups/sfp-journal-2026-12-15.json",
+  "SFP Journal/backups/sfp-journal-trades-2026-12-15.csv",
+  "SFP Journal/local-journal/journal-data.json"
+ ],
+ "backup_files": {
+  "sfp-journal-2026-12-15.json": {
+   "bytes": 27944,
+   "sha256": "5ebbabe684c0d0b9d8a554e4c1aaca0faa7369d6286aba633de78785741d53fa",
+   "sha256_without_saved": "6586dd20a9779d428c71a30d3b97de180fa2b82a0806a98f802b60b123f0f08f"
+  },
+  "sfp-journal-trades-2026-12-15.csv": {
+   "bytes": 71,
+   "sha256": "e5de800ddaad6aace818dfd1ec48286c17e0a81110c9bdc072f668457de7efd7"
+  }
+ },
+ "side_footer": [
+  "Charts: ~/SFP Journal",
+  "Back up now \u00b7 last 2026-12-15"
+ ],
+ "page_errors": []
+}

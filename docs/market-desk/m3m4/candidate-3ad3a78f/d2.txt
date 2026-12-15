@@ -1,0 +1,37 @@
+{
+ "start": {
+  "view": "plan",
+  "ws": "2026-12-14",
+  "day": ""
+ },
+ "current": {
+  "title": "December 2026",
+  "n": 35,
+  "mstat": "Month | \u2014 | Trades | 0 | Win rate | \u2014 | Avg trade | \u2014"
+ },
+ "minus1": {
+  "title": "November 2026",
+  "n": 36,
+  "mstat": "Month | \u2014 | Trades | 0 | Win rate | \u2014 | Avg trade | \u2014"
+ },
+ "back_plus1": {
+  "title": "December 2026",
+  "n": 35,
+  "mstat": "Month | \u2014 | Trades | 0 | Win rate | \u2014 | Avg trade | \u2014"
+ },
+ "plus1": {
+  "title": "January 2027",
+  "n": 35,
+  "mstat": "Month | \u2014 | Trades | 0 | Win rate | \u2014 | Avg trade | \u2014"
+ },
+ "click": {
+  "target": "2026-12-10",
+  "view": "week",
+  "ws": "2026-12-07",
+  "day": "2026-12-10",
+  "month": "2026-12",
+  "sel_class": "d wk sel"
+ },
+ "page_errors": []
+}
+exit 0
