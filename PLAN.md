@@ -21,6 +21,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M9 | 11-asset watchlist | **Done, committed** `8148289` (`ad02d55b`) |
 | M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (M10 `69d4c748…`, then M10b `136c608b…`: Charts axis dimmer grey + timer focus fix). T-21 delivery: PR into `main` by Tarun |
 | M10c | Calendar tab as one reading list, no chart (T-20) | **Built, awaiting review** on `claude/m10c-calendar` from `6f162a4` (`136c608b…` → `c6686b38…`, `design/build/m10c_calendar.py`). Checks jsdom only; browser checks not run here |
+| M10d | Remove the Chart desk and Charts tabs; Chart tab axis in the dimmer grey; desk-only workflow rows open Review (T-23) | **Built, awaiting review** on `claude/m10d-tabs` from `c15f984` (`c6686b38…` → `e3d1835b…` after review round 1, `design/build/m10d_tabs.py`). Checks jsdom only; browser checks not run here |
 | M11 | Right panel shell + tabs + strip | Not started |
 | M12 | Market Context + ICT Everything cards | Not started |
 | M13 | Sessions card + Today's Focus | Not started |
@@ -249,6 +250,19 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
+
+## M10d Remove the Chart desk and Charts tabs (T-23)
+Order: M10c → **M10d** → M11. Tarun's requests of 16 Dec in Claude Duet (quoted in DECISIONS T-23).
+**Built 16 Dec, awaiting review.** Branch `claude/m10d-tabs` from `c15f984`; base `c6686b38d3dabe501bc969dafcc9b81e72529aff00a881a5d12f4167b08ab848` → result `e3d1835b19d8b02c6abba59631f859825b24538bfdc1685a503b59d1e76ee045` (review round 1: closed positions counted after the Chart tab loads candles, `data-goex` switches like the Chart tab's own buttons, M10c Calendar follow-ups; first build `ea17609a…`), built by `design/build/m10d_tabs.py`. Details and checks: build log § M10d; outputs `docs/market-desk/m10d/`.
+**Delivers:**
+- top bar with 7 tabs (Week, Calendar, Studies, Chart, Journal, Review, Insights); no way left into `desk` or `charts` (top bar, Week / Journal 4H·1H·15m buttons → Chart tab, Review's "Chart desk" button removed, Chart-tab double-click jump removed);
+- saved `sfpView` `desk` / `charts` → Chart tab (`exec`), no error, keys left as stored;
+- Charts tab code and CSS removed (`chRes` kept for the Chart tab); Chart desk UI code kept, unreachable; all position / feed / backup data behaviour unchanged;
+- Chart tab axis text `--ink2` (#BBC4CE) instead of `--ink-chart`;
+- M10 workflow: Execution / Review rows open Review (this week) when the week's trades are desk-only.
+**Acceptance:** the four requests exactly; Week / Journal / Review / Insights totals with a closed desk trade identical to M10c; 7 views 0 errors; `run_all.sh` vs M10c only intended differences; `m10_workflow.js`, `week_timeline.js`, `calendar_list.js` pass; frozen SHAs unchanged.
+**Open for a browser/Mac check:** V ±4, e2e 0.00 px, screenshots of the top bar and the Chart tab axis (the rendered grey), R regression; the legacy Playwright scripts that open the Chart desk or the Charts tab (`tests/harness/s3b.py`, `s3c.py`, `smoke1.py` and `tests/test_draw.py`, all run by `reg.sh`, the R regression; `eur_s3c.py`, `tabs.py`, `snap3*.py`, `eur_snap3.py`, `eur_test_draw.py`, `old11.py`, `tests/prof.py desk`) are obsolete for those steps.
+**For the lead:** CLAUDE.md still says 9 tabs (code map `render()` line, rule 7, milestone loop step 3, lean mode "Tests").
 
 ## M10c Calendar tab (T-20)
 Order: PR #2/#3 merge → M10 → **M10c** → M11.

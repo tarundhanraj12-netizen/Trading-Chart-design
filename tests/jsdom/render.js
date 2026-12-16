@@ -11,7 +11,9 @@ const HTML=fs.readFileSync(APP,"utf8");
 const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,"fixture.json"),"utf8"));
 const NOW=Date.parse(FIX.now);
 fs.mkdirSync(OUT,{recursive:true});
-const VIEWS=["plan","charts","cal","study","exec","desk","week","review","insights"];
+// the views to render: the top bar's tabs (MD_TABS) in this order; M10d (T-23) removed "charts" and "desk", so a build without them renders 7
+const ALL_VIEWS=["plan","charts","cal","study","exec","desk","week","review","insights"];
+const VIEWS=(()=>{const m=/const MD_TABS=(\[\[[^;]*\]\]);/.exec(HTML);if(!m)return ALL_VIEWS;let T;try{T=JSON.parse(m[1]).map(t=>t[0])}catch(e){return ALL_VIEWS}return ALL_VIEWS.filter(v=>T.includes(v))})();
 const PNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const PRICE_FILES=prices.files("~/TradingCharts/data_live");
 

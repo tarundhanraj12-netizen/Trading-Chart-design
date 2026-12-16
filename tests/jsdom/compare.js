@@ -9,6 +9,10 @@
 // every hook, control (tag + data-* attributes) and text token of the base that is gone from the candidate must be listed, with the reason, in
 // cal_hooks.json ("lost", reviewed); anything else gone is a FAIL (hooks, controls) or a REVIEW (text). New hooks, controls and text are info only.
 // Record the reviewed differences with: node compare.js --write-cal <outA> <outB>   (then add the reasons in "why"). MD_CAL_BASE=strict ignores the list.
+// M10d (T-23): the Chart desk (desk) and Charts (charts) tabs are retired. Their base snapshots have no candidate counterpart; each is listed as
+// "retired" (not a FAIL) only when the candidate rendered no such view at all (no errors.json key either). Out-of-scope snapshots stay
+// byte-identical, except for the reviewed M10d text substitutions in M10D_SUBST, applied to the base side only: after them, A must equal B
+// byte for byte (MD_M10D=strict turns them off).
 "use strict";
 const fs=require("fs"),path=require("path");const {JSDOM}=require("jsdom");
 const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^plan\..*main\.html$/.test(f);
@@ -26,6 +30,11 @@ const [A,B]=process.argv.slice(2);if(!A||!B){console.error("usage: node compare.
 let fail=0,warn=0,review=0;const F=m=>{fail++;console.log("  FAIL  "+m)},W=m=>{warn++;console.log("  WARN  "+m)},R=m=>{review++;console.log("  REVIEW "+m)};
 const rd=(d,f)=>{const p=path.join(d,f);return fs.existsSync(p)?fs.readFileSync(p,"utf8"):null};
 const OUT_SCOPE=["exec","desk","week","review","insights"];
+const RETIRED={desk:"Chart desk tab removed in M10d (T-23)",charts:"Charts tab removed in M10d (T-23)"};
+const M10D_SUBST=[[/^review\./,"on the Chart desk or the Execution chart, then review them here.","on the Chart tab, then review them here.","Review's empty line no longer names the Chart desk"],
+  [/^insights\./,"or draw them on the Chart desk: a position counts here","or draw them on the Chart tab: a position counts here","Insights' empty line no longer names the Chart desk"],
+  [/^(week|review|insights|exec)\./,"data-godesk=","data-goex=","the Journal's 4H / 1H / 15m buttons open the Chart tab (data-goex) instead of the Chart desk"]];
+const m10d=(f,a)=>{if(process.env.MD_M10D==="strict")return{a,n:[]};const n=[];for(const [re,x,y,why] of M10D_SUBST)if(re.test(f)&&a.includes(x)){a=a.split(x).join(y);n.push(why)}return{a,n}};
 const files=fs.readdirSync(A).filter(f=>f.endsWith(".html")).sort();
 const PH=process.env.MD_PLAN_BASE!=="main"&&fs.existsSync(PH_FILE)?JSON.parse(fs.readFileSync(PH_FILE,"utf8")):null;
 const CH=process.env.MD_CAL_BASE!=="strict"&&fs.existsSync(CH_FILE)?JSON.parse(fs.readFileSync(CH_FILE,"utf8")):null;
@@ -42,9 +51,10 @@ function parse(html){const d=new JSDOM("<!doctype html><body>"+html+"</body>").w
   const tw=d.createTreeWalker(d.body,4);let nd;while((nd=tw.nextNode()))for(const t of nd.nodeValue.split(/\s+/).filter(Boolean))bump(text,t);
   return {hooks,ctrls,counts,text}}
 function msDiff(a,b){const lost=[],gained=[];for(const [k,n] of a){const m=b.get(k)||0;if(m<n)lost.push(k+(n-m>1?" ×"+(n-m):""))}for(const [k,n] of b){const m=a.get(k)||0;if(n>m)gained.push(k+(n-m>1?" ×"+(n-m):""))}return{lost,gained}}
+const eB0=JSON.parse(rd(B,"errors.json")||"{}");let retired=0;
 for(const f of files){const a=rd(A,f),b=rd(B,f);
-  if(b===null){F(f+": missing in B");continue}
-  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else F(f+" differs (must be byte-identical) "+firstDiff(a,b));continue}
+  if(b===null){const v=f.split(".")[0];if(RETIRED[v]&&!(v in eB0)){retired++;console.log("  retired "+f+": "+RETIRED[v]);continue}F(f+": missing in B");continue}
+  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));else F(f+" differs (must be byte-identical) "+firstDiff(x.a,b))}continue}
   if(isCal(f)&&a!==b&&process.env.MD_CAL_BASE!=="main"){/* the Calendar against the base render, with the reviewed list of what it no longer shows */
     const l=calLost(a,b),ok=(CH&&CH.lost&&CH.lost[f])||{hooks:[],ctrls:[],text:[]},n0=fail+review;
     const un=(L,K)=>L.filter(x=>!(ok[K]||[]).includes(x)),gone=(L,K)=>(ok[K]||[]).filter(x=>!L.includes(x));
@@ -74,5 +84,5 @@ for(const f of fs.readdirSync(B).filter(f=>f.endsWith(".html")))if(!files.includ
 // errors
 const ea=JSON.parse(rd(A,"errors.json")||"{}"),eb=JSON.parse(rd(B,"errors.json")||"{}");
 for(const v of Object.keys(eb)){const sa=new Set((ea[v]||[]).map(e=>e.kind+":"+e.msg));const seen=new Set();for(const e of eb[v]||[]){const k=e.kind+":"+e.msg;if(sa.has(k)||seen.has(k))continue;seen.add(k);F("new page error in "+v+": ["+e.kind+"] "+e.msg+(e.count>1?" (x"+e.count+")":"")+" "+(e.at||""))}}
-console.log("compare: "+(fail?"FAIL":"PASS")+" ("+fail+" fail, "+warn+" warn, "+review+" review)");
+console.log("compare: "+(fail?"FAIL":"PASS")+" ("+fail+" fail, "+warn+" warn, "+review+" review"+(retired?", "+retired+" retired snapshots":"")+")");
 process.exit(fail?1:0);

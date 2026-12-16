@@ -1,0 +1,18 @@
+== render <repo>/app/market-desk.html -> <work>/out/cand
+plan      errors: 0   plan=117674b plan.wsel-2nd=116463b
+cal       errors: 0   cal=43207b cal.asset-EURUSD=32332b cal.open-EURUSD=39614b
+study     errors: 0   study=0b
+exec      errors: 0   exec=19890b
+week      errors: 0   week=10084b
+review    errors: 0   review=2580b
+insights  errors: 0   insights=7118b
+== compare vs base
+compare: PASS (0 fail, 0 warn, 0 review, 7 retired snapshots)
+== csslint vs base.html
+CSS rules: old 1565, new 1524 | added 0, removed 41, changed 0
+CALENDAR LIST block: 211 rules, all rooted at .ec
+csslint: PASS (0 fail, 0 new colour literals)
+== calendar_list vs cal-old.html
+248 passed, 0 failed
+(full logs: <work>/out/cand.compare.txt  <work>/out/cand.csslint.txt  <work>/out/cand.calendar.txt)
+RESULT: PASS
