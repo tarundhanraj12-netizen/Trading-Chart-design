@@ -4,6 +4,8 @@
 // collapse / column strips / Focus and their persistence in localStorage mdWeekUi, the 4H chart collapsed by default,
 // asset switching, bias / daily / star / profile edits reaching savePlan, week switching (a past week has no now),
 // no folder access (message + Allow folder access, then the grant draws the lanes), no "undefined" / "NaN" / "null" text, no page errors.
+// Review fixes: one check per finding (M1-M4, F1, F2, S1, S2, S4, S5, N5, the chart pack refresh, the closed week), with per-open clocks,
+// db / file mutators, file-read counts and a manual 60 s tick.
 "use strict";
 const fs=require("fs"),path=require("path");
 const {JSDOM,VirtualConsole}=require("jsdom");
@@ -18,37 +20,39 @@ let CUR=null;process.on("unhandledRejection",e=>{if(CUR)CUR("unhandledrejection"
 
 function makeClaude(win,o){
   const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
-  const store=clone(FIX.db),subs=[],files=Object.assign({},prices.files("~/TradingCharts/data_live")),writes=[];
+  const store=clone(FIX.db),subs=[],files=Object.assign({},prices.files("~/TradingCharts/data_live")),writes=[],reads={};
   files["~/TradingCharts/forexfactory_calendar_ET.csv"]=FIX.calendarHeader+"\n"+FIX.calendar.join("\n")+"\n";
   files["~/TradingCharts/earnings_calendar_ET.csv"]=FIX.earningsHeader+"\n"+FIX.earnings.join("\n")+"\n";
-  const later=f=>Promise.resolve().then(f),fire=()=>subs.slice().forEach(f=>{try{f()}catch(e){}});
+  if(o.db)o.db(store);if(o.files)o.files(files);
+  const later=f=>Promise.resolve().then(f),fire=k=>subs.slice().forEach(([sk,f])=>{if(k&&sk!==k)return;try{f()}catch(e){}});
   const colDocs=c=>Object.keys(store).filter(k=>k.slice(0,k.indexOf("/"))===c).sort().map(k=>({id:k.slice(k.indexOf("/")+1),exists:true,data:()=>clone(store[k])}));
-  const sub=f=>{later(()=>{subs.push(f);f()});return()=>{}};
-  const db={doc:p=>({onSnapshot:cb=>sub(()=>cb({id:p.split("/")[1],exists:p in store,data:()=>clone(store[p])})),
+  const sub=(k,f)=>{later(()=>{subs.push([k,f]);f()});return()=>{}};
+  const db={doc:p=>({onSnapshot:cb=>sub(p,()=>cb({id:p.split("/")[1],exists:p in store,data:()=>clone(store[p])})),
       get:()=>later(()=>({id:p.split("/")[1],exists:p in store,data:()=>clone(store[p])})),
       set:v=>later(()=>{writes.push(p);store[p]=clone(v);fire()}),update:v=>later(()=>{writes.push(p);store[p]=Object.assign(store[p]||{},clone(v));fire()}),
       delete:()=>later(()=>{writes.push(p);delete store[p];fire()})}),
-    collection:c=>({onSnapshot:cb=>sub(()=>cb({docs:colDocs(c),size:colDocs(c).length}))})};
+    collection:c=>({onSnapshot:cb=>sub(c,()=>cb({docs:colDocs(c),size:colDocs(c).length}))})};
   const nf=p=>{const e=new win.Error("not_found: "+p);e.code="not_found";return e};
   let perm=o.perm||"granted";
-  const desktop={fs:{readFile:(p,enc)=>later(()=>{const v=files[p];if(v===undefined)throw nf(p);return typeof v==="string"?v:Buffer.from(v.b64,"base64").toString("latin1")}),
+  const desktop={fs:{readFile:(p,enc)=>later(()=>{reads[p]=(reads[p]||0)+1;const v=files[p];if(v===undefined)throw nf(p);if(enc==="base64")return typeof v==="string"?Buffer.from(v).toString("base64"):v.b64;return typeof v==="string"?v:Buffer.from(v.b64,"base64").toString("latin1")}),
       writeFile:(p,d)=>later(()=>{files[p]=typeof d==="string"?d:{b64:Buffer.from(d).toString("base64")}}),exists:p=>later(()=>p in files),mkdir:()=>later(()=>{})},
     permissions:{state:async()=>perm,request:async()=>{if(process.env.WT_DEBUG)console.log("REQUEST",new Error().stack.split("\n").slice(1,6).join(" / "));perm="granted";return{"full-access":"granted"}}},app:{dock:{setIcon:async()=>{}}},window:{setOptions:async()=>{}}};
-  return {use:n=>Promise.resolve(n==="db"?db:n==="desktop"?(o.noDesk?null:desktop):null),store,writes};
+  return {use:n=>Promise.resolve(n==="db"?db:n==="desktop"?(o.noDesk?null:desktop):null),store,writes,files,reads,fire};
 }
 
 async function open(o){o=o||{};const errs=[];const log=(k,e)=>errs.push(k+": "+(e&&e.message?e.message:String(e)).slice(0,200));CUR=log;
   const vc=new VirtualConsole();vc.on("jsdomError",e=>log("jsdomError",e&&e.detail&&e.detail.message?e.detail:e));vc.on("error",(...a)=>log("console.error",a.map(String).join(" ")));
-  let claude=null;
+  let claude=null;const now=o.now?Date.parse(o.now):NOW,ticks=[];
   const dom=new JSDOM(HTML,{url:"https://app.local/market-desk.html",runScripts:"dangerously",pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
-    const RD=w.Date;function FD(...a){if(!new.target)return new RD(NOW).toString();return a.length?new RD(...a):new RD(NOW)}FD.prototype=RD.prototype;FD.now=()=>NOW;FD.UTC=RD.UTC;FD.parse=RD.parse;w.Date=FD;
+    const RD=w.Date;function FD(...a){if(!new.target)return new RD(now).toString();return a.length?new RD(...a):new RD(now)}FD.prototype=RD.prototype;FD.now=()=>now;FD.UTC=RD.UTC;FD.parse=RD.parse;w.Date=FD;
     w.localStorage.clear();w.localStorage.setItem("sfpView","plan");for(const k in (o.ls||{}))w.localStorage.setItem(k,o.ls[k]);
+    const SI=w.setInterval.bind(w);w.setInterval=(f,ms,...x)=>{if(ms===60000){ticks.push(f);return 0}return SI(f,ms,...x)};
     w.LightweightCharts={createChart:()=>new Proxy({},{get:()=>()=>({})})};
     w.fetch=()=>Promise.resolve({ok:false,status:404,json:async()=>({}),text:async()=>""});
     w.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};w.IntersectionObserver=class{observe(){}unobserve(){}disconnect(){}takeRecords(){return[]}};
     w.matchMedia=q=>({matches:false,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
     w.Element.prototype.scrollIntoView=function(){};w.scrollTo=()=>{};w.HTMLElement.prototype.scrollTo=function(){};
-    let rafN=0;w.requestAnimationFrame=cb=>++rafN>200?rafN:w.setTimeout(()=>cb(NOW),16);w.cancelAnimationFrame=()=>{};
+    let rafN=0;w.requestAnimationFrame=cb=>++rafN>200?rafN:w.setTimeout(()=>cb(now),16);w.cancelAnimationFrame=()=>{};
     const ctx=new Proxy({measureText:t=>({width:String(t).length*6}),createLinearGradient:()=>({addColorStop(){}}),getImageData:()=>({data:new Uint8ClampedArray(4)}),getLineDash:()=>[]},{get(t,k){return k in t?t[k]:()=>{}},set(){return true}});
     w.HTMLCanvasElement.prototype.getContext=function(){return ctx};w.HTMLCanvasElement.prototype.toDataURL=function(){return"data:image/png;base64,"};w.URL.createObjectURL=()=>"blob:t/1";w.URL.revokeObjectURL=()=>{};
     w.claude=claude=makeClaude(w,o)}});
@@ -56,6 +60,7 @@ async function open(o){o=o||{};const errs=[];const log=(k,e)=>errs.push(k+": "+(
   const settle=async()=>{const t0=Date.now();let last=main()?main().innerHTML:"",st=Date.now();while(Date.now()-t0<15000){await sleep(100);const c=main()?main().innerHTML:"";if(c!==last){last=c;st=Date.now()}else if(Date.now()-st>=800)return}};
   await settle();
   return {w,d,errs,claude,settle,$:s=>d.querySelector(s),$$:s=>[...d.querySelectorAll(s)],click:async s=>{const el=typeof s==="string"?d.querySelector(s):s;if(!el)throw new Error("not found: "+s);el.click();await settle()},
+    tick:async()=>{for(const f of ticks)f();await sleep(300);await settle()},
     ui:()=>JSON.parse(w.localStorage.getItem("mdWeekUi")||"null"),plan:a=>((claude.store["weeks/"+WS]||{}).plans||{})[a]||{},close:()=>{CUR=null;w.close()}};
 }
 
@@ -64,6 +69,7 @@ function bad(P){const m=P.d.getElementById("main"),t=m.textContent,at=[...m.quer
   return [/\bundefined\b/,/\bNaN\b/,/\bnull\b/,/\bInfinity\b/].filter(r=>r.test(t)||r.test(at)).map(String)}
 
 (async()=>{
+  if(process.env.WT_PROBE){const pr=require(process.env.WT_PROBE);const P=await open(pr.o);const f=pr.f;console.log(await f(P));P.close();process.exit(0)}
   console.log("== full folder access");
   let P=await open();
   ok(P.$(".wk2.wt"),"the tab root keeps class wk2");
@@ -182,6 +188,89 @@ function bad(P){const m=P.d.getElementById("main"),t=m.textContent,at=[...m.quer
   ok(bad(P).length===0,"no undefined / NaN / null text");
   ok(P.errs.length===0,"no page errors ("+P.errs.join(" | ")+")");
   P.close();
+
+  console.log("== review fixes");
+  const pcFmt=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(2)+"%",rowPc=(P,a)=>{const b=P.$('.wt-wlb[data-wsel="'+a+'"]');const r=b&&b.closest(".wt-wl");return r?r.querySelector(".wt-pc").textContent:""};
+  const csvRows=(P,f)=>P.claude.files["~/TradingCharts/data_live/"+f].trim().split("\n").slice(1).map(l=>l.split(","));
+  const primTxt=P=>[...P.$(".wt-prim").querySelectorAll("text")].map(t=>t.textContent);
+  // M1: a swing position opened last week still shows this week
+  P=await open({db:st=>{st["positions/p2"]={sym:"US500",dir:1,t:Date.UTC(2026,11,10,10,0)/1000,entry:5990,sl:5000,tp:7000,note:"Test swing"}}});
+  ok(/US500 long/.test(P.$("#wt-s-today").textContent),"M1: Today lists a position opened last week (US500)");
+  ok(P.$$("#wt-s-today [title]").some(e=>/opened Thu 10 Dec 10:00 ET/.test(e.getAttribute("title"))),"M1: its tooltip says when it opened");
+  await P.click('.wt-wlb[data-wsel="US500"]');
+  ok(primTxt(P).some(t=>/^Open [+−].*since Thu 10 Dec/.test(t)),"M1: the lane marks it as open since Thu 10 Dec");
+  // S4: no price file is read twice on the first open
+  const twice=Object.entries(P.claude.reads).filter(([k,v])=>/data_live\/.*_ET\.csv$/.test(k)&&v>1).map(([k])=>k);
+  ok(twice.length===0,"S4: no price file read twice on first open ("+twice.join(",")+")");
+  // S1: the plan's week high / low / last are the lane's
+  const pt0=primTxt(P),lv=P.$(".wt-lv").textContent;
+  const hiL=pt0[pt0.indexOf("Week high")-1]||"";
+  ok(/Week high so far ([\d.]+)/.exec(lv)&&pt0.indexOf(/Week high so far ([\d.]+)/.exec(lv)[1])>=0&&pt0.indexOf(/Week low so far ([\d.]+)/.exec(lv)[1])>=0,"S1: the plan's week high and low are values on the lane");
+  ok(P.errs.length===0,"no page errors ("+P.errs.join(" | ")+")");
+  P.close();
+  // M2: the last-price dot stays at the last candle; a gap to now gets "last HH:MM ET"
+  P=await open();const dot0=P.$('.wt-prim circle[r="3.4"]').getAttribute("cx");ok(!primTxt(P).some(t=>/^last /.test(t)),"M2: no 'last' label when the price is 10 minutes old");P.close();
+  P=await open({now:"2026-12-15T16:00:00Z",ls:{mdWeekUi:'{"off":{"chart":false}}'}});
+  ok(P.$('.wt-prim circle[r="3.4"]').getAttribute("cx")===dot0&&P.$$(".wt-nowl").some(t=>t.textContent==="11:00"),"M2: at 11:00 the dot stays at the 08:00 candle");
+  ok(primTxt(P).indexOf("last 08:00 ET")>=0,"M2: the lane says last 08:00 ET");
+  ok(P.$$("#wtChart text.wt-lst").some(t=>/last .*08:00 ET/.test(t.textContent)),"M2: the 4H chart says last 08:00 ET too");
+  P.close();
+  // M3: % today is against the close before the current trading day, even when the daily file lacks today's bar
+  P=await open({files:f=>{const k="~/TradingCharts/data_live/NQ_D1_ET.csv";f[k]=f[k].split("\n").filter(l=>!/^2026-12-15,/.test(l)).join("\n")}});
+  {const d=csvRows(P,"NQ_D1_ET.csv"),mon=+d[d.length-1][4],m=csvRows(P,"NQ_15m_ET.csv"),px=+m[m.length-1][4];
+   ok(d[d.length-1][0]==="2026-12-14"&&rowPc(P,"US100")===pcFmt((px-mon)/mon*100),"M3: US100 % today is the last price against the Mon close ("+rowPc(P,"US100")+")")}
+  // M4: a Sunday window sits in Monday's column, labelled Sun
+  await P.click('.wt-wlb[data-wsel="USDJPY"]');
+  {const c=P.$$(".wt-tgr>div");ok(c.length===5&&/^Mon 14.*Sun 18:20.18:50/.test(c[0].textContent)&&!/Sun/.test(c.slice(1).map(x=>x.textContent).join("")),"M4: Tankan's Sunday window is under Mon, labelled Sun")}
+  P.close();
+  // F2: the collapsed timeline names the release time
+  P=await open({now:"2026-12-15T13:40:00Z",ls:{mdWeekUi:'{"off":{"timeline":true}}'}});
+  ok(/next Tue 09:45 Flash PMI/.test(P.$("#wt-s-timeline").textContent),"F2: collapsed timeline says next Tue 09:45 Flash PMI");
+  P.close();
+  // F1 / fix 8: after the Friday close the week reads as closed
+  P=await open({now:"2026-12-18T22:30:00Z"});
+  ok(P.$$(".wt-lab").some(e=>/week closed/.test(e.textContent))&&!P.$$(".wt-lab").some(e=>/upcoming/.test(e.textContent)),"F1: Friday 17:30 the axis says week closed");
+  {const t=P.$("#wt-s-today").textContent;ok(!/Trade allowed/.test(t)&&/Week closed/.test(t),"Today says Week closed, not Trade allowed")}
+  ok(!P.$('[data-act="wkstar"]'),"no Star the picks button once the week has closed");
+  ok(P.errs.length===0,"no page errors ("+P.errs.join(" | ")+")");
+  P.close();
+  // Saturday: the market is closed
+  P=await open({now:"2026-12-19T17:00:00Z"});
+  {const t=P.$("#wt-s-today").textContent;ok(/Week of 21.25 Dec/.test(P.$(".wt-wkh h1").textContent)&&/Market closed/.test(t)&&/Opens Sun 17:00 ET/.test(t)&&!/Trade allowed/.test(t),"Saturday: the coming week's Today says Market closed, opens Sun 17:00 ET")}
+  P.close();
+  // past week: no Star prompt; S2: older weeks use 4H closes, then say where the history ends
+  P=await open();await P.click('[data-act="prev"]');
+  ok(!P.$('[data-act="wkstar"]'),"a past week has no Star the picks button");
+  await P.click('[data-act="prev"]');
+  ok(P.$(".wt-prim polyline")&&primTxt(P).indexOf("4H closes")>=0,"S2: two weeks back (before the 15m file) draws from 4H closes");
+  for(let i=0;i<12;i++)await P.click('[data-act="prev"]');
+  ok(P.$(".wt-prim .wt-msg")&&/price history starts Tue 6 Oct/.test(P.$(".wt-prim .wt-msg").textContent),"S2: a week older than every file says where the history starts ("+(P.$(".wt-prim .wt-msg")||{textContent:""}).textContent+")");
+  ok(bad(P).length===0&&P.errs.length===0,"no undefined / NaN text or page errors on old weeks ("+bad(P).join(",")+P.errs.join(" | ")+")");
+  P.close();
+  // N5: a journal time written H:MM still gets its marker
+  P=await open({db:st=>{st["trades/t3"].time="9:05"}});
+  ok(primTxt(P).indexOf("−0.50R")>=0,"N5: a trade at 9:05 is marked on the lane");
+  // fix 8: the chart pack appears when the daily job builds it, and redrawn images are swapped in
+  ok(P.$$('#wt-s-pack img[src^="data:"]').length===0,"pack: no images before the pack is built");
+  const PNG1=Buffer.from("png-one").toString("base64"),PNG2=Buffer.from("png-two").toString("base64"),dir="~/SFP Journal/2026/W2026-12-14/US100/";
+  P.claude.files["~/SFP Journal/2026/M2026-12/US100-monthly.png"]={b64:PNG1};for(const n of ["chartpack-1-bias.png","chartpack-2-exec-1H.png","chartpack-3-exec-4H.png"])P.claude.files[dir+n]={b64:PNG1};
+  await P.tick();await sleep(300);await P.settle();
+  ok(P.$$('#wt-s-pack img[src$="'+PNG1+'"]').length===4,"pack: the next minute's check shows its 4 images ("+P.$$('#wt-s-pack img[src^="data:"]').length+")");
+  for(const n of ["chartpack-1-bias.png","chartpack-2-exec-1H.png","chartpack-3-exec-4H.png"])P.claude.files[dir+n]={b64:PNG2};
+  for(let i=0;i<5;i++)await P.tick();await sleep(300);
+  ok(P.$$('#wt-s-pack img[src$="'+PNG2+'"]').length===3,"pack: redrawn images are swapped in within 5 minutes");
+  ok(P.errs.length===0,"no page errors ("+P.errs.join(" | ")+")");
+  P.close();
+  // S5: in the web app a calendar sync does not wipe a focused plan-notes edit
+  P=await open({noDesk:true});
+  {const ta=P.$('#wt-s-notes textarea[data-pf="plan"]');ta.focus();ta.value="Typing";P.claude.fire("calweeks");await sleep(300);await P.settle();
+   ok(ta.isConnected&&P.d.activeElement===ta&&ta.value==="Typing","S5: a calendar sync keeps the focused plan notes");
+   ta.dispatchEvent(new P.w.Event("change",{bubbles:true}));await P.settle();ok(P.plan("US100").plan==="Typing","S5: the edit then saves");
+   ta.blur();P.claude.fire("calweeks");await sleep(300);await P.settle();ok(!ta.isConnected,"S5: without focus the same sync re-renders (the check above is live)")}
+  ok(P.errs.length===0,"no page errors ("+P.errs.join(" | ")+")");
+  P.close();
+  // N6: This week leaves the event editor
+  P=await open();await P.click('[data-act="prev"]');await P.click('[data-act="wktoday"]');ok(P.$(".wt-nowl")&&P.errs.length===0,"N6: This week returns cleanly");P.close();
 
   console.log("week_timeline: "+(fails?"FAIL":"PASS")+" ("+(n-fails)+"/"+n+")");
   process.exit(fails?1:0);
