@@ -1236,6 +1236,55 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .wk2 .wt-lc .wt-full{scrollbar-width:none}.wk2 .wt-lc .wt-full::-webkit-scrollbar{display:none}
 /* END MARKET DESK M11W */
 </style>
+<style>
+/* MARKET DESK M12: Market Context and ICT Everything cards (Context tab) and the strip's weekly bias (board-Desk-1440, spec §5 and §7) */
+.exw2 .exrpn details.mxc{flex:none;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0}
+.exw2 .exrpn .mxc>summary.mxh{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;list-style:none;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.exw2 .exrpn .mxc>summary.mxh::-webkit-details-marker{display:none}
+.exw2 .exrpn .mxc>summary.mxh:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px}
+.exw2 .exrpn .mxt{flex:none}
+.exw2 .exrpn .mxg{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:16px;padding:1px 7px;border-radius:6px;white-space:nowrap}
+.exw2 .exrpn .mxg.mxgs{background:var(--loss);color:var(--los)}
+.exw2 .exrpn .mxg.mxgl{background:var(--pros);color:var(--pro)}
+.exw2 .exrpn .mxg.mxgw{background:var(--line);color:var(--ink2)}
+.exw2 .exrpn .mxv{flex:none;display:grid;margin-left:auto;color:var(--mut)}
+.exw2 .exrpn .mxc:not([open]) .mxv{transform:rotate(180deg)}
+.exw2 .exrpn .mxb{display:flex;flex-direction:column;gap:6px;padding:0 12px 10px}
+.exw2 .exrpn .mxs{display:flex;align-items:center;gap:8px;min-width:0}
+.exw2 .exrpn .mxs b{font-size:14px;font-weight:700;color:var(--ink)}
+.exw2 .exrpn .mxs small{font-size:12px;color:var(--mut)}
+.exw2 .exrpn .mxp{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.exw2 .exrpn .mxp b{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.exw2 .exrpn .mxp span{font-size:13px;font-weight:500;color:var(--ink2)}
+.exw2 .exrpn .mxp .up{color:var(--pro)}
+.exw2 .exrpn .mxp .dn{color:var(--dn)}
+.exw2 .exrpn .mxl{display:flex;flex-direction:column;gap:2px;margin:0}
+.exw2 .exrpn .mxl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px}
+.exw2 .exrpn .mxl dt{flex:none;font-size:12.5px;color:var(--ink2)}
+.exw2 .exrpn .mxl dd{min-width:0;margin:0;font-size:12.5px;font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.exw2 .exrpn .mxn{margin:0;font-size:12px}
+.exw2 .exrpn .mxc .mxw{min-height:36px;padding:4px 0;font-size:12.5px}
+.exw2 .exrpn .mxc .mxw:hover{background:none}
+.exw2 .exrpn .mxc .mxw:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.exw2 .exrpn .mxi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+.exw2 .exrpn .mxr{position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:26px;font-size:12.5px;color:var(--ink);cursor:pointer}
+.exw2 .exrpn .mxr input{position:absolute;left:0;top:50%;width:16px;height:16px;margin:-8px 0 0;opacity:0;pointer-events:none}
+.exw2 .exrpn .mxm{flex:none;display:grid;place-items:center;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--mut) 70%,var(--card));color:var(--page)}
+.exw2 .exrpn .mxm svg{display:none}
+.exw2 .exrpn .mxr input:checked+.mxm{background:var(--chk);border-color:var(--chk)}
+.exw2 .exrpn .mxr input:checked+.mxm svg{display:block}
+.exw2 .exrpn .mxr input:not(:checked)~span{color:var(--mut)}
+.exw2 .exrpn .mxr input:focus-visible+.mxm{outline:2px solid var(--acc);outline-offset:2px}
+.exw2 .exrpn .mxr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exw2 .exrpn .mxd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--ink2)}
+.exw2 .exrpn .mxf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+.exw2 .exrpn .mxf b{font-weight:700;color:var(--warn)}
+.exw2 .exside.exstrip .mxsb{flex:none;margin:auto 0 6px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.exw2 .exside.exstrip .mxsb.mxss{color:var(--los)}
+.exw2 .exside.exstrip .mxsb.mxsl{color:var(--pro)}
+@media(max-width:860px){.exw2 .exside.exstrip .mxsb{margin:0 0 0 auto;writing-mode:horizontal-tb;transform:none}}
+/* END MARKET DESK M12 */
+</style>
 </head>
 <body>
 <div class="drag"></div>
@@ -1576,7 +1625,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
       '<details data-exsec="ba"'+(op("ba")?" open":"")+'><summary>Be active this week</summary>'+slActiveHtml(wk).replace('<section class="card bact slact ba2"','<section class="bact slact ba2 exba"')+'</details>'+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
       (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>');sd=exRpHtml(sd)/* MARKET DESK M11: that content is the Context tab */}
-  else sd=exRsHtml();
+  else sd=exRsHtml().replace("</aside>",exRsBias()+"</aside>");/* MARKET DESK M12: the strip's weekly bias */
   h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"><button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
@@ -1715,10 +1764,14 @@ function exPMove(e){const g=EXP.drag;if(!g)return;const [x,y]=exLocal(e),p=EX.se
 function exPUp(){const g=EXP.drag;if(!g)return;EXP.drag=null;EX.chart.applyOptions({handleScroll:true,handleScale:true});if(!g.moved){DK.hist.pop();return}const d=g.d;d.res=null;dkPut(d);dkKeepRes(d);exOverlay(true)}
 /* Where to look (rough, 10 Dec 2026): entry zones in the bias direction, from the candles shown (replay-safe) */
 let EXWL=false,EXWLX=false;try{EXWL=localStorage.getItem("sfpExWl2")==="1"}catch(e){}
+/* MARKET DESK M12: the Zones overlay's trading day for a candle time T (New York wall clock, seconds): 17:00 roll, Saturday / Sunday
+   skipped forward, and the weekday before it; returns their 00:00 as [D, PD]. wlSvg's own lines, moved here unchanged so the Market
+   Context card finds the same days */
+function wlDays(T){let dl=Math.floor(T/86400);if(T-dl*86400>=17*3600)dl++;while(((dl+4)%7)<1||((dl+4)%7)>5)dl++;
+  let pd=dl-1;while(((pd+4)%7)<1||((pd+4)%7)>5)pd--;return[dl*86400,pd*86400]}
 function wlSvg(C,bias){C.wl="";C.zones=[];if(C.tfSec>1860||(bias!=="long"&&bias!=="short"))return"";const b=C.bars;if(b.length<20)return"";
   const L=bias==="long",sym=C.sym,fx=/^[A-Z]{6}$/.test(sym)&&!/^XA/.test(sym),pip=/JPY$/.test(sym)?0.01:0.0001,dec=C.dec,f=v=>v.toFixed(dec),X=C.X,Y=C.Y,W=C.W,H=C.H,cl=v=>Math.max(-2,Math.min(W+2,v));
-  const last=b[b.length-1],px=last.close,lastT=last.time,term=lastT+3*3600;let dl=Math.floor(lastT/86400);if(lastT-dl*86400>=17*3600)dl++;while(((dl+4)%7)<1||((dl+4)%7)>5)dl++;
-  let pd=dl-1;while(((pd+4)%7)<1||((pd+4)%7)>5)pd--;const D=dl*86400,PD=pd*86400;
+  const last=b[b.length-1],px=last.close,lastT=last.time,term=lastT+3*3600;const [D,PD]=wlDays(lastT);/* MARKET DESK M12: the day finding, shared with the Market Context card */
   const rg=(x,y)=>{let hi=-Infinity,lo=Infinity,n=0;for(const k of b){if(k.time<x||k.time>=y)continue;n++;if(k.high>hi)hi=k.high;if(k.low<lo)lo=k.low}return n?{hi,lo,d:hi-lo}:null};
   const prev=rg(PD-7*3600,PD+17*3600),ny=rg(PD+7*3600,PD+16*3600),P=D-86400,cb=rg(P+16*3600,P+20*3600),as=rg(P+20*3600,D);
   let s="",items=[];const BL="#2962ff",BT="#5B8CFF",OR="#ff9800",col=L?"#089981":"#f23645";
@@ -2157,7 +2210,7 @@ function exDrwHtml(){const L=exDrwRows(),H=DRW.hosts.ex,sel=H&&H.sel,hid=DRW.hid
 function exRpHtml(ctx){const t=S.exRTab;let body;
   if(t==="drw"){EXDL=exDrwHtml();body='<div id="exDrwL" class="exdl">'+EXDL+'</div>'}
   else if(t==="lay")body=exLayHtml().replace('<div class="exlayp" role="dialog" aria-label="Layers">','<div class="exlayp exlayt" role="group" aria-label="Layers">');
-  else body=ctx;
+  else body=exCtxCards()+ctx;/* MARKET DESK M12: Market Context and ICT Everything above it */
   return'<aside class="exside exrpn" aria-label="Right panel"><div class="exrt" role="tablist" aria-label="Right panel">'+EX_RT.map(([k,l])=>'<button type="button" role="tab" id="exrt-'+k+'" class="exrtb'+(t===k?" on":"")+'" aria-selected="'+(t===k)+'" aria-controls="exrpb" data-exrt="'+k+'">'+l+'</button>').join("")+
     '<button type="button" class="exsx" data-act="exside" aria-expanded="true" aria-label="Collapse the right panel" title="Collapse the right panel (])">'+exIp("rc")+'</button></div>'+
     '<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-'+t+'">'+body+'</div></aside>'}
@@ -2191,6 +2244,73 @@ function exDrwLive(force){if(S.view!=="exec")return;const H=DRW.hosts.ex,sig=[DR
   const sb=document.querySelector('#main [data-exrs="drw"]');if(sb){const t=exRsTip("drw",n);if(sb.title!==t){sb.title=t;sb.setAttribute("aria-label",t)}}
   const box=document.getElementById("exDrwL");if(!box){EXDS=sig;return}if(!force&&(document.hidden||box.contains(document.activeElement)))return;EXDS=sig;const h=exDrwHtml();if(h===EXDL)return;EXDL=h;box.innerHTML=h}
 setInterval(()=>exDrwLive(false),1000);
+/* MARKET DESK M12: Market Context and ICT Everything cards, at the top of the right panel's Context tab (F0 §5 M12; board-Desk-1440).
+   Market Context is read only and shows only what the app already computes for the chart's asset: price and % change = the MARKETS row
+   (mdWlRow); weekly high / low = the Week tab's week so far (wtLane); daily high / low and PDH / PDL = the 15m candles of the Zones
+   overlay's trading day and the weekday before it (wlDays + wlSvg's rg), so they are the PDH / PDL lines the chart draws; in Replay, all of
+   it up to the replay candle; weekly profile = the workflow's line (mdFlow, Tarun's plan); the bias tag = Tarun's weekly plan bias, never
+   inferred from price. ICT Everything: the ICT menu's on / off switch and one tick per ICTO item
+   (data-ictk / data-ictn: the existing change handler, same ICTO and "sfpIct"); exIctSync keeps every copy ticked alike; the range profile
+   is the chart's range table's "Suggested SD", read from that table. */
+const EXIC=[["cbdr","CBDR box","CBDR box"],["asia","ASIA box","ASIA box"],["flout","FLOUT box","FLOUT box"],["sd","SD lines","SD lines"],["wo","Weekly open","Weekly open"],["mo","Monthly open","Monthly open"],
+  ["dow","Day of week","Day of week"],["tbl","Range table","Range table (FX)"],["nyopp","08:30 open","08:30 opening price"],["eopp","09:30 open","09:30 opening price"],["aftpp","13:30 open","13:30 opening price"],
+  ["fill","Session fill","Session highlighting"],["asia2","Asia 20–00","Asia session 20:00–00:00"],["lop","London 03:00","London open 03:00 line"],["eop","Equities 09:30","Equities 09:30 line"]];
+const exMcF=(v,dec)=>v==null||!isFinite(v)?"—":v.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const mxChev=()=>'<span class="mxv">'+exI('<path d="M4 10l4-4 4 4"/>',14)+'</span>';
+/* the high / low of the rows [t,o,h,l,c] with x <= t < y: wlSvg's rg, on the 15m rows */
+function exMcRg(m,x,y){let hi=-Infinity,lo=Infinity,n=0;for(const k of m){if(k[0]<x||k[0]>=y)continue;n++;if(k[2]>hi)hi=k[2];if(k[3]<lo)lo=k[3]}return n?[hi,lo]:null}
+/* Replay: mdWlRow's price and % strings for the replay candle (its close against the D1 close before its New York trading day) */
+function exMcPx(L,d,dec){const p=L[4],bk=Math.floor((L[0]+25200)/86400)*86400;let pv=null,c=null;for(let i=d.length-1;i>=0;i--)if(d[i][0]<bk){pv=d[i][4];break}if(pv)c=(p-pv)/pv*100;
+  const ok=c!=null&&isFinite(c);return{ps:exMcF(p,dec),cs:ok?(c<0?"−":"+")+Math.abs(c).toFixed(2)+"%":"",cc:ok?c<0?"dn":"up":""}}
+function exMcVals(a){const wk=weekOf(nyToday()),P=plans(wk),D=DK.data[a],dec=D&&D.dec!=null?D.dec:2,b=(P[a]||{}).bias,rp=EX.rp&&a===EX.sym?EX.rp.t:null;
+  const o={a,wk,r:mdWlRow(a,P),dec,rp:rp!=null?exDayOf(rp):"",bias:b==="long"||b==="short"||b==="wait"?b:"",prof:mdFlow(a)[1].sub,st:D?"ok":EXD[a]===false?"none":"load",wh:null,wl:null,dh:null,dl:null,ph:null,pl:null};
+  const m=D&&D.m15?rp!=null?D.m15.filter(x=>x[0]<=rp):D.m15:null,L=m&&m.length?m[m.length-1]:null;if(!L)return o;/* Replay: the candles up to the replay candle, as exCornerHtml */
+  if(rp==null){const c=WT.lane[a];if(c&&c.px!==L[4])delete WT.lane[a];/* a live tick moved the price: the Week tab's cached lane is dropped and rebuilt by wtLane */
+    const w=wtLane(a,wk);if(w&&!w.empty){o.wh=w.hi;o.wl=w.lo}}
+  else{o.r=exMcPx(L,D.d1||[],dec);const ws=dt(add(weekOf(o.rp),-1)).getTime()/1000+17*3600;/* the replay week so far: wtLane's window, "—" where the 15m file starts later */
+    if(D.m15[0][0]<=ws+3600){const w=exMcRg(m,ws,ws+(5*1440)*60);if(w){o.wh=w[0];o.wl=w[1]}}}
+  const [T,PT]=wlDays(L[0]),t=exMcRg(m,T-25200,T+61200),p=exMcRg(m,PT-25200,PT+61200);/* the Zones overlay's day and previous day (wlSvg: rg(PD-7h, PD+17h)) */
+  if(t){o.dh=t[0];o.dl=t[1]}if(p){o.ph=p[0];o.pl=p[1]}return o}
+const exMcRows=o=>[["Weekly high",exMcF(o.wh,o.dec),"This week so far, from Sunday 17:00 New York (as on the Week tab; in Replay, up to the replay candle)"],["Weekly low",exMcF(o.wl,o.dec),"This week so far, from Sunday 17:00 New York (as on the Week tab; in Replay, up to the replay candle)"],
+  ["Daily high",exMcF(o.dh,o.dec),"This trading day from 17:00 New York, on the 15m candles (the day the Zones overlay uses)"],["Daily low",exMcF(o.dl,o.dec),"This trading day from 17:00 New York, on the 15m candles (the day the Zones overlay uses)"],
+  ["PDH",exMcF(o.ph,o.dec),"Previous day high: the weekday before, 17:00 to 17:00 New York, on the 15m candles (the Zones overlay's PDH)"],["PDL",exMcF(o.pl,o.dec),"Previous day low: the weekday before, 17:00 to 17:00 New York, on the 15m candles (the Zones overlay's PDL)"]];
+function exMcBody(a){const o=exMcVals(a),row=(k,v,t)=>'<div'+(t?' title="'+esc(t)+'"':"")+'><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
+  const top='<div class="mxs">'+mdSym(a,22,"var(--soft)")+'<b>'+esc(a)+'</b><small>cTrader CFD</small>'+(o.rp?'<em class="rptag" title="The card shows the market up to the replay candle">Replay '+DN3(o.rp)+" "+o.rp.slice(5)+'</em>':"")+'</div>',pf=row("Weekly profile",o.prof,"Your weekly plan (Week tab), as in the workflow");
+  if(o.st!=="ok")return top+'<p class="m mxn">'+(o.st==="none"?"No cTrader prices for "+esc(a):"Loading prices…")+'</p><dl class="mxl">'+pf+'</dl>';
+  return top+'<div class="mxp" title="Last 15m close · change against the previous trading-day close (as in MARKETS; in Replay, the replay candle)"><b>'+esc(o.r.ps)+'</b>'+(o.r.cs?'<span class="'+o.r.cc+'">'+esc(o.r.cs)+'</span>':"")+'</div>'+
+    '<dl class="mxl">'+exMcRows(o).map(x=>row(x[0],x[1],x[2])).join("")+pf+'</dl>'}
+let EXMB="",EXMP="";
+/* the two cards' open / closed state, remembered across launches (spec §5 "state remembered"): one UI-only key, "sfpExCards" =
+   {"mc":true|false,"ict":true|false}, as sfpExRTab / mdCalUi; first launch: both open */
+let EXCS={};try{const j=JSON.parse(localStorage.getItem("sfpExCards")||"{}");if(j&&typeof j==="object")EXCS=j}catch(e){}
+document.addEventListener("toggle",e=>{const t=e.target,k=t&&t.classList&&t.classList.contains("mxc")?t.dataset.exsec:"";if(k!=="mc"&&k!=="ict"||(EXCS[k]!==false)===t.open)return;/* only a real change is written */
+  EXCS[k]=t.open;try{localStorage.setItem("sfpExCards",JSON.stringify({mc:EXCS.mc!==false,ict:EXCS.ict!==false}))}catch(x){}},true);
+function exMcHtml(){const a=EX.sym,b=(plans(weekOf(nyToday()))[a]||{}).bias,op=EXCS.mc!==false;EXMB=exMcBody(a);
+  const tag=b==="long"||b==="short"||b==="wait"?'<span class="mxg '+(b==="short"?"mxgs":b==="long"?"mxgl":"mxgw")+'" title="Your weekly bias for '+esc(a)+' (Week tab)">'+(b==="short"?"↓ ":b==="long"?"↑ ":"")+'Weekly '+b+'</span>':"";
+  return'<details class="mxc" data-exsec="mc"'+(op?" open":"")+'><summary class="mxh"><span class="mxt">Market Context</span>'+tag+mxChev()+'</summary><div class="mxb" id="mxMcB">'+EXMB+'</div></details>'}
+/* the range table's "Suggested SD" (ictSvg's range profile), as the chart shows it; "" while the table is hidden */
+function exIcProf(){const t=EX.box&&EX.box.querySelector(".extbl");if(!t||t.hidden)return"";for(const r of t.children){const k=r.firstElementChild,v=r.querySelector("b");if(k&&v&&k.textContent==="Suggested SD")return v.textContent}return""}
+function exIcHtml(){const op=EXCS.ict!==false,on=!!EXLAY.ict,pr=exIcProf();EXMP=pr;
+  return'<details class="mxc" data-exsec="ict"'+(op?" open":"")+'><summary class="mxh"><span class="mxt">ICT Everything</span>'+mxChev()+'</summary><div class="mxb">'+
+    '<button type="button" class="exlr mxw" role="switch" aria-checked="'+on+'" data-exlay="ict"><span>Show on the chart'+(EX_TF[EX.tf][1]>1860?'<small>Shown on 30 min and below</small>':"")+'</span><i class="sw" aria-hidden="true"></i></button>'+
+    '<div class="mxi" role="group" aria-label="ICT Everything items">'+EXIC.map(([k,l,t])=>'<label class="mxr" title="'+esc(t)+'"><input type="checkbox" data-ictk="'+k+'"'+(ICTO[k]?" checked":"")+'><i class="mxm" aria-hidden="true">'+mdLi("check",10,2.6)+'</i><span>'+esc(l)+'</span></label>').join("")+'</div>'+
+    '<label class="mxd">SD count <select data-ictn>'+[1,2,3,4].map(n=>'<option'+(ICTO.sdn===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label>'+
+    '<div class="mxf" id="mxIcP" title="The range table’s Suggested SD (FX, 30 min and below)"'+(pr?"":" hidden")+'><span>Range profile today</span><b>'+esc(pr)+'</b></div></div></details>'}
+const exCtxCards=()=>{queueMicrotask(exIcObs);return exMcHtml()+exIcHtml()};
+function exRsBias(){const b=(plans(weekOf(nyToday()))[EX.sym]||{}).bias;if(b!=="long"&&b!=="short")return"";
+  return'<span class="mxsb '+(b==="short"?"mxss":"mxsl")+'" title="Your weekly bias for '+esc(EX.sym)+' (Week tab)">'+esc(EX.sym)+' · '+b.toUpperCase()+'</span>'}
+/* every ICT tick and SD count on the page (toolbar ICT menu, Layers tab, this card) from the one ICTO, after a change in any of them */
+function exIctSync(){document.querySelectorAll("#main [data-ictk]").forEach(c=>{const v=!!ICTO[c.dataset.ictk];if(c.checked!==v)c.checked=v});
+  document.querySelectorAll("#main [data-ictn]").forEach(x=>{const v=String(ICTO.sdn);if(x.value!==v)x.value=v});exCtxLive()}
+/* live prices and the range table: the cards' values rewritten in place, only when their text changed (1 s, as the Drawings list) */
+function exCtxLive(){if(S.view!=="exec"||document.hidden)return;const b=document.getElementById("mxMcB");if(b){const h=exMcBody(EX.sym);if(h!==EXMB){EXMB=h;b.innerHTML=h}}
+  exIcPLive();exIcObs()}
+function exIcPLive(){const p=document.getElementById("mxIcP");if(p){const v=exIcProf();if(v!==EXMP){EXMP=v;p.querySelector("b").textContent=v;p.hidden=!v}}}
+/* the range profile follows the chart's range table at once: one observer on the chart's own .extbl (the box is kept across renders) */
+let EXTO=null;
+function exIcObs(){const t=EX.box&&EX.box.querySelector(".extbl");if(!t||t===EXTO||!window.MutationObserver)return;EXTO=t;
+  new MutationObserver(exIcPLive).observe(t,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["hidden"]})}
+setInterval(exCtxLive,1000);
 async function exMount(){const slot=$("exSlot");if(!slot)return;dkSubscribe();
   if(!EX.box){EX.box=document.createElement("div");EX.box.className="exbox";EX.box.innerHTML='<div class="exch"></div><svg class="exov"></svg><div class="exlg"></div><div class="extbl" hidden></div><div class="exrp" hidden></div><div class="exwl" hidden></div><div class="exhint" hidden></div><div class="excorner"></div><nav class="exrail" aria-label="Drawing tools"></nav><div class="exempty" role="status" hidden></div><button type="button" class="expsb" data-act="expsb" title="Price scale">Auto</button>';
     /* a drag on the price axis (or on the chart while Manual) turns autoscale off: keep that range as Manual; a double-click on the axis is Auto */
@@ -3136,7 +3256,7 @@ async function coachNote(){if(!sample){toast("Open the journal from Claude to as
 /* ---------- events ---------- */
 document.addEventListener("keydown",e=>{const typ=/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"");if(S.view==="exec"&&!typ&&(e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==="z"){e.preventDefault();dkUndo();return}
   if(S.view==="exec"&&!typ&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&(e.key==="l"||e.key==="s")){const H=DRW.hosts.ex;if(H&&H.a.ok())drwTool(H,e.key==="l"?"long":"short");return}if(S.view!=="exec"||!EX.rp||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){e.preventDefault();exRp("fwd")}else if(e.key==="ArrowLeft"){e.preventDefault();exRp("back")}});
-document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.rpspeed!=null&&EX.rp){EX.rp.speed=+t.value;if(EX.rp.timer){exRpStop();exRp("play")}return}if(t.dataset.ictk){ICTO[t.dataset.ictk]=t.checked}else if(t.dataset.ictn!=null){ICTO.sdn=+t.value}else return;try{localStorage.setItem("sfpIct",JSON.stringify(ICTO))}catch(x){}ICTV=JSON.stringify(ICTO);exOverlay(true)});
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.rpspeed!=null&&EX.rp){EX.rp.speed=+t.value;if(EX.rp.timer){exRpStop();exRp("play")}return}if(t.dataset.ictk){ICTO[t.dataset.ictk]=t.checked}else if(t.dataset.ictn!=null){ICTO.sdn=+t.value}else return;try{localStorage.setItem("sfpIct",JSON.stringify(ICTO))}catch(x){}ICTV=JSON.stringify(ICTO);exOverlay(true);exIctSync()/* MARKET DESK M12 */});
 document.addEventListener("click",async e=>{
   if(aiEl.contains(e.target))return;
   {const r=e.target.closest("[data-rv]");if(r&&S.view==="review"){e.stopPropagation();const k=r.dataset.rv,id=r.dataset.id,o=DK.pos[id];

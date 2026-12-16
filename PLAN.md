@@ -23,7 +23,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M10c | Calendar tab as one reading list, no chart (T-20) | **Built, awaiting review** on `claude/m10c-calendar` from `6f162a4` (`136c608b…` → `c6686b38…`, `design/build/m10c_calendar.py`). Checks jsdom only; browser checks not run here |
 | M10d | Remove the Chart desk and Charts tabs; Chart tab axis in the dimmer grey; desk-only workflow rows open Review (T-23) | **Built, awaiting review** on `claude/m10d-tabs` from `c15f984` (`c6686b38…` → `e3d1835b…` after review round 1, `design/build/m10d_tabs.py`). Checks jsdom only; browser checks not run here |
 | M11 | Right panel shell + tabs + strip | **Built, awaiting review** on `claude/m11-right-panel` from `bb30643` (`e3d1835b…` → `ff0a7bc6…` after review round 1; first build `7de06c6c…`; `design/build/m11_right_panel.py`). Checks jsdom only; browser checks not run here |
-| M12 | Market Context + ICT Everything cards | Not started |
+| M12 | Market Context + ICT Everything cards | **Built, awaiting review** on `claude/m12-m13` (cherry-picked from `claude/m12-context` `733f116`, rebuilt on week-match `0bc562f`: `7b93f964…` → `65399da1…`; first built on M11 `ff0a7bc6…` → `29765372…`; `design/build/m12_context.py`). Grouped with M13 in one PR (T-25). Checks jsdom only; browser checks not run here |
 | M13 | Sessions card + Today's Focus | Not started |
 | M14 | Bottom panel + R/$ summary | Not started |
 | M15 | Chart styling (legend, last-price pill, labels) | Not started |
@@ -250,6 +250,16 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
+
+## M12 Market Context and ICT Everything cards (right panel, Context tab; F0 §5 M12)
+**Built 16 Dec, awaiting review; rebuilt 16 Dec on week-match (T-25).** Now on branch `claude/m12-m13` (commit cherry-picked from `claude/m12-context` `733f116`). Base = the week-match build `7b93f96442cb91cd84e82579cd6df957fdc52a0328ed284f35bdde5eef58e7bc` (PR 8, `0bc562f`) → result `65399da1649be81d72d22459dd91f5af349ce25030e3c97f7da35fac3da09474`, built by `design/build/m12_context.py` (base SHA updated; the CSS block now goes after the M11W block; every other replacement unchanged). On M11 (`ff0a7bc6…`) it built `29765372…` after the review fixes (first build `0a215a6d…`). Details and checks: build log § M12; outputs `docs/market-desk/m12/`.
+**Delivers** (both cards at the top of the Context tab; Session rules and Be active this week stay below, unchanged, until M13):
+- Market Context (read only, facts the app already computes for the chart's asset): symbol, "cTrader CFD", the weekly bias tag = Tarun's plan bias (`plans()`, never from price), price and % change (the MARKETS row, `mdWlRow`), Weekly high / low (the Week tab's week so far, `wtLane`), Daily high / low (the D1 candle of the price's trading day), PDH / PDL (the D1 candle before it), Weekly profile (the workflow's line, `mdFlow`); loading and no-files lines as the chart's;
+- ICT Everything: the ICT switch (`data-exlay="ict"`, as the menu), one tick per ICT item (15, `data-ictk`) and SD count (`data-ictn`), through the existing change handler (same `ICTO`, same `sfpIct`); `exIctSync()` keeps every open copy (toolbar ICT menu, Layers tab, card) alike; "Range profile today" = the chart's range table "Suggested SD";
+- strip: the weekly bias as vertical text at its foot (long / short only).
+**Left out (no existing computation or not this card's):** the absolute point change next to the % (the app has none); Defaults and the ICT strength slider (stay in the ICT menu / Layers tab). The spec's "items that are on" is built as all 15 items with their ticks (an off item must be reachable to turn it on).
+**Open for a browser/Mac check:** V ±4 against board-Desk-1440 (cards, strip), e2e 0.00 px, screenshots, contrast.
+**Resolved in the review fixes (build log § M12):** the cards' open / closed state is remembered across restarts in `sfpExCards`; the card's daily high / low and PDH / PDL are the Zones overlay's own days (`wlDays`), so they match the PDH / PDL the chart draws.
 
 ## M11 Right panel shell + tabs (Context, Drawings, Layers) + collapsed strip; Panels toggle retired (F0 §5 M11)
 **Built 16 Dec, awaiting review.** Branch `claude/m11-right-panel` from `bb30643`; base `e3d1835b19d8b02c6abba59631f859825b24538bfdc1685a503b59d1e76ee045` → result `ff0a7bc6d8b126134bd799b072b2a28b9a588a79f0c3b535d5765c4713397688` (review round 1: panel class `exrp` → `exrpn`, Layers moved, jump-to, signature refresh; first build `7de06c6c…`), built by `design/build/m11_right_panel.py`. Details and checks: build log § M11; outputs `docs/market-desk/m11/`.
