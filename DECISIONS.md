@@ -1,0 +1,51 @@
+# DECISIONS.md: decision log
+
+Every decision Tarun makes, and every trade-off the tech lead accepts or escalates, goes here. The newest entries go at the top of each section. Format: **ID · date · decision · source · rationale / consequences**.
+
+Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and `docs/market-desk/MARKET_DESK_BUILD_LOG.md`. They are summarised here so this file is a complete index.
+
+## Pending: waiting for Tarun
+| ID | Question | Options | Lead's recommendation |
+|---|---|---|---|
+| D-P3 | Evidence label for headless-browser tests run on this Mac with test data | Treat as "browser test (test data)", the same tier as "cloud application" / new label | Same tier as cloud application, and never "actual Mac" |
+| D-P5 | Move the current regression scripts (code only) into `tests/` | Yes, own commit / no | Yes, so ChatGPT can review them |
+
+## Team and process
+| ID | Date | Decision | Source | Notes |
+|---|---|---|---|---|
+| T-17 | 15 Dec 2026 | M9 watchlist rows must show price and % change for every asset with data files, not only already-cached ones. The first build showed "—" on 10 of 13 rows. The fix is a background, staggered load of each watchlist asset through the existing loaders, after the chart is ready, with a measured cost. The order follows Tarun's settings, not the board's sample order | Lead, under T-11 (vision over the cheaper path, T-9) | A mostly-empty watchlist drifts from the vision image. Extra file reads are accepted if the chart's own load and render are not slowed and nothing else changes |
+| T-16 | 15 Dec 2026 | M7:<br>- the pick pills (USOIL SHORT, US100 SHORT) merge into the asset list, with picks starred first and a bias tag. Switching to a pick takes 2 clicks until M9, when the left MARKETS list gives one click;<br>- toolbar Offline/Live pill and Panels button removed (the top-bar pill and the M6 right chevron cover them);<br>- ICT and Zones cards show their rows of the existing Layers panel;<br>- an Undo card calls the existing `dkUndo`;<br>- board button sizes (40 px) instead of the spec's 32;<br>- the s2b "3 future buttons" probe now wraps (48 → 102). Accepted: Compare/Memory slots are out of scope (CLAUDE.md rule 7) | Lead, under T-11 | Matches the board with no lost function. Any future toolbar slot must fit the full 1440 row or go in the "…" menu |
+| T-15 | 15 Dec 2026 | Spec §7 narrow-window rules (right column as an overlay below 1280; left strip below 1100) deferred to **M16**. M6 strips: left = expand, Calendar, Back up now; right = expand; bottom = chevron | Lead, under T-11 | They need per-width default state and a `matchMedia` re-render, which is more than M6's collapse scope. Below 1440 behaves as in M5 until then |
+| T-14 | 15 Dec 2026 | M6 interim choices:<br>- the collapse strips contain only controls whose features exist today (expand, plus existing items such as the calendar and Back up now on the left, and Layers on the right if it fits the spec's slot); later milestones add the other spec icons;<br>- the existing Panels toggle (button, `]`, `sfpExSide`) becomes the right-panel collapse to the 40 px strip, instead of hiding the column completely | Lead, under T-11; Tarun informed | Avoids dead icons and two competing controls for one panel. Spec §7 strip contents are completed as M9–M13 land |
+| T-13 | 15 Dec 2026 | M5 interim choices:<br>- the bottom panel is an **empty bordered card** (no text or controls) until M14 fills it; the space under the right column stays empty until M13;<br>- the Panels toggle is kept, defaulting to open, until M11 retires it;<br>- 1920 uses the 1440 values until M16 | Lead, under T-11; Tarun informed | The card is the vision's region: the 796×554 plot depends on it, and M6 needs it to collapse. No invented content. Plot measured 800×554, a pass at the ±4 limit (LWC auto price-scale width) |
+| T-12 | 15 Dec 2026 | M2 legibility additions beyond the brief, needed for acceptance C:<br>(1) drawing label text lifted toward `--ink-chart` until 4.5:1 (paint time only);<br>(2) tag text white or `#05090E`, whichever passes;<br>(3) dimmed past rows and inactive chips use `--mut` text at full opacity instead of low opacity, so they stay visibly dimmer;<br>(4) Chart desk P/D overlay uses the candle red/green and `--mut` | Lead, under T-11; Tarun informed in chat | (1) and (4) extend U4/C. (3) was revised from the coder's opacity .85, which flattened the past/upcoming difference that Tarun scans |
+| T-11 | 15 Dec 2026 | **Standing go-ahead for all remaining milestones (M2, M5–M16):** build → test → focused review → commit each milestone, then continue without waiting. The lead posts an update in chat after each milestone, with the test-data preview | Tarun: "go ahead for all the steps, keep updating me here in this chat" | Replaces the per-milestone stop. **Still escalated to Tarun:** real conflicts with the vision/spec, anything touching real data or the Mac, publishing or installing, and failures that can't be fixed within the spec. Pushes need Tarun's GitHub login. One commit per milestone is kept |
+| T-10 | 15 Dec 2026 | M3+M4 approved: commit and push to `main`. Committed as `f26af6c`; the push needs Tarun's GitHub credentials (none on this Mac) | Tarun: "Yes, commit and push" | Resolves D-P4 for this milestone: push only after Tarun's per-milestone OK. 1920 geometry (spec 286 + 8) deferred to M16 as the lead recommended; Tarun can overrule |
+| T-9 | 15 Dec 2026 | **Lean mode:** coder and reviewer on Sonnet; focused 5-item review; no extra test sweeps unless a check fails; only changed tabs re-shot; short briefs and reports. **Vision, spec, F0 plan, thresholds, rules and the per-milestone stop are not cut** (CLAUDE.md "Lean mode") | Tarun: "do anything you want, but intention and vision must be kept intact and dont drift from goal" | Credits were burning fast. The per-milestone stop is kept: batching saves wall time, not credits, and Tarun asked for careful steps |
+| T-8 | 15 Dec 2026 | **Test-data preview after every milestone:** once a milestone passes its tests and review, the lead starts the test-home app (`<work>/harness/srv.sh`, test data only) and opens it in the browser pane for Tarun. No real data and no real-app replacement until M16 + Mac checklist | Tarun: "Test-data preview" | Option 2 (real charts + journal copy) and option 3 (replace real app) declined for now |
+| T-7 | 15 Dec 2026 | **Left column geometry = spec: a 212 px card with 6 px gutters** (grid column ≈ 224 incl. gutters), so 6+212+6+914+6+290+6 = 1440. Calendar header as on the Week board: full month name, four 24×24 glyph buttons | Tarun: "Yes, option 1" | Fixes the `056793b9` header overlap. Main area on the non-Chart tabs is 12 px narrower. M4 had read 212 as the column including padding. mdtabs/V must measure the **card** at 212 |
+| T-6 | 15 Dec 2026 | **Supersedes T-5.** Keep the test home's `folder` = `~/SFP Journal` and set only `lastBackup` = the run date | Lead, after the reviewer's finding; Tarun informed and can overrule | An absolute folder path would print the Mac username in every committed screenshot (public repo) and make them differ from M1. The safety is unchanged: under the harness `HOME` is the fake home, so `~` resolves there. The real protection is the fixed `srv.sh`/`stop.sh` PID handling |
+| T-5 | 15 Dec 2026 | ~~Test home `folder` = absolute fake-home path (`<work>/fh/SFP Journal`), `lastBackup` = run date~~ (superseded by T-6) | Tarun: "go ahead" | |
+| T-4 | 15 Dec 2026 | Install Python `playwright` into a venv **outside the repo** (`<work>/venv`, where `<work>` is the local scratch folder next to the repo). Use the installed Google Chrome; no bundled Chromium download. Pin and record the version (resolves D-P2) | Tarun: "go ahead" | Nothing installed system-wide |
+| T-3 | 15 Dec 2026 | **M3+M4 first, then M2** (resolves D-P1; the two handovers disagreed) | Tarun in chat: "M3+M4 first" | Re-test the uncommitted `056793b9…` build, then commit it after Tarun approves |
+| T-1 | 15 Dec 2026 | Claude Code team = tech lead (plans, delegates, reviews; writes no code) + `coder` + `reviewer` subagents | Tarun, setup request | Lead edits only PLAN.md, DECISIONS.md, CLAUDE.md, `docs/reviews/` |
+| T-2 | 15 Dec 2026 | Agent setup lives on branch `setup/agent-team` | Tarun (branch prompt) | Not committed or pushed yet |
+
+## Project decisions in force (summary)
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| A | 15 Dec 2026 | F0 approved: spec, mockups, plan M0–M16, M6 8-state matrix | F0_DECISION_SHEET |
+| B | 15 Dec 2026 | U11: left column collapses to 56 px strip (right → 40 px, bottom → 36 px, all independent) | " |
+| C | 15 Dec 2026 | ICT opening-time verticals meet 3:1 (α .40 → .81) | " |
+| D | 15 Dec 2026 | CBDR/ASIA/FLOUT box outline stays decorative (1.12:1) | " |
+| E | 15 Dec 2026 | Box watermark stays decorative (1.26:1) | " |
+| F | 15 Dec 2026 | Other U5 changes: fills match today's strength; Zones blue labels `#5B8CFF`; stop fill .27 | " |
+| G | 15 Dec 2026 | U4: stored colours below 3:1 painted in light ink `#D1D4DC` on dark only; stored data never changes | " |
+| H | 15 Dec 2026 | First launch: all panels open; each remembers its state | " |
+| I | 15 Dec 2026 | Acceptance size 1440×900 (provisional) | " |
+| J | 15 Dec 2026 | Fill strength on dark = today's | " |
+| D1–D5 | 14 Dec 2026 | Vision layout with real tabs/assets/rules; dark on all 9 tabs; vision proportions with collapsible panels; no dead controls; name "Market Desk" | F0_REVIEW |
+| — | 15 Dec 2026 | Pace: one milestone per commit, then stop for Tarun's OK | Build log |
+| — | 15 Dec 2026 | M3+M4 built before M2 because Tarun asked to prioritise visible structure | HANDOVER_BRIEF §5 |
+| — | 15 Dec 2026 | Renaming "SFP Journal" in `<title>`/toasts/install identity is deferred: it could create a second app on the Mac | HANDOVER_BRIEF §6 |
+| — | 14 Dec 2026 | Rejected: range-break strategy, "timeframe intelligence" strip | PROJECT_CONTEXT |
