@@ -1324,7 +1324,9 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2 .exrpn .mzfc .dot.hi{background:var(--dn)}
 .exw2 .exrpn .mzfc .dot.md{background:var(--warn)}
 .exw2 .exrpn .mzf.mzo .mzfc{color:var(--mut)}
-.mkl .mkr{grid-template-columns:auto max-content minmax(0,1fr) auto;padding:0 3px}
+.mkl .mkr{grid-template-columns:auto max-content minmax(0,1fr) auto;gap:3px;padding:0 3px}
+.side:has(.mkc){scrollbar-width:none}
+.side:has(.mkc)::-webkit-scrollbar{display:none}
 .mkl .mkr>.mkp,.mkl .mkr>.mkq{min-width:0}
 .mkl .mkr>.mkp{overflow:hidden;text-overflow:ellipsis}
 .mkl .mkr>.mkn{display:block}
