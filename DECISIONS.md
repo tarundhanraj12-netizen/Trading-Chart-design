@@ -55,3 +55,13 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Found:** origin/main moved to `d2b2c8c` (PR #2, M2W: Week/Charts/Calendar/Studies finish pass, built on M1 `b3bbb910`). Our branch `setup/agent-team` (M2–M9 + team setup) also builds on M1, so the two lines diverged in `app/market-desk.html` and the build log.
 - **Decision (lead):** merge origin/main into `setup/agent-team` before M10. Because M2W's script anchors on M1 text, the coder adapts it onto the M9 build as `design/build/m9m_merge_m2w.py`, with M2W's intent kept exactly (scoped CSS, Week stepper, grading title, Charts star span, Charts LWC cosmetics; no logic changes). Where M2W overlaps our shell (tab copy, Chart tab), our M3–M9 shell wins and the overlap is listed. M10 is re-based on the merged build afterwards. The M10 WIP is saved aside (SHA `5b90d2b0…`).
 - **Push:** there are no GitHub credentials on this Mac, so Tarun pushes; the merged branch then fast-forwards `main`.
+
+## T-19 — Single editor of app/market-desk.html (16 Dec 2026)
+- **Source:** Tarun in chat, relaying the other agents: "From now on you are the only one changing app/market-desk.html."
+- **Decision:** this team (lead + coder) is the only writer of `app/market-desk.html` from the merge of PR #2 + PR #3 (`origin/main` 15dc8db) onward. Week/Charts/Calendar/Studies requests from other agents come to the lead as briefs and are built as milestone patch scripts here.
+
+## T-20 — Calendar tab redesign brief accepted (16 Dec 2026)
+- **Source:** brief "Calendar tab brief (from the Claude Duet design team, approved by Tarun on 16 Dec)", pasted by Tarun in chat. Full text in PLAN.md § "Queued: M10c Calendar tab".
+- **Decision (lead):** build it as its own milestone **M10c**, after the PR #2/#3 merge and M10 (whose candidate is already half built), before M11. It is outside F0 §5's M10–M16 list, but Tarun approved it, and it touches only `view "cal"`.
+- **Approved behaviour changes, and only these:** (1) USOIL shows Crude Oil Inventories even with Low off, tagged "Low"; (2) the "now" line wording; (3) past days of this week start folded to one line. Everything else must give rows and Be active windows identical to today's tab, for every asset and filter.
+- **Focus** may hide the Claude panel only while on the Calendar; it never changes the app-wide setting or persists across tabs or reloads.

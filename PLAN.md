@@ -248,3 +248,12 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
+
+## Queued: M10c Calendar tab (T-20)
+Order: PR #2/#3 merge → M10 → **M10c** → M11.
+**Delivers:** the Calendar tab (view `cal`) redesigned per the Claude Duet brief (approved by Tarun, 16 Dec): no chart; a header in the Week-tab style; the asset/error/sync notes; a pinned 7-day jump strip; one week table with pinned heads (Time · impact · Cur. · Event · Actual · Forecast · Previous; right-aligned tabular numbers; bond auctions read "4.69% · 2.4×"); collapsible day sections with today in blue, empty days as one line, and "Sun · evening"; a time rail grouped by time; earnings and holidays inside their day; one "now" line in today only; past days folded to a one-line summary; a left Markets column (All + 12 badges, same filter as the asset buttons) and a right Be active column (unchanged logic); both columns fold to strips; Focus; layout saved per tab; the table keeps at least ~560 px.
+**Acceptance:**
+- Rows and Be active windows identical to M10 for every asset × filter, except the three approved changes in T-20.
+- No chart, price lanes or Month view. 24-hour times; no text under 11 px; tokens only; Inter 13 px base.
+- Day jump works at every width, including page scroll at ≤860 px. No overflow at list widths of 574, 828 and 1000 px. Shots at 1440 and 1920.
+- Focus/Claude-panel rule per T-20. R regression, e2e 0.00 px, frozen SHAs.
