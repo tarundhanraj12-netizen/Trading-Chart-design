@@ -89,7 +89,10 @@ function parse(html){const d=new JSDOM("<!doctype html><body>"+html+"</body>").w
   return {hooks,ctrls,counts,text}}
 function msDiff(a,b){const lost=[],gained=[];for(const [k,n] of a){const m=b.get(k)||0;if(m<n)lost.push(k+(n-m>1?" ×"+(n-m):""))}for(const [k,n] of b){const m=a.get(k)||0;if(n>m)gained.push(k+(n-m>1?" ×"+(n-m):""))}return{lost,gained}}
 const eB0=JSON.parse(rd(B,"errors.json")||"{}");let retired=0;
-for(const f of files){const a=rd(A,f),b=rd(B,f);
+// M14 (F0 §5 M14): the Chart tab's bottom panel (section.exbp) gained its tab bar, summary and body before the unchanged chevron button;
+// that content is cut from B's exec.*.main.html before comparing (m14_bottom_panel.js checks it). MD_M14=strict turns it off.
+const M14CUT=/(<section class="exbp" aria-label="Bottom panel">)[\s\S]*?(<button type="button" class="exbx")/;
+for(const f of files){const a=rd(A,f);let b=rd(B,f);if(b!==null&&process.env.MD_M14!=="strict"&&/^exec\..*main\.html$/.test(f))b=b.replace(M14CUT,"$1$2");
   if(b===null){const v=f.split(".")[0];if(RETIRED[v]&&!(v in eB0)){retired++;console.log("  retired "+f+": "+RETIRED[v]);continue}F(f+": missing in B");continue}
   if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a),z=m12(f,x.a,b);if(z){if(z.ok)console.log("  ok    "+f+" byte-identical outside the M12 cards; "+z.why);else F(f+" differs ("+z.why+") "+firstDiff(z.a,z.b));continue}const y=m11(f,x.a,b);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));
     else if(y.ok)console.log("  ok    "+f+" byte-identical outside the right panel"+(x.n.length?" (after the reviewed M10d substitutions)":"")+"; "+y.why);else F(f+" differs (must be byte-identical"+(y.why?"; "+y.why:"")+") "+firstDiff(y.a,y.b))}continue}

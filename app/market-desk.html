@@ -1334,6 +1334,51 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .mkl .mkr>.mkn>.mkb{margin-left:3px;vertical-align:middle}
 /* END MARKET DESK M13 */
 </style>
+<style>
+/* MARKET DESK M14: the Chart tab's bottom panel (spec §5): tabs, this week's R and $, tables; rooted at .exw2 .exbp */
+.exw2 .exbp{display:flex;flex-direction:column}
+.exw2 .exbp .ebh{flex:none;display:flex;align-items:center;gap:12px;height:34px;padding:0 46px 0 8px;border-bottom:1px solid var(--line)}
+.exw2.exbc .exbp .ebh{border-bottom:0}
+.exw2 .exbp .ebt{display:flex;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.exw2 .exbp .ebt button{flex:none;height:26px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+.exw2 .exbp .ebt button:hover{color:var(--ink2);background:var(--soft)}
+.exw2 .exbp .ebt button[aria-selected="true"]{color:var(--acc);background:var(--accs);font-weight:600}
+.exw2 .exbp .ebt button i{font-style:normal;margin-left:5px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.exw2 .exbp .ebs{margin-left:auto;flex:none;display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.exw2 .exbp .ebs b{font-size:13px;font-weight:600;color:var(--ink2)}
+.exw2 .exbp .ebs b.up{color:var(--pro)}
+.exw2 .exbp .ebs b.dn{color:var(--los)}
+.exw2 .exbp .ebb{flex:1 1 auto;min-height:0;overflow:auto;padding:0 8px 6px}
+.exw2.exbc .exbp .ebb{display:none}
+.exw2 .exbp .ebtb{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.exw2 .exbp .ebtb th{position:sticky;top:0;z-index:1;background:var(--card);height:28px;padding:0 8px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);white-space:nowrap;border-bottom:1px solid var(--line)}
+.exw2 .exbp .ebtb td{height:28px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.exw2 .exbp .ebtb tr:last-child td{border-bottom:0}
+.exw2 .exbp .ebtb .r{text-align:right}
+.exw2 .exbp .ebtb .sy{font-weight:600;color:var(--ink)}
+.exw2 .exbp .ebtb .up{color:var(--pro)}
+.exw2 .exbp .ebtb .dn{color:var(--los)}
+.exw2 .exbp .ebtb .mu{color:var(--mut)}
+.exw2 .exbp .ebtb .nt{white-space:normal;min-width:160px;color:var(--mut)}
+.exw2 .exbp .ebtb tr.on td{background:var(--soft)}
+.exw2 .exbp .ebtb td.hi::before,.exw2 .exbp .ebtb td.md::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.exw2 .exbp .ebtb td.hi::before{background:var(--dn)}
+.exw2 .exbp .ebtb td.md::before{background:var(--warn)}
+.exw2 .exbp .ebe{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;min-height:90px;color:var(--mut);font-size:12.5px;text-align:center}
+.exw2 .exbp .ebe svg{color:var(--faint)}
+.exw2 .exbp .ebn{display:flex;align-items:center;gap:10px;padding:8px 8px 2px;font-size:12px;color:var(--mut)}
+.exw2 .exbp .ebgo{margin-left:auto;flex:none;height:26px;padding:0 10px;border:1px solid var(--line2);border-radius:7px;background:var(--soft);color:var(--ink2);font:inherit;font-size:12px;cursor:pointer}
+.exw2 .exbp .ebgo:hover{color:var(--ink)}
+.exw2 .exbp .ebjr{margin:6px 8px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;line-height:1.45;color:var(--ink2);white-space:pre-wrap}
+/* END MARKET DESK M14 */
+</style>
+<style>
+/* MARKET DESK M15: chart legend type (spec §2: 12.5 / 500), tabular figures; rooted at .exw2 .exlg */
+.exw2 .exlg{font-size:12.5px;font-weight:500;gap:12px;font-variant-numeric:tabular-nums}
+.exw2 .exlg b{font-weight:600;color:var(--ink)}
+.exw2 .exlg i{margin-left:4px}
+/* END MARKET DESK M15 */
+</style>
 </head>
 <body>
 <div class="drag"></div>
@@ -1541,6 +1586,54 @@ const EXT_P={chev:'<path d="M4 6.2l4 4 4-4"/>',scale:'<path d="M8 2.2v11.6M5.6 4
   expand:'<path d="M9.5 2.5h4v4M13.5 2.5L9.3 6.7M6.5 13.5h-4v-4M2.5 13.5l4.2-4.2"/>',refresh:'<path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8"/><path d="M13.3 2.3v2.6h-2.6"/>'};
 const exIt=(k,z,c)=>exI(EXT_P[k],z).replace('aria-hidden="true">','aria-hidden="true"'+(c?' style="color:'+c+'"':"")+'>');
 const exSave=(k,v)=>{try{localStorage.setItem(k,v?"1":"")}catch(e){}};
+/* MARKET DESK M14: the Chart tab's bottom panel. Read only: every value comes from DK.pos / dkOutcome, S.trades, week(), plans() and the
+   calendar lines the Calendar tab reads. Only the chosen tab is stored ("sfpExBt"). */
+let EXBT="pos";try{const t=localStorage.getItem("sfpExBt");if(["pos","trd","jnl","pln","nws"].indexOf(t)>=0)EXBT=t}catch(e){}
+const exBpDay=d=>DN3(d)+" "+(+d.slice(8,10));
+const exBpEmpty=(ic,t)=>'<div class="ebe">'+exI(ic,20)+'<span>'+esc(t)+'</span></div>';
+const exBpGo=(lab,v)=>'<button type="button" class="ebgo" data-wgo="'+v+'">'+esc(lab)+'</button>';
+function exBpOpen(){return Object.values(DK.pos||{}).map(p=>({p,o:dkOutcome(p)})).filter(x=>["target","stop","manual"].indexOf(x.o.kind)<0).sort((a,b)=>(b.p.t||0)-(a.p.t||0))}
+function exBpPos(L){
+  if(!L.length)return exBpEmpty('<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 6.5h11M5.5 9.5h2"/>',"No open positions");
+  return '<table class="ebtb"><thead><tr><th>Symbol</th><th>Side</th><th class="r">Size</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Target</th><th class="r">Open R</th><th>Status</th></tr></thead><tbody>'+
+    L.map(({p,o})=>{const s=p.sym,k=DK_KIND[o.kind]||DK_KIND.nodata,lg=p.dir>0;
+      return '<tr><td class="sy">'+esc(s)+'</td><td class="'+(lg?"up":"dn")+'">'+(lg?"Long":"Short")+'</td><td class="r">'+dkLots(p).toFixed(2)+' lots</td><td class="r">'+dkP(s,p.entry)+'</td><td class="r">'+dkP(s,p.sl)+'</td><td class="r">'+dkP(s,p.tp)+'</td>'+
+        '<td class="r '+(o.kind==="open"?(o.R>0?"up":o.R<0?"dn":""):"mu")+'">'+(o.kind==="open"?dkR(o.R):"—")+'</td><td>'+esc(k[0])+'</td></tr>'}).join("")+'</tbody></table>'}
+function exBpWk(){const wk=weekOf(nyToday());return{wk,T:S.trades.filter(t=>t.week===wk).sort((x,y)=>((x.date||"")+(x.time||"")<(y.date||"")+(y.time||"")?1:-1))}}
+function exBpSum(T){const rv=T.map(t=>num(t.r)),ru=dkAcct().bal*(+dkAcct().rp||0)/100;let r=null,u=null;
+  T.forEach((t,i)=>{const a=rv[i],b=num(t.usd);if(a!==null)r=(r||0)+a;const v=b!==null?b:a!==null&&ru?a*ru:null;if(v!==null)u=(u||0)+v});return{r,u,n:T.length}}
+function exBpTrd(T){
+  if(!T.length)return exBpEmpty('<path d="M3 12.5l3-3.5 2.5 2 4.5-5.5"/><path d="M10 5.5h3v3"/>',"No trades in the Journal this week");
+  return '<table class="ebtb"><thead><tr><th>Day</th><th>Time</th><th>Symbol</th><th>Side</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Exit</th><th class="r">R</th><th class="r">$</th><th>Note</th></tr></thead><tbody>'+
+    T.map(t=>{const r=num(t.r),u=num(t.usd),c=v=>v>0?"up":v<0?"dn":"";
+      return '<tr><td>'+(t.date?exBpDay(t.date):"—")+'</td><td>'+esc(t.time||"—")+'</td><td class="sy">'+esc(t.asset||"")+'</td><td class="'+(t.side==="long"?"up":t.side==="short"?"dn":"")+'">'+esc(t.side==="long"?"Long":t.side==="short"?"Short":"—")+'</td>'+
+        '<td class="r">'+esc(t.entry||"—")+'</td><td class="r">'+esc(t.stop||"—")+'</td><td class="r">'+esc(t.exit||"—")+'</td><td class="r '+c(r)+'">'+fmt(r,"r")+'</td><td class="r '+c(u)+'">'+fmt(u,"usd")+'</td><td class="nt">'+esc(t.note||"")+'</td></tr>'}).join("")+'</tbody></table>'}
+function exBpJnl(wk,T){const W=week(wk)||{},N=T.filter(t=>(t.note||"").trim());
+  let h='<div class="ebn"><span>Week of '+esc(exBpDay(wk))+' '+esc(dt(wk).toLocaleString("en-US",{month:"short",timeZone:"UTC"}))+' · review and trade notes from the Journal</span>'+exBpGo("Open the week in Journal","journal")+'</div>';
+  h+=(W.review||"").trim()?'<div class="ebjr">'+esc(W.review)+'</div>':'<div class="ebn">No review written for this week yet.</div>';
+  if(N.length)h+='<table class="ebtb"><thead><tr><th>Day</th><th>Symbol</th><th>Note</th></tr></thead><tbody>'+N.map(t=>'<tr><td>'+(t.date?exBpDay(t.date):"—")+'</td><td class="sy">'+esc(t.asset||"")+'</td><td class="nt">'+esc(t.note)+'</td></tr>').join("")+'</tbody></table>';
+  return h}
+function exBpPln(wk){const P=plans(wk),prof={low:"Low formed",high:"High formed"},L=assets().filter(a=>P[a]&&(P[a].bias||P[a].plan||P[a].star||P[a].wprof));
+  L.sort((a,b)=>(a===EX.sym?-1:b===EX.sym?1:0));
+  if(!L.length)return exBpEmpty('<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',"No plan on the Week tab for this week yet");
+  return '<div class="ebn"><span>This week’s plan from the Week tab</span>'+exBpGo("Open the Week tab","plan")+'</div><table class="ebtb"><thead><tr><th>Symbol</th><th>Bias</th><th>Daily</th><th>Weekly profile</th><th>Plan</th></tr></thead><tbody>'+
+    L.map(a=>{const p=P[a],b=p.bias;return '<tr'+(a===EX.sym?' class="on"':"")+'><td class="sy">'+(p.star?'<span class="mu" title="Starred">★ </span>':"")+esc(a)+'</td><td class="'+(b==="long"?"up":b==="short"?"dn":"mu")+'">'+(b==="long"?"Long":b==="short"?"Short":b==="wait"?"Wait":"Not set")+'</td>'+
+      '<td class="mu">'+(p.gDaily===true?"Agrees":p.gDaily===false?"Disagrees":"Not read")+'</td><td>'+esc(prof[p.wprof]||"Not formed yet")+'</td><td class="nt">'+esc(p.plan||"")+'</td></tr>'}).join("")+'</tbody></table>'}
+function exBpNws(wk){const a=EX.sym,cur=new Set(["USD"].concat((EC_OWN[a]||"").split(" ").filter(Boolean))),today=nyToday(),last=add(wk,4);
+  const NEWS=desk&&desk.fs?EC.news:(EC.cw&&EC.cw[add(wk,-1)]?EC.cw[add(wk,-1)].news:null);if(desk&&desk.fs&&!EC.news&&!EC.loading)ecLoad(false);
+  if(!NEWS)return exBpEmpty('<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',EC.loading?"Reading the calendar…":"The calendar hasn’t loaded yet");
+  const L=NEWS.map(ecCsv).filter(c=>c[0]&&c[0].slice(0,10)>=wk&&c[0].slice(0,10)<=last&&(c[3]==="High"||c[3]==="Medium")&&cur.has(c[2])).sort((x,y)=>(x[0]+x[1]<y[0]+y[1]?-1:1));
+  const head='<div class="ebn"><span>'+esc(a)+' · medium and high releases this week · '+esc([...cur].join(", "))+' · ET</span>'+exBpGo("Open the Calendar","cal")+'</div>';
+  if(!L.length)return head+exBpEmpty('<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',"No medium or high releases for "+a+" this week");
+  return head+'<table class="ebtb"><thead><tr><th>Day</th><th>Time</th><th>Currency</th><th>Impact</th><th>Event</th><th class="r">Actual</th><th class="r">Forecast</th><th class="r">Previous</th></tr></thead><tbody>'+
+    L.map(c=>{const d=c[0].slice(0,10);return '<tr'+(d===today?' class="on"':"")+'><td>'+exBpDay(d)+(d===today?' <span class="mu">· today</span>':"")+'</td><td>'+esc(c[1]||"All day")+'</td><td>'+esc(c[2])+'</td><td class="'+(c[3]==="High"?"hi":"md")+'">'+esc(c[3])+'</td><td class="sy">'+esc(c[4]||"")+'</td><td class="r">'+esc(c[7]||"—")+'</td><td class="r mu">'+esc(c[5]||"—")+'</td><td class="r mu">'+esc(c[6]||"—")+'</td></tr>'}).join("")+'</tbody></table>'}
+function exBpHtml(){const W=exBpWk(),O=exBpOpen(),S0=exBpSum(W.T),cl=v=>v>0?"up":v<0?"dn":"";
+  const tabs=[["pos","Positions",O.length],["trd","Trades",W.T.length],["jnl","Journal",0],["pln","Plan",0],["nws","News",0]];
+  let h='<div class="ebh"><div class="ebt" role="tablist" aria-label="Bottom panel tabs">'+tabs.map(([k,t,n])=>'<button type="button" role="tab" data-exbt="'+k+'" aria-selected="'+(EXBT===k)+'"'+(S.exB?' title="Show '+t+'"':"")+'>'+t+(n?'<i>'+n+'</i>':"")+'</button>').join("")+'</div>'+
+    '<div class="ebs" title="This week’s journal trades ('+S0.n+'): the logged R and $; a trade with R but no $ counts R × your risk in $ from the account settings">This week <b class="'+cl(S0.r)+'">'+(S0.r===null?"—":fmt(S0.r,"r"))+'</b><b class="'+cl(S0.u)+'">'+(S0.u===null?"—":fmt(S0.u,"usd"))+'</b></div></div>';
+  if(S.exB)return h;
+  const body=EXBT==="trd"?exBpTrd(W.T):EXBT==="jnl"?exBpJnl(W.wk,W.T):EXBT==="pln"?exBpPln(W.wk):EXBT==="nws"?exBpNws(W.wk):exBpPos(O);
+  return h+'<div class="ebb" role="tabpanel">'+body+'</div>'}
 /* MARKET DESK M9: MARKETS watchlist (left card + collapsed strip). The card reads DK.data / plans() only; mdWlFill below loads uncached assets in the background via dkLoadData. */
 const MDFL={"US":"<rect width=\"20\" height=\"20\" fill=\"#fff\"/><rect y=\"0.00\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect y=\"3.08\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect y=\"6.15\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect y=\"9.23\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect y=\"12.31\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect y=\"15.38\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect y=\"18.46\" width=\"20\" height=\"1.54\" fill=\"#B22234\"/><rect width=\"9.5\" height=\"10.8\" fill=\"#3C3B6E\"/><circle cx=\"1.8\" cy=\"2\" r=\".55\" fill=\"#fff\"/><circle cx=\"4.4\" cy=\"2\" r=\".55\" fill=\"#fff\"/><circle cx=\"7\" cy=\"2\" r=\".55\" fill=\"#fff\"/><circle cx=\"3.1\" cy=\"4.3\" r=\".55\" fill=\"#fff\"/><circle cx=\"5.7\" cy=\"4.3\" r=\".55\" fill=\"#fff\"/><circle cx=\"1.8\" cy=\"6.6\" r=\".55\" fill=\"#fff\"/><circle cx=\"4.4\" cy=\"6.6\" r=\".55\" fill=\"#fff\"/><circle cx=\"7\" cy=\"6.6\" r=\".55\" fill=\"#fff\"/><circle cx=\"3.1\" cy=\"8.9\" r=\".55\" fill=\"#fff\"/><circle cx=\"5.7\" cy=\"8.9\" r=\".55\" fill=\"#fff\"/>","EU":"<rect width=\"20\" height=\"20\" fill=\"#1F48B0\"/><circle cx=\"15.60\" cy=\"10.00\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"14.85\" cy=\"12.80\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"12.80\" cy=\"14.85\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"10.00\" cy=\"15.60\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"7.20\" cy=\"14.85\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"5.15\" cy=\"12.80\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"4.40\" cy=\"10.00\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"5.15\" cy=\"7.20\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"7.20\" cy=\"5.15\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"10.00\" cy=\"4.40\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"12.80\" cy=\"5.15\" r=\".85\" fill=\"#FFCC00\"/><circle cx=\"14.85\" cy=\"7.20\" r=\".85\" fill=\"#FFCC00\"/>","GB":"<rect width=\"20\" height=\"20\" fill=\"#012169\"/><path d=\"M0 0L20 20M20 0L0 20\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M0 0L20 20M20 0L0 20\" stroke=\"#C8102E\" stroke-width=\"1.4\"/><path d=\"M10 0v20M0 10h20\" stroke=\"#fff\" stroke-width=\"6\"/><path d=\"M10 0v20M0 10h20\" stroke=\"#C8102E\" stroke-width=\"3.4\"/>","JP":"<rect width=\"20\" height=\"20\" fill=\"#F4F4F4\"/><circle cx=\"10\" cy=\"10\" r=\"5\" fill=\"#BC002D\"/>","AU":"<rect width=\"20\" height=\"20\" fill=\"#C9962E\"/><circle cx=\"10\" cy=\"10\" r=\"7.4\" fill=\"none\" stroke=\"#F4D27A\" stroke-width=\"1.2\"/><text x=\"10\" y=\"13.3\" text-anchor=\"middle\" font-family=\"Inter,system-ui,sans-serif\" font-size=\"8.6\" font-weight=\"800\" fill=\"#4A3409\">Au</text>","OIL":"<rect width=\"20\" height=\"20\" fill=\"#2B2114\"/><path d=\"M10 3.6c2.6 3.6 4.2 5.8 4.2 7.9a4.2 4.2 0 0 1-8.4 0c0-2.1 1.6-4.3 4.2-7.9z\" fill=\"#F0A93B\"/><path d=\"M8.4 11.6a1.8 1.8 0 0 0 1.6 1.8\" stroke=\"#2B2114\" stroke-width=\"1.1\" fill=\"none\" stroke-linecap=\"round\"/>","AU_F":"<rect width=\"20\" height=\"20\" fill=\"#012169\"/><path d=\"M0 0l10 10M10 0L0 10\" stroke=\"#fff\" stroke-width=\"2\"/><path d=\"M5 0v10M0 5h10\" stroke=\"#fff\" stroke-width=\"3\"/><path d=\"M5 0v10M0 5h10\" stroke=\"#C8102E\" stroke-width=\"1.6\"/><circle cx=\"5\" cy=\"15\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"15\" cy=\"6\" r=\".9\" fill=\"#fff\"/><circle cx=\"13\" cy=\"11\" r=\".9\" fill=\"#fff\"/><circle cx=\"16.5\" cy=\"13.5\" r=\".9\" fill=\"#fff\"/><circle cx=\"15\" cy=\"17\" r=\".9\" fill=\"#fff\"/>","CH":"<rect width=\"20\" height=\"20\" fill=\"#DA291C\"/><path d=\"M10 5v10M5 10h10\" stroke=\"#fff\" stroke-width=\"3.2\"/>","CA":"<rect width=\"20\" height=\"20\" fill=\"#fff\"/><rect width=\"5\" height=\"20\" fill=\"#D80621\"/><rect x=\"15\" width=\"5\" height=\"20\" fill=\"#D80621\"/><path d=\"M10 5l1 2.4 1.6-.6-.5 3 1.6-.8-.3 1.6 1.3.4-2.4 2.1.3 1.4H10.6v2.3h-1.2v-2.3H7.4l.3-1.4-2.4-2.1 1.3-.4-.3-1.6 1.6.8-.5-3 1.6.6z\" fill=\"#D80621\"/>","NZ":"<rect width=\"20\" height=\"20\" fill=\"#012169\"/><path d=\"M0 0l10 10M10 0L0 10\" stroke=\"#fff\" stroke-width=\"2\"/><path d=\"M5 0v10M0 5h10\" stroke=\"#fff\" stroke-width=\"3\"/><path d=\"M5 0v10M0 5h10\" stroke=\"#C8102E\" stroke-width=\"1.6\"/><circle cx=\"15\" cy=\"6\" r=\"1\" fill=\"#C8102E\"/><circle cx=\"13\" cy=\"11\" r=\"1\" fill=\"#C8102E\"/><circle cx=\"16.5\" cy=\"10\" r=\"1\" fill=\"#C8102E\"/><circle cx=\"15\" cy=\"16\" r=\"1.1\" fill=\"#C8102E\"/>","DXY":"<rect width=\"20\" height=\"20\" fill=\"#1C3A2E\"/><text x=\"10\" y=\"14.2\" text-anchor=\"middle\" font-family=\"Inter,system-ui,sans-serif\" font-size=\"12\" font-weight=\"800\" fill=\"#7EE0B5\">$</text>"};
 const MDAS={US500:["US"],US100:["US"],US30:["US"],XAUUSD:["AU"],USOIL:["OIL"],DXY:["DXY"],EURUSD:["EU","US"],GBPUSD:["GB","US"],USDJPY:["US","JP"],AUDUSD:["AU_F","US"],USDCHF:["US","CH"],USDCAD:["US","CA"],NZDUSD:["NZ","US"]};
@@ -1675,7 +1768,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
       (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>');sd=exRpHtml(sd)/* MARKET DESK M11: that content is the Context tab */}
   else sd=exRsHtml().replace("</aside>",exRsBias()+"</aside>");/* MARKET DESK M12: the strip's weekly bias */
-  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"><button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
+  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel">'+exBpHtml()+'<button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
    (through live prices, redraws, Focus Mode, switching away and back, reloads) until Auto or Reset. Fit visible / week / session set a manual range
@@ -3365,6 +3458,7 @@ document.addEventListener("click",async e=>{
   if(d.exdsel){exDrwJump(d.exdsel);return}
   if(d.exddel){exDrwDel(d.exddel);return}
   if(d.act==="exl"){S.exL=!S.exL;exSave("sfpExL",S.exL);render();return}
+  if(d.exbt){EXBT=d.exbt;try{localStorage.setItem("sfpExBt",EXBT)}catch(x){}if(S.exB){S.exB=false;exSave("sfpExB",false)}render();return}/* MARKET DESK M14 */
   if(d.act==="exb"){S.exB=!S.exB;exSave("sfpExB",S.exB);render();return}
   if(d.act==="excal"){S.exL=false;exSave("sfpExL",false);S.sideCal=true;try{localStorage.setItem("sfpSideCal","1")}catch(x){}render();return}
   if(d.wgo){if(d.wgo==="exec"){EX.sym=d.exsym;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}S.view=d.wgo==="journal"?"week":d.wgo;try{localStorage.setItem("sfpView",S.view)}catch(x){}main.scrollTop=0;render();return}

@@ -838,3 +838,10 @@ Not changed: `exRules`, `exRulesFor`, `exSugg`, `beActive`, `slActiveHtml`, `ecN
 | Actual Mac / live data | not tested | — |
 
 Outputs: `docs/market-desk/m13/` (paths replaced by `<work>` / `<repo>`).
+
+## M14 + M15 (+ M16 QA at 1440) · branch claude/m14-m16 from main 3a755bd
+
+- **M14 bottom panel** (`design/build/m14_bottom_panel.py`, 2e8f3642… → 77d9f0f0…). The M6 chevron and its key `sfpExB` are unchanged; the panel gains a tab bar (Positions · Trades · Journal · Plan · News) and this week's R and $ on the right. Every value is read from what the app already has: open positions with `dkOutcome()` (the chart's own result), this week's journal trades, the week's review and trade notes, the Week tab's plan per asset, and this week's medium / high releases for the chart's asset from the Calendar's lines. A trade with R and no $ counts R × the risk in $ from the account settings, as the position tool does. Only the chosen tab is stored (`sfpExBt`). A tab click on the collapsed panel expands it.
+- **M15 chart legend** (`design/build/m15_chart_legend.py`, 77d9f0f0… → 46f6e098…). CSS only: 12.5 / 500, tabular figures, symbol in the primary ink. The last-price pill and level / zone labels are untouched.
+- **Tests.** `m14_bottom_panel.js` 16/16 (source, data per tab, empty state, the R × risk fallback, collapse and reload, the three buttons, the rest of the page byte-identical to main on 5 pages, 0 errors). `run_all`: compare 0 fail (compare.js cuts the new bottom-panel content, `MD_M14=strict` turns it off), csslint 0 fail with M14 / M15 block checks, calendar 248/248. `m10_workflow` 221/221. Frozen files unchanged.
+- **M16 QA.** Real browser at 1440 (preview build): bottom panel open on Positions and News, then collapsed; no fixes needed. Not done: 1920, the left / right collapse combinations, the Mac run. Open design point: spec §3 puts Today's Focus in the slot under the right panel, beside the bottom panel; it sits in the Context tab since M13, so that slot is empty.
