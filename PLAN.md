@@ -19,7 +19,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M7 | Toolbar row as cards | **Done, committed** `d3b036f` (`c860fe24`) |
 | M8 | Drawing rail as attached card | **Done, committed** `81c2972` (`c92f8c77`) |
 | M9 | 11-asset watchlist | **Done, committed** `8148289` (`ad02d55b`) |
-| M10 | Workflow, quick links, calendar fold, footer | **Paused 15 Dec** (resume 16 Dec) |
+| M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (`69d4c748…`). T-21 delivery: PR into `main` by Tarun |
 | M11 | Right panel shell + tabs + strip | Not started |
 | M12 | Market Context + ICT Everything cards | Not started |
 | M13 | Sessions card + Today's Focus | Not started |
@@ -28,7 +28,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M16 | Fidelity QA + Mac checklist for the new candidate | Not started |
 
 ## Current milestone: M10 (T-11)
-**Paused 15 Dec on Tarun's request.** The coder (a4cc68efb06d95684) was stopped during the candidate-vs-base comparison. The working tree holds the uncommitted candidate `app/market-desk.html` and `design/build/m10_workflow.py`; nothing is staged, and port 8765 is free. Outputs are in `<work>/harness/out/m10`. **Resume:** resume or re-brief the coder to finish the checks (R, D, backup identity, links, V, e2e, matrix), then do the review, commit, preview and screenshot. Then stop for Tarun's OK before M11.
+**Built 16 Dec, awaiting merge.** Branch `claude/m10-workflow` from the PR #2/#3 merge `2cb2004` (base `9539ccd4…`); result `69d4c74806068dcc8b4a16d010cdf0dcba3d184277caa3c9e5f08dd003e890e8`, built by `design/build/m10_workflow.py`. Delivery per T-21: Tarun opens the PR into `main`. Checks (jsdom, test data): D/links/strip/fold/backup `tests/jsdom/m10_workflow.js` PASS 220/220; R only `exec.side.html` differs; `week_timeline.js` 97/97; 0 page errors on 9 tabs. V ±4 and e2e 0.00 px: not run here (no browser). Details: build log, M10 section; outputs in `docs/market-desk/m10/`. Then stop for Tarun's OK before M11.
 
 **Delivers** (F0 §5 M10, U6): the rest of the Chart-tab left column, as on the board:
 - WORKFLOW (5 steps with states read from existing `CHK` ticks and trades; read-only display, no new manual checkboxes);
@@ -46,7 +46,7 @@ The M6 left strip gains FLOW and LINKS (spec §7).
 - R;
 - e2e 0.00 px.
 
-**Base:** `8148289` / `ad02d55b`.
+**Base:** `2cb2004` / `9539ccd4` (the PR #2/#3 merge; was `8148289` / `ad02d55b` before T-21).
 
 ## Previous milestone: M9: done `8148289` (`ad02d55b`), reviewer APPROVE
 All 13 rows filled (T-17). First paint not slower.

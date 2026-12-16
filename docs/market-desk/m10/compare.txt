@@ -1,0 +1,31 @@
+  ok    cal.asset-EURUSD.main.html byte-identical
+  ok    cal.asset-EURUSD.side.html byte-identical
+  ok    cal.main.html byte-identical
+  ok    cal.side.html byte-identical
+  ok    charts.chsym-2nd.main.html byte-identical
+  ok    charts.chsym-2nd.side.html byte-identical
+  ok    charts.main.html byte-identical
+  ok    charts.side.html byte-identical
+  ok    desk.dk.html byte-identical
+  ok    desk.main.html byte-identical
+  ok    desk.side.html byte-identical
+  ok    exec.main.html byte-identical
+  FAIL  exec.side.html differs (must be byte-identical) at char 371
+      A: "-hidden=\"true\"><path d=\"M12.5 4l-4 4 4 4M7.5 4l-4 4 4 4\"></path></svg></button><section class=\"mkc\" aria-label=\"Markets\"><div class=\"mkh\"><span>MARKETS</span></div><div class=\"mkl\"><button type=\"butto"
+      B: "-hidden=\"true\"><path d=\"M12.5 4l-4 4 4 4M7.5 4l-4 4 4 4\"></path></svg></button><div class=\"mdlc\"><section class=\"mkc\" aria-label=\"Markets\"><div class=\"mkh\"><span>MARKETS</span></div><div class=\"mkl\"><"
+  ok    insights.main.html byte-identical
+  ok    insights.side.html byte-identical
+  ..    plan.main.html against plan_hooks.json: checking hooks
+  ok    plan.main.html matches plan_hooks.json
+  ok    plan.side.html byte-identical
+  ..    plan.wsel-2nd.main.html against plan_hooks.json: checking hooks
+  ok    plan.wsel-2nd.main.html matches plan_hooks.json
+  ok    plan.wsel-2nd.side.html byte-identical
+  ok    review.main.html byte-identical
+  ok    review.side.html byte-identical
+  ok    study.main.html byte-identical
+  ok    study.side.html byte-identical
+  ok    study.studyEl.html byte-identical
+  ok    week.main.html byte-identical
+  ok    week.side.html byte-identical
+compare: FAIL (1 fail, 0 warn, 0 review)

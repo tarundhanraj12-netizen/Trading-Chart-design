@@ -1,0 +1,62 @@
+== render <repo>/app/market-desk.html -> <work>/out/m10
+plan      errors: 0   plan=117680b plan.wsel-2nd=116469b
+charts    errors: 0   charts=3790b charts.chsym-2nd=3797b
+cal       errors: 0   cal=22407b cal.asset-EURUSD=15009b
+study     errors: 0   study=0b
+exec      errors: 0   exec=19890b
+desk      errors: 0   desk=0b
+week      errors: 0   week=10084b
+review    errors: 0   review=2604b
+insights  errors: 0   insights=7118b
+== compare vs base
+  FAIL  exec.side.html differs (must be byte-identical) at char 371
+compare: FAIL (1 fail, 0 warn, 0 review)
+== csslint vs base.html
+CSS rules: old 1357, new 1401 | added 44, removed 0, changed 0
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdlc
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdlc>.mkc,.side .mdwf,.side .mdql
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwh
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwh span
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwl
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr:hover
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.cur
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.cur:hover
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwt
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwt b
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.open .mdwt b
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwt small
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwm
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.done .mdwm
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.cur .mdwm
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.cur .mdwm::after
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr.open .mdwm
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdqx
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdqr
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdqr svg
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdqr:hover
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold>.mdsum
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold>.mdsum::-webkit-details-marker
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold>.mdsum>span
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold>.mdsum svg
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold>.mdsum:hover
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold[open]>.mdsum
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdfold[open]>.mdsum>svg
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdnote
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .sfoot.mdft
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .side .mdwr:focus-visible,.side .mdqr:focus-visible,.side .mdsum:focus-visible,.lstrip .lsf:focus-visible,.lstrip .lsq:focus-visible
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsdv
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsfl,.lstrip .lsql
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf,.lstrip .lsq
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf:hover,.lstrip .lsq:hover
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf.cur
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf i
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf.done i
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf.cur i
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl:  || .lstrip .lsf.open i
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: @media(max-width:860px) || .lstrip .lsfl,.lstrip .lsql
+  FAIL  added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: @media(max-width:860px) || .lstrip .lsdv
+csslint: FAIL (44 fail, 0 new colour literals)
+(full logs: <work>/out/m10.compare.txt  <work>/out/m10.csslint.txt)
+RESULT: FAIL (compare=1 csslint=1)
