@@ -92,7 +92,12 @@ const eB0=JSON.parse(rd(B,"errors.json")||"{}");let retired=0;
 // M14 (F0 §5 M14): the Chart tab's bottom panel (section.exbp) gained its tab bar, summary and body before the unchanged chevron button;
 // that content is cut from B's exec.*.main.html before comparing (m14_bottom_panel.js checks it). MD_M14=strict turns it off.
 const M14CUT=/(<section class="exbp" aria-label="Bottom panel">)[\s\S]*?(<button type="button" class="exbx")/;
-for(const f of files){const a=rd(A,f);let b=rd(B,f);if(b!==null&&process.env.MD_M14!=="strict"&&/^exec\..*main\.html$/.test(f))b=b.replace(M14CUT,"$1$2");
+// M16 (F0 §5 M16): with both panels open, the Today's Focus card moves from the Context tab into section.exftf beside the bottom panel;
+// the move is undone in B's exec.*.main.html (the card goes back before the Be active card) before comparing, so the card itself must be
+// byte-identical. m16_focus_slot.js checks the slot. MD_M16=strict turns it off.
+const M16SLOT=/<section class="exftf exrpn" aria-label="Today’s Focus">(<details class="mxc" data-exsec="tf"[\s\S]*?<\/details>)<\/section>/;
+function m16(b){const m=M16SLOT.exec(b);if(!m)return b;const c=b.replace(M16SLOT,""),k=c.indexOf('<details class="mxc" data-exsec="ba"');return k<0?b:c.slice(0,k)+m[1]+c.slice(k)}
+for(const f of files){const a=rd(A,f);let b=rd(B,f);if(b!==null&&process.env.MD_M14!=="strict"&&/^exec\..*main\.html$/.test(f)){b=b.replace(M14CUT,"$1$2");if(process.env.MD_M16!=="strict")b=m16(b)}
   if(b===null){const v=f.split(".")[0];if(RETIRED[v]&&!(v in eB0)){retired++;console.log("  retired "+f+": "+RETIRED[v]);continue}F(f+": missing in B");continue}
   if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a),z=m12(f,x.a,b);if(z){if(z.ok)console.log("  ok    "+f+" byte-identical outside the M12 cards; "+z.why);else F(f+" differs ("+z.why+") "+firstDiff(z.a,z.b));continue}const y=m11(f,x.a,b);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));
     else if(y.ok)console.log("  ok    "+f+" byte-identical outside the right panel"+(x.n.length?" (after the reviewed M10d substitutions)":"")+"; "+y.why);else F(f+" differs (must be byte-identical"+(y.why?"; "+y.why:"")+") "+firstDiff(y.a,y.b))}continue}
