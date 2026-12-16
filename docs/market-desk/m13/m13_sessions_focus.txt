@@ -1,0 +1,35 @@
+== S: source
+  ok   one M13 CSS block (41 rules), no colour literals (tokens only)
+  ok   every M13 rule rooted at the right panel (.exw2 .exrpn) or at the MARKETS rows (.mkl .mkr)
+  ok   every class M13 adds is absent from the base (13: mzb mzf mzfa mzfc mzhl mzk mzl mzn mzo mzr mzrp mzsy mzw)
+  ok   classes M13 reuses are the base's own: ba2 bact c card dot exba exrpn exw2 h hi ld m md mkb mkl mkn mkp mkq mkr mono mxb mxc mxh mxt n ny on pd slact w why wn
+  ok   19 functions byte-identical to the base (exRules, exRulesFor, exSugg, beActive, slActiveHtml, ecNear, exData, mdWlRow, mdWlCard, mdWlStrip, mdWlLive, mdWlFill, exMcHtml, exIcHtml, exMcBody, exRpHtml, exRsHtml, mxChev, exCtxLive)
+  ok   execHtml = the base's with only the Session rules and Be active this week lines replaced by the three cards (cur.R and slActiveHtml(wk) as before)
+  ok   no new localStorage key (the cards' state stays in M12's "sfpExCards")
+  ok   the cards compute nothing: rows from cur.R, the session from cur.g (exSugg), Today's Focus from slActiveHtml's HTML (no exRules / price / news reads)
+== M: MARKETS rows
+  ok   left column HTML = the base's byte for byte (12 MARKETS rows); the fix is CSS only
+  ok   every row: icon | .mkn | .mkp | .mkq as separate grid cells, min-width:0 each, name clipped with an ellipsis, font sizes = the base's (name 12px, price 12px, % 11px)
+  ok   row columns: auto minmax(0px, 1fr) minmax(56px, auto) minmax(44px, auto) (price and % at least 56 / 44 px and growing with their text, the name takes what is left and gives way first); padding 3px; tabular figures
+  ok   width budget from the embedded Inter fonts (tabular digits): every row's name + arrow fits beside its price and % (name/room px: EURUSD 59.8/64.0, GBPUSD 60.5/64.0, USDJPY 48.6/64.0, AUDUSD 62.1/64.0, USDCHF 50.1/64.0, NZDUSD 50.9/64.0, XAUUSD 62.1/64.0, USOIL 36.0/64.0, US100 51.2/58.8, US500 51.2/64.0, US30 43.2/58.8, DXY 36.4/64.0; least spare 1.9 px)
+  info  with a −10.00% move the ellipsis would clip: EURUSD 1.5 px, GBPUSD 2.2 px, AUDUSD 3.8 px, XAUUSD 3.8 px
+  info  the base row: name column 66 px beside a fixed 54 px price and 40 px %: US100 21,000.00 needs 61.2 px and −0.24% needs 42.6 px, so they ran over (the 1440 screenshot)
+== D: Sessions card rows = the base panel's Session rules
+  ok   rule rows (icon class, icon, label, detail), header and legend = the base panel's; highlighted session = the app's exSugg on the base panel's rows: Tue US100: 10 rows (2 ✗ 1 ! 0 –) New York; Tue EURUSD: 10 rows (1 ✗ 0 ! 0 –) New York; Tue XAUUSD: 10 rows (1 ✗ 1 ! 0 –) New York; Tue US500: 10 rows (2 ✗ 1 ! 0 –) New York; Tue US30: 10 rows (2 ✗ 2 ! 0 –) New York; Tue USOIL: 10 rows (3 ✗ 1 ! 0 –) New York; Mon US100: 10 rows (1 ✗ 1 ! 0 –) New York; Mon EURUSD: 10 rows (0 ✗ 0 ! 0 –) London; Mon XAUUSD: 10 rows (1 ✗ 1 ! 0 –) New York; Mon US500: 10 rows (1 ✗ 1 ! 0 –) New York; Mon US30: 10 rows (1 ✗ 1 ! 0 –) New York; Mon USOIL: 10 rows (1 ✗ 1 ! 0 –) New York; Thu US100: 10 rows (1 ✗ 2 ! 3 –) New York; Thu EURUSD: 10 rows (1 ✗ 2 ! 3 –) New York; Thu XAUUSD: 10 rows (1 ✗ 2 ! 3 –) New York; Thu US500: 10 rows (1 ✗ 2 ! 3 –) New York; Thu US30: 10 rows (2 ✗ 2 ! 3 –) New York; Thu USOIL: 10 rows (1 ✗ 2 ! 3 –) New York; Sat US100: 10 rows (0 ✗ 1 ! 3 –) London; Sat EURUSD: 10 rows (0 ✗ 1 ! 3 –) London; Sat XAUUSD: 10 rows (0 ✗ 1 ! 3 –) London; Sat US500: 10 rows (0 ✗ 1 ! 3 –) London; Sat US30: 10 rows (1 ✗ 1 ! 3 –) New York; Sat USOIL: 10 rows (0 ✗ 1 ! 3 –) London
+  ok   both sessions occur in these cases (New York 18 of 24)
+== F: Today's Focus = today's column of the base's Be active grid
+  ok   Today's Focus rows = today's cells of the base's Be active grid (asset head and cell byte for byte, the chart's asset first); Be active this week = the base's grid byte for byte: Tue US100: US100 2w, EURUSD 4w; Tue EURUSD: EURUSD 4w, US100 2w; Tue XAUUSD: EURUSD 4w, US100 2w + note; Mon US100: US100 1w, EURUSD out 0w; Mon EURUSD: EURUSD out 0w, US100 1w; Mon XAUUSD: EURUSD out 0w, US100 1w + note; Thu US100: US100 2w, EURUSD 2w; Thu EURUSD: EURUSD 2w, US100 2w; Thu XAUUSD: EURUSD 2w, US100 2w + note; Sat US100: note; Sat EURUSD: note; Sat XAUUSD: note
+  ok   no starred asset: Today's Focus shows the Be active grid's own line: "Star (☆) the assets you are trading this week to see when to be active."
+== C: cards' open / closed state
+  ok   Context tab order: Market Context, ICT Everything, Sessions, Today's Focus, Be active this week, Zones: DETAILS[mc] DETAILS[ict] DETAILS[ses] DETAILS[tf] DETAILS[ba] DETAILS[zn]
+  ok   first launch: Sessions and Today's Focus open, Be active this week closed, nothing written (11011)
+  ok   Today's Focus closed → {"mc":true,"ict":true,"tf":false}, kept after a re-render (10011); Be active opened → {"mc":true,"ict":true,"tf":false,"ba":true}, kept across a tab switch (10111)
+  ok   reload → 10111; Sessions and Market Context closed → {"mc":false,"ict":true,"ses":false,"tf":false,"ba":true}, reload → 00101; a broken value → defaults (11011), no error
+  ok   M12's own writes unchanged while no M13 card was toggled ({"mc":false,"ict":true}, {"mc":true,"ict":false})
+== P: Replay
+  ok   Replay on Mon 12-14: rows and Today's Focus unchanged (today's), the line shown in both cards (shown:Replay on Mon 12-14: these are today’s rules (Tue 12-15), not the replay day’s | shown:Replay on Mon 12-14: this is today (Tue 12-15), not the replay day); after Replay: hidden
+== R: the rest renders as the base
+  ok   5 pages: the main page (toolbar, chart, right panel) = the base's byte for byte once the old Session rules / Be active blocks and the three M13 cards are cut
+  ok   0 page errors across all pages
+PASS: 24/24 passed
+rc=0

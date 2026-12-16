@@ -1,0 +1,23 @@
+== render <work>/cand.html -> <work>/out/m13
+plan      errors: 0   plan=119673b plan.wsel-2nd=118462b
+cal       errors: 0   cal=43207b cal.asset-EURUSD=32332b cal.open-EURUSD=39614b
+study     errors: 0   study=0b
+exec      errors: 0   exec=33423b
+week      errors: 0   week=10084b
+review    errors: 0   review=2580b
+insights  errors: 0   insights=7118b
+== compare vs base
+compare: PASS (0 fail, 0 warn, 0 review)
+== csslint vs base.html
+CSS rules: old 1554, new 1655 | added 101, removed 0, changed 0
+M11 block: 31 rules, all rooted at the right panel / strip
+M11W block: 15 rules, 2 .shell.wkw rules inside @media(min-width:861px), the rest rooted at .wk2
+M12 block: 45 rules, all rooted at the right panel / strip
+M13 block: 41 rules, 37 rooted at the right panel, 4 at the MARKETS rows (.mkl .mkr)
+CALENDAR LIST block: 211 rules, all rooted at .ec
+csslint: PASS (0 fail, 0 new colour literals)
+== calendar_list vs cal-old.html
+248 passed, 0 failed
+(full logs: <work>/out/m13.compare.txt  <work>/out/m13.csslint.txt  <work>/out/m13.calendar.txt)
+RESULT: PASS
+rc=0

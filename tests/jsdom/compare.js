@@ -62,11 +62,16 @@ function m12(f,a,b){if(process.env.MD_M12==="strict"||!/^exec\./.test(f)||!/<asi
   const ma=ASIDE.exec(a),mb=ASIDE.exec(b);if(!ma||!mb)return{ok:false,a,b,why:"no right panel found (M12)"};
   const ca=a.replace(ASIDE,"<aside/>"),cb=b.replace(ASIDE,"<aside/>");if(ca!==cb)return{ok:false,a:ca,b:cb,why:"differs outside the right panel (M12)"};
   const nc=(mb[0].match(M12_CARDS)||[]).length,nb=(mb[0].match(M12_BIAS)||[]).length,ctx=/aria-labelledby="exrt-ctx"/.test(mb[0]),strip=/^<aside class="exside exstrip"/.test(mb[0]);
-  if(ctx&&(nc!==2||!/<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-ctx"><details class="mxc" data-exsec="mc"/.test(mb[0])))return{ok:false,a:ma[0],b:mb[0],why:"Context tab without the two M12 cards at its top ("+nc+")"};
+  // M13 (F0 §5 M13): with the Sessions card in the candidate, the Context tab holds five cards (Market Context, ICT Everything, Sessions,
+  // Today's Focus, Be active this week) and the base's Session rules / Be active this week blocks are gone; m13_sessions_focus.js checks
+  // the three cards against those blocks (rule rows, today's cells, the grid byte for byte)
+  const m13=ctx&&/<details class="mxc" data-exsec="ses"/.test(mb[0]),NC=m13?5:2;
+  if(ctx&&(nc!==NC||!/<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-ctx"><details class="mxc" data-exsec="mc"/.test(mb[0])||(m13&&!/<details class="mxc" data-exsec="ict"[^>]*>[\s\S]*?<\/details><details class="mxc" data-exsec="ses"[^>]*>[\s\S]*?<\/details><details class="mxc" data-exsec="tf"[^>]*>[\s\S]*?<\/details><details class="mxc" data-exsec="ba"/.test(mb[0]))))return{ok:false,a:ma[0],b:mb[0],why:"Context tab without the "+NC+" M12"+(m13?"/M13":"")+" cards at its top, in order ("+nc+")"};
   if(!ctx&&nc)return{ok:false,a:ma[0],b:mb[0],why:"M12 cards outside the Context tab"};
   if(!strip&&nb)return{ok:false,a:ma[0],b:mb[0],why:"strip bias outside the strip"};
-  const cut=mb[0].replace(M12_CARDS,"").replace(M12_BIAS,"");
-  return cut===ma[0]?{ok:true,why:"the right panel = the base's"+(ctx?" + the Market Context and ICT Everything cards at the top of the Context tab":"")+(nb?" + the strip's weekly bias":"")+", byte for byte otherwise (M12)"}:{ok:false,a:ma[0],b:cut,why:"right panel differs from the base's beyond the M12 cards / strip bias"}}
+  const cut=mb[0].replace(M12_CARDS,"").replace(M12_BIAS,""),base=m13?ma[0].replace(/<details data-exsec="(ses|ba)"[^>]*>[\s\S]*?<\/details>/g,""):ma[0];
+  if(m13)ma[0]=base;
+  return cut===base?{ok:true,why:"the right panel = the base's"+(ctx?(m13?" with Session rules / Be active this week replaced by the Sessions, Today's Focus and Be active this week cards (M13), + the Market Context and ICT Everything cards":" + the Market Context and ICT Everything cards")+" at the top of the Context tab":"")+(nb?" + the strip's weekly bias":"")+", byte for byte otherwise (M12)"}:{ok:false,a:ma[0],b:cut,why:"right panel differs from the base's beyond the M12 cards / strip bias"}}
 const files=fs.readdirSync(A).filter(f=>f.endsWith(".html")).sort();
 const PH=process.env.MD_PLAN_BASE!=="main"&&fs.existsSync(PH_FILE)?JSON.parse(fs.readFileSync(PH_FILE,"utf8")):null;
 const CH=process.env.MD_CAL_BASE!=="strict"&&fs.existsSync(CH_FILE)?JSON.parse(fs.readFileSync(CH_FILE,"utf8")):null;

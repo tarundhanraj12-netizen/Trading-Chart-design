@@ -356,7 +356,7 @@ const tagOf=b=>b==="long"?"↑ Weekly long":b==="short"?"↓ Weekly short":b==="
   {const bad=[];const M12C=/<details class="mxc"[^>]*>[\s\S]*?<\/details>/g;
     for(const [lab,ls] of [["Drawings US500",{sfpExSym:"US500",sfpExRTab:"drw"}],["Layers US500",{sfpExSym:"US500",sfpExRTab:"lay"}],["Drawings EURUSD",{sfpExSym:"EURUSD",sfpExRTab:"drw"}],["Layers EURUSD 5m",{sfpExSym:"EURUSD",sfpExRTab:"lay",sfpExTf:"m5"}],
         ["Context US500 (cards cut)",{sfpExSym:"US500"}],["Context XAUUSD 1H, left and bottom collapsed (cards cut)",{sfpExSym:"XAUUSD",sfpExTf:"h1",sfpExL:"1",sfpExB:"1"}]]){
-      const X=await open({ls}),Y=await open({html:BHTML,ls});const a=Y.$("#main").innerHTML,b=X.$("#main").innerHTML.replace(M12C,"");
+      const X=await open({ls}),Y=await open({html:BHTML,ls});const m13=/<details class="mxc" data-exsec="tf"/.test(X.$("#main").innerHTML),a=m13?Y.$("#main").innerHTML.replace(/<details data-exsec="(ses|ba)"[^>]*>[\s\S]*?<\/details>/g,""):Y.$("#main").innerHTML,b=X.$("#main").innerHTML.replace(M12C,"");/* M13: the Session rules / Be active blocks became cards (m13_sessions_focus.js checks them) */
       if(a!==b)bad.push(lab+" "+firstDiff(a,b));if(X.errs.length||Y.errs.length)bad.push(lab+" errors "+X.errs.concat(Y.errs).join(";"));done(X);done(Y)}
     ok(bad.length===0,"6 pages: the main page (toolbar, chart, Drawings tab, Layers tab, Context tab below the cards) = the base's byte for byte once the two cards are cut"+(bad.length?"; BAD: "+bad.join(" | "):""))}
   {const X=await open({ls:{sfpExSym:"US500"}});const k=X.$$("#exrpb > *").slice(0,3).map(e=>e.tagName+"."+e.className+"["+(e.dataset.exsec||"")+"]");

@@ -1,0 +1,16 @@
+paths 139 diamonds 0 loading false allow false bad false
+plan btn true text AuMarkets12 · picks firstPicks US100 · XAUUSDUS10021000.00−0.24%long4/4PickXAUUSD2650.00−0
+paths 65 diamonds 0 loading false allow false bad false
+cal btn true text AuMarketsAll100XAU500EURUS30GBPAUDOILJPYCHFNZDDXYCalendarThis week13–19 Dec 2026ETRefreshH
+paths 0 diamonds 0 loading false allow false bad false
+study btn true text 
+paths 50 diamonds 2 loading false allow false bad false
+exec btn true text EURUSDcTrader CFD1m5m15m1H4HDWMAutoReplayICTZones⋯No candles for this timeframe yetAutoCon
+paths 2 diamonds 0 loading false allow false bad false
+week btn true text Weekly prep and executionsWeek of 14–18 Dec 2026‹This week›$R Claude Show ClaudeNet+$375Tr
+paths 2 diamonds 0 loading false allow false bad false
+review btn true text Look back, find the mistake, fix the ruleReview · week of 14–18 Dec 2026‹This week›$R Clau
+paths 3 diamonds 0 loading false allow false bad false
+insights btn true text Study your executionsInsights$R Claude Show Claude1 month3 months1 yearAllAll assetsEURUSD
+iframe https://preview.example/board.html study html <section class="study" id="studyEl" aria-label="Studies" hidden=""><iframe src="board.html" title="Studies board"></iframe></section>
+errors 0 []

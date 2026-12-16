@@ -111,7 +111,7 @@ const rows=P=>P.$$("#exDrwL .exdr").map(li=>{const b=li.querySelector("[data-exd
   ok(!/aria-label="Panels/.test(HTML)&&/aria-label="Panels"/.test(BHTML)&&!/listed in Panels/.test(HTML),"no \"Panels\" label or text left (base had them)");
   const la=fnSrc(BHTML,"exLayHtml"),lb=fnSrc(HTML,"exLayHtml");
   ok(la&&lb&&la.split(ZTXT[0]).join(ZTXT[1])===lb,"exLayHtml = the base function except \"Panels › Zones\" → \"Context › Zones\""+(la&&lb&&la.split(ZTXT[0]).join(ZTXT[1])!==lb?" "+firstDiff(la,lb):""));
-  ok(/sd='<details data-exsec="ses"'/.test(HTML)&&/;sd=exRpHtml\(sd\)/.test(HTML)&&/sd=exRsHtml\(\)/.test(HTML),"the Context tab's content is built by the base panel code (exRpHtml wraps it); the strip by exRsHtml");
+  ok((/sd='<details data-exsec="ses"'/.test(HTML)||/\n    sd=exSsHtml\(cur\)\+exTfHtml\(ba\)\+exBaHtml\(ba\)\+/.test(HTML))&&/;sd=exRpHtml\(sd\)/.test(HTML)&&/sd=exRsHtml\(\)/.test(HTML),"the Context tab's content is built by the base panel code (exRpHtml wraps it; from M13 its Session rules / Be active blocks are the Sessions, Today's Focus and Be active this week cards, checked by m13_sessions_focus.js); the strip by exRsHtml");
   ok(HTML.split("/* MARKET DESK M11: right panel shell (Context").length===2&&!/#[0-9a-fA-F]{3,8}\b/.test(HTML.slice(HTML.indexOf("/* MARKET DESK M11: right panel shell (Context"),HTML.indexOf("/* END MARKET DESK M11 */"))),"one M11 CSS block, no colour literals in it");
 
   // every class M11 introduces (its CSS block's selectors and the class attributes its JS writes) must be new to the file: a class the base

@@ -24,7 +24,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M10d | Remove the Chart desk and Charts tabs; Chart tab axis in the dimmer grey; desk-only workflow rows open Review (T-23) | **Built, awaiting review** on `claude/m10d-tabs` from `c15f984` (`c6686b38…` → `e3d1835b…` after review round 1, `design/build/m10d_tabs.py`). Checks jsdom only; browser checks not run here |
 | M11 | Right panel shell + tabs + strip | **Built, awaiting review** on `claude/m11-right-panel` from `bb30643` (`e3d1835b…` → `ff0a7bc6…` after review round 1; first build `7de06c6c…`; `design/build/m11_right_panel.py`). Checks jsdom only; browser checks not run here |
 | M12 | Market Context + ICT Everything cards | **Built, awaiting review** on `claude/m12-m13` (cherry-picked from `claude/m12-context` `733f116`, rebuilt on week-match `0bc562f`: `7b93f964…` → `65399da1…`; first built on M11 `ff0a7bc6…` → `29765372…`; `design/build/m12_context.py`). Grouped with M13 in one PR (T-25). Checks jsdom only; browser checks not run here |
-| M13 | Sessions card + Today's Focus | Not started |
+| M13 | Sessions card + Today's Focus (+ Chart tab MARKETS overlap fix, T-25) | **Built, awaiting review** on `claude/m12-m13` with M12 (`65399da1…` → `5525c4ac…`; `design/build/m13_sessions_focus.py`). Checks jsdom only; browser checks not run here |
 | M14 | Bottom panel + R/$ summary | Not started |
 | M15 | Chart styling (legend, last-price pill, labels) | Not started |
 | M16 | Fidelity QA + Mac checklist for the new candidate | Not started |
@@ -250,6 +250,17 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
+
+## M13 Sessions card and Today's Focus (right panel, Context tab; F0 §5 M13) + Chart tab MARKETS rows (T-25)
+**Built 16 Dec, awaiting review.** Branch `claude/m12-m13` (one PR with M12, T-25); base `65399da1649be81d72d22459dd91f5af349ce25030e3c97f7da35fac3da09474` → result `5525c4acd9454b5603e4802a84527b5f17093ecf059d664d969abc775541abdb`, built by `design/build/m13_sessions_focus.py`. Details and checks: build log § M13; outputs `docs/market-desk/m13/`.
+**Delivers:**
+- Sessions card (replaces the raw Session rules block): London 02:00–05:00 / New York 07:00–10:00 ET, the one the panel's own suggestion (`exSugg`) picks highlighted; the same rule rows (✓ / ! / ✗ / –, label, detail under the label);
+- Today's Focus: today's column of the existing Be active grid (`slActiveHtml`), chart's asset first, then the other starred assets; read only;
+- Be active this week: the same grid in its own card, closed at first; all three collapsible, state in `sfpExCards`; Replay: both stay today's, with a line saying so;
+- Chart tab MARKETS rows: CSS-only grid fix (no overlap at the 212 px column; ellipsis on the name; font sizes unchanged).
+**Acceptance (F0 §5 M13):** D: rule results identical to today's panel (24 asset × date cases, rows diffed); R: regression set (all pass, build log).
+**Open for a browser/Mac check:** 1440 × 900 screenshots of the Chart tab (MARKETS rows, the three cards), V ±4, contrast, e2e 0.00 px.
+**Left out (T-25):** Asia in the session bar; the windows done / total count and one-trade-a-day status; the strip's Today's Focus icon; the replay day's own rules.
 
 ## M12 Market Context and ICT Everything cards (right panel, Context tab; F0 §5 M12)
 **Built 16 Dec, awaiting review; rebuilt 16 Dec on week-match (T-25).** Now on branch `claude/m12-m13` (commit cherry-picked from `claude/m12-context` `733f116`). Base = the week-match build `7b93f96442cb91cd84e82579cd6df957fdc52a0328ed284f35bdde5eef58e7bc` (PR 8, `0bc562f`) → result `65399da1649be81d72d22459dd91f5af349ce25030e3c97f7da35fac3da09474`, built by `design/build/m12_context.py` (base SHA updated; the CSS block now goes after the M11W block; every other replacement unchanged). On M11 (`ff0a7bc6…`) it built `29765372…` after the review fixes (first build `0a215a6d…`). Details and checks: build log § M12; outputs `docs/market-desk/m12/`.

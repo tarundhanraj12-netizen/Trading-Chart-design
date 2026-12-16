@@ -802,3 +802,39 @@ Outputs: `docs/market-desk/m12/` (paths replaced by `<work>` / `<repo>`).
 | Rebuild from `7b93f964` (clean copy of the week-match file) | `65399da1…`; second run refuses | static |
 | `tests/jsdom/m12_context.js` (vs week-match `7b93f964`) | **PASS 82/82** (`docs/market-desk/m12/m12_context.week-match.txt`) | jsdom (test data) |
 | Full regression on this branch | run with M13, see § M13 | — |
+
+## M13: Sessions card and Today's Focus (right panel, Context tab); Chart tab MARKETS rows no longer overlap (16 Dec 2026; DECISIONS T-25)
+**Branch** `claude/m12-m13` (M12 rebuilt on week-match, commit `6e5827f`). **Base** `65399da1649be81d72d22459dd91f5af349ce25030e3c97f7da35fac3da09474` → **result** `5525c4acd9454b5603e4802a84527b5f17093ecf059d664d969abc775541abdb`, built by `python3 design/build/m13_sessions_focus.py` (asserts the base SHA and that its 13 classes and 9 names are absent, exact-count replacements that stop on any miss, refuses a second run; F0 §5 row M13). M12 and M13 go to Tarun as one PR to save his credit (T-25).
+
+| Area | Change |
+|---|---|
+| Sessions card | Replaces the Context tab's Session rules block. London 02:00–05:00 ET and New York 07:00–10:00 ET side by side; the one that applies is highlighted ("Today", "Next trading day" on Saturday / Sunday) = the panel's own suggestion `exSugg(cur.R)` (New York when a rule hits). Then the base's header line, the rule rows and the legend, same text: each row icon ✓ / ! / ✗ / – and its label, with the detail **under** the label at full width (was a 18 / 150 / 1fr grid that wrapped the detail one word per line). Rows are `cur.R`, which `execHtml` builds as before (`exRules` for the chart's asset and today); "Reading the rules…" while there are none |
+| Today's Focus card | Today's column of the Be active grid that `slActiveHtml` builds, read from its own HTML: per starred asset (the chart's asset first) its name and bias tag, the session (London / "Avoid London → New York"), rule hits and warnings, the 30-minute windows with their events, "Out" days. A line when the chart's asset is not starred; the grid's own line when nothing is starred or the calendar is loading; a line on a day without a column. Read only, no checkboxes |
+| Be active this week | The same grid, byte for byte, in its own card, closed at first |
+| Cards | `<details class="mxc">` like M12's (same header, chevron); open / closed state in M12's `sfpExCards` (keys `ses`, `tf`, `ba`, written only once one of them is toggled; M12's own writes unchanged). Order: Market Context, ICT Everything, Sessions, Today's Focus, Be active this week, Zones |
+| Replay | Both cards stay today's (as the Market Context card's bias and profile); while Replay is on a line in each says so ("Replay on Mon 12-14: these are today's rules (Tue 12-15), not the replay day's"); a 1 s check shows / hides it |
+| MARKETS rows (Chart tab left column) | CSS only (HTML byte-identical). The M9 row was icon \| name \| 54 px \| 40 px; in Inter "21,000.00" is ≈ 61 px and "−0.24%" ≈ 43 px, so price and % ran over the name and each other (Tarun's 1440 screenshot). Now `auto minmax(0,1fr) minmax(56px,auto) minmax(44px,auto)`, row padding 3 px (was 5); name, price and % each `min-width:0`; the name is a block with `overflow:hidden; text-overflow:ellipsis` and the bias arrow 3 px after it (`vertical-align:middle`); font sizes unchanged (12 / 12 / 11 px), tabular figures as before |
+| CSS | One new `<style>` block `MARKET DESK M13` (41 rules): 37 rooted at `.exw2 .exrpn`, 4 at `.mkl .mkr`; tokens only; 13 new classes `mz*`, absent from the base |
+
+Not changed: `exRules`, `exRulesFor`, `exSugg`, `beActive`, `slActiveHtml`, `ecNear`, `exData`, the watchlist functions, the M12 cards (all byte-identical); stored data and schemas; no new storage key.
+**Left out (T-25):** Asia in the session bar (Tarun trades London and New York only); the spec's "windows done / total" count, the one-trade-a-day status and the strip's Today's Focus icon (not in the M13 brief); the replay day's own rules (new computation).
+
+**Harness** (`tests/jsdom`): new `m13_sessions_focus.js`; `compare.js`, `csslint.js`, `run_all.sh`, `m11_right_panel.js` (S, the Context tab's content line) and `m12_context.js` (R, the base's old blocks cut) know M13 (README). First runs of the new test failed on the test itself (a regex for jsdom's `minmax(0px, 1fr)`, 12 rows with DXY, the watchlist's background pricing still running when the left columns were compared, `EX` not being a page global, the Be active section's class when it shows only a line, the fonts' path); fixed in the test, not the app.
+
+| Check | Result | Level |
+|---|---|---|
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | static |
+| Rebuild from `65399da1` (clean copy) | `5525c4ac…`; a second run refuses ("M13 already applied") | static |
+| `tests/jsdom/m13_sessions_focus.js` (vs `65399da1`) | **PASS 24/24**. **S** 41 rules, tokens only, rooted; 13 new classes absent from the base; 19 functions byte-identical; `execHtml` = base with only the two lines replaced; no new key. **M** left column HTML byte-identical (12 rows, after both pages priced every row); every row 4 cells, `min-width:0`, ellipsis, font 12 / 12 / 11 px = base; width budget from the embedded Inter fonts: every name + arrow fits (least spare 1.9 px; at a −10.00% move EURUSD / GBPUSD / AUDUSD / XAUUSD would be clipped by 1.5–3.8 px with an ellipsis, never overlap). **D** 24 asset × date cases (6 assets; Mon, Tue, Thu, Sat): rule rows, header, legend = the base panel's; highlight = `exSugg` (New York 18, London 6). **F** 12 cases: Today's Focus = today's cells of the base's grid, chart's asset first, not-starred note; Be active grid byte for byte; no-starred line. **C** `sfpExCards`. **P** Replay. **R** 5 pages = base; 0 page errors | jsdom (test data) |
+| `tests/jsdom/m12_context.js` (vs week-match `7b93f964`) | **PASS 82/82** | jsdom (test data) |
+| `tests/jsdom/m11_right_panel.js` (vs M10d) | **PASS 74/74** | jsdom (test data) |
+| `tests/jsdom/m10d_tabs.js` (vs M10c) | **PASS 123/123** | jsdom (test data) |
+| `tests/jsdom/m10_workflow.js` (vs `9539ccd4`) | **PASS 221/221** | jsdom (test data) |
+| `tests/jsdom/week_timeline.js` | **PASS 97/97** | jsdom (test data) |
+| `tests/jsdom/week_match.js` | **PASS 64/64** | jsdom (test data) |
+| `tests/jsdom/run_all.sh` vs M11 (`ff0a7bc6`) | **PASS**: compare 0 fail / 0 warn / 0 review (`exec.main.html`: the right panel = the base's with the five cards; `exec.side.html` byte-identical); 0 page errors on 7 views; csslint 0 fail (101 added: M12 45, M13 41, M11W 15; 0 removed; 0 changed; 0 new colour literals); `calendar_list.js` 248/248 | jsdom (test data) |
+| Preview smoke (`smoke4.js`, preview built from this file in a scratch folder) | 7 views render, 0 page errors, no undefined / NaN text | jsdom (test data) |
+| 1440 × 900 screenshots (Chart tab MARKETS, right panel cards), V ±4, contrast | **not run here (no browser)** | — |
+| Actual Mac / live data | not tested | — |
+
+Outputs: `docs/market-desk/m13/` (paths replaced by `<work>` / `<repo>`).

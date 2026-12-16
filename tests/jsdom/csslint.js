@@ -69,6 +69,14 @@ const M11WROOT=/^\.shell\.wkw(?![\w-])/,m11wKeys=new Set();
   if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
     for(const r of L){if(!r.stmt&&!r.bad&&r.sel.split(/,(?![^(]*\))/).every(x=>M11ROOT.test(x.trim())))m11Keys.add(key(r));else{bad++;F("M12 rule not rooted at the right panel: "+short(r.ctx+" "+r.sel))}}
     console.log("M12 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the right panel / strip")}}
+// M13 (Sessions card, Today's Focus, MARKETS rows): the "MARKET DESK M13" block; each rule rooted at the right panel (as M12) or at the
+// MARKETS rows of the Chart tab's left column (.mkl .mkr: the M9 card's list, more specific than the M9 rules it overrides)
+const M13MK=/^\.mkl \.mkr(?![\w-])/;
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M13"),j=NH.indexOf("/* END MARKET DESK M13 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0,mk=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>M11ROOT.test(x)||M13MK.test(x))){m11Keys.add(key(r));if(sels.every(x=>M13MK.test(x)))mk++}else{bad++;F("M13 rule not rooted at the right panel or the MARKETS rows: "+short(r.ctx+" "+r.sel))}}
+    console.log("M13 block: "+L.length+" rules, "+(bad?bad+" not rooted":(L.length-mk)+" rooted at the right panel, "+mk+" at the MARKETS rows (.mkl .mkr)"))}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
