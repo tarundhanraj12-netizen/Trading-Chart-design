@@ -49,3 +49,9 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 | — | 15 Dec 2026 | M3+M4 built before M2 because Tarun asked to prioritise visible structure | HANDOVER_BRIEF §5 |
 | — | 15 Dec 2026 | Renaming "SFP Journal" in `<title>`/toasts/install identity is deferred: it could create a second app on the Mac | HANDOVER_BRIEF §6 |
 | — | 14 Dec 2026 | Rejected: range-break strategy, "timeframe intelligence" strip | PROJECT_CONTEXT |
+
+## T-18 — Sync with GitHub main (16 Dec 2026)
+- **Source:** Tarun in chat: "update the github repository entirely cause there are other agents building the app … then resume".
+- **Found:** origin/main moved to `d2b2c8c` (PR #2, M2W: Week/Charts/Calendar/Studies finish pass, built on M1 `b3bbb910`). Our branch `setup/agent-team` (M2–M9 + team setup) also builds on M1, so the two lines diverged in `app/market-desk.html` and the build log.
+- **Decision (lead):** merge origin/main into `setup/agent-team` before M10. Because M2W's script anchors on M1 text, the coder adapts it onto the M9 build as `design/build/m9m_merge_m2w.py`, with M2W's intent kept exactly (scoped CSS, Week stepper, grading title, Charts star span, Charts LWC cosmetics; no logic changes). Where M2W overlaps our shell (tab copy, Chart tab), our M3–M9 shell wins and the overlap is listed. M10 is re-based on the merged build afterwards. The M10 WIP is saved aside (SHA `5b90d2b0…`).
+- **Push:** there are no GitHub credentials on this Mac, so Tarun pushes; the merged branch then fast-forwards `main`.
