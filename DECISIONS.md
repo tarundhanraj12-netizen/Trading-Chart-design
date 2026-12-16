@@ -86,3 +86,10 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - The Chart tab's price/time axis text uses `--ink2` (dark #BBC4CE) instead of `--ink-chart` (#D1D4DC). Only that chart option: drawings, overlays, legend, ICT / Zones and everything stored keep their colours.
   - M10 workflow: when this week's trades for the asset are all Chart-desk positions (`deskTrades()`, none in the Journal's list), the Execution and Review rows (and strip circles) open the **Review** tab on this week, with its mistake filter cleared; Review has no asset filter, so only the week is set. Every other row, and these rows in any other week, still open the Journal.
 - **Not decided here (lead):** CLAUDE.md still describes 9 tabs (code map line "`render()` switches on…", rule 7 "all 9 tabs", the milestone loop's and lean mode's "all 9 tabs" screenshots); the coder may not edit it.
+
+## T-24 — Week tab matches the approved design C (16 Dec 2026)
+- **Source:** Tarun, 16 Dec 2026, on the merged Week tab against the approved mockup "Direction C, round 3b": "it doesn't look like that at all … crucial fix".
+- **Decision:** Week tab matches the approved design C: app side column hidden on Week, Month card under Markets, Rules column open by default (one-time layout migration). Built as **M11W** (`design/build/m11w_week_match.py`, base main `2c7273d`, `ff0a7bc6…`).
+  - The shell's left card column (month calendar, month stats, footer) is not shown on the Week tab above 860 px; its 224 px go to the Week tab. Every other tab keeps it as before. At 860 px and below (stacked layout) it stays, so the top bar's Month button keeps working.
+  - The Week tab's left column has a Month card under Markets (collapsible, previous / next month, Month · Trades · Win rate · Avg trade from the same code as the side column, Charts folder, Back up now with the last backup date).
+  - The right column (Rules, Week so far, Friday review) starts open from 1280 px (was 1800 px). A layout saved before this (`mdWeekUi` without `v:2`) has its right column opened once on a window at least 1280 px wide; after that his own choice is kept.

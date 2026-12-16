@@ -721,3 +721,34 @@ Storage: no schema or stored-data change; one new UI key `sfpExRTab`.
 | Actual Mac / live data | not tested | — |
 
 Outputs: `docs/market-desk/m11/` (paths replaced by `<work>` / `<repo>`).
+
+## M11W: the Week tab matches the approved design C round 3b (Claude Duet, 16 Dec 2026; DECISIONS T-24)
+**Branch** `claude/week-match` from `2c7273d` (main, M11). **Base** `ff0a7bc6d8b126134bd799b072b2a28b9a588a79f0c3b535d5765c4713397688` → **result** `49e152d25ff442574cc5d5889145076ecae34cd0e1b9b04ecce23c030782f723`, built by `python3 design/build/m11w_week_match.py` (asserts the base SHA, exact-count replacements, refuses a second run).
+
+**Why:** Tarun compared the merged Week tab with the approved mockup at 1440 × 900: the shell's 212 px card column was shown beside the Week tab's own Markets column (centre squeezed), there was no Month card under Markets, and the Rules column started folded (first-visit default was ≥ 1800 px).
+
+| Area | Change |
+|---|---|
+| Shell on the Week tab | `render()` toggles class `wkw` on `#shell` while `S.view==="plan"`; above 860 px `.shell.wkw.dkwide` has one grid column and `.shell.wkw .side` is not displayed. `sideHtml()` still renders (output unchanged). Other tabs unchanged. At ≤ 860 px (stacked shell) the side stays, so the top bar's Month button still opens its calendar on the Week tab |
+| `mdSideW()` | 0 on the Week tab, so `wtCentreW()` (lanes, 4H chart, Today strip wrap) uses the full window: 880 px centre at 1440 with both columns open |
+| Month card | Under Markets in the left column, as design C: section `month` (in `WT_SECS`, state in `mdWeekUi.off`), "Month · December 2026", previous / next month on the existing `data-mon` handler (`S.month`; the side column's month moves with it), Month · Trades · Win rate · Avg trade from the new shared `mdMonth()` (same filter and `stats()` that `sideHtml()` now also uses; its output is byte-identical), the Month value also in the other unit, Charts folder, `data-act="backup"` Back up now with the last backup date. Collapsed strip unchanged (keeps its backup button). Left column label "Markets and month" |
+| Right column default | First visit: open from 1280 px (was 1800). `mdWeekUi` gains `v:2`; a stored layout without it is migrated once at ≥ 1280 px (rc true, or the rc that Focus restores; lc / focus / off kept; saved). Narrower: not migrated, not saved, so the first wide visit migrates. `wtSave` became a function declaration so the migration can save |
+| CSS | New `<style>` block `MARKET DESK M11W` (13 rules): 2 `.shell.wkw` rules inside `@media(min-width:861px)`, 11 Month card rules rooted at `.wk2`, tokens only, no colour literals |
+
+Storage: no schema change; `mdWeekUi` gains `v`.
+
+**Harness** (`tests/jsdom`): new `week_match.js`; `csslint.js` allows the `M11W` block's `.shell.wkw` rules (only inside `@media(min-width:861px)`; the block's other rules must be rooted at `.wk2`); `run_all.sh` prints the M11W block line; `plan_hooks.json` rewritten from the M11W render (reviewed: `plan.*.main.html` equals the M11 render once the Month card and the label are taken out, except the timeline SVG, drawn 224 px wider); `m10_workflow.js` G now expects `wtCentreW` = base + 224 and equal `wtHeights` except where the base's Today strip wrapped and M11W's does not, with `v:2` layouts.
+
+| Check | Result | Level |
+|---|---|---|
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | static |
+| Rebuild from `ff0a7bc6` (clean copy) | same SHA `49e152d2…`; a second run refuses ("M11W already applied"); the M10d file is refused (base SHA mismatch) | static |
+| `tests/jsdom/week_match.js` | **PASS 64/64** (A side column per tab, `mdSideW`, `wtCentreW` 880, 860 px rules; M Month card = side stats for Dec / Nov, month buttons, collapse + reload, backup, strip; L first visit 1440 / 1280 / 1200, migration, v:2 kept, narrow not migrated, Focus) | jsdom (test data) |
+| `tests/jsdom/run_all.sh` vs M11 (`ff0a7bc6`) | **PASS**: 21 snapshots, 19 byte-identical (every `*.side.html`, Calendar, Studies, Chart, Journal, Review, Insights); `plan.*` match the rewritten `plan_hooks.json`; 0 page errors on 7 views; csslint 0 fail (13 added, 0 removed, 0 changed, 0 new colour literals); `calendar_list.js` 248/248 | jsdom (test data) |
+| `tests/jsdom/week_timeline.js` | **PASS 97/97** | jsdom (test data) |
+| `tests/jsdom/m10_workflow.js` (vs `9539ccd4`) | **PASS 221/221** (G updated, above; was 218/221 with the old G, which failed by design) | jsdom (test data) |
+| `tests/jsdom/m10d_tabs.js` (vs M10c) | **PASS 123/123** | jsdom (test data) |
+| `tests/jsdom/m11_right_panel.js` (vs M10d) | **PASS 74/74** | jsdom (test data) |
+| Preview smoke (`smoke4.js`, preview built from this file in a scratch folder) | 7 views render, 0 page errors, no undefined / NaN text | jsdom (test data) |
+| 1440 × 900 screenshots against the mockup, contrast, real browser layout at 1280 / 860 | **not run here (no browser)** | — |
+| Actual Mac / live data | not tested | — |

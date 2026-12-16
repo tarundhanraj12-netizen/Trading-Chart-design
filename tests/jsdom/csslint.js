@@ -54,7 +54,17 @@ const M11ROOT=/^\.exw2 \.(exrpn|exside\.exrpn|exside\.exstrip)(?![\w-])/,m11Keys
   if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
     for(const r of L){if(!r.stmt&&!r.bad&&r.sel.split(/,(?![^(]*\))/).every(x=>M11ROOT.test(x.trim())))m11Keys.add(key(r));else{bad++;F("M11 rule not rooted at the right panel: "+short(r.ctx+" "+r.sel))}}
     console.log("M11 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the right panel / strip")}}
-for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
+// M11W (T-24, the Week tab as design C): an added rule is also allowed when it sits in the "MARKET DESK M11W" block, inside
+// @media(min-width:861px), and every selector starts at .shell.wkw (the shell on the Week tab: its side column hidden, one grid column);
+// the block's other rules must be rooted at .wk2 (checked by the normal scope rule as well)
+const M11WROOT=/^\.shell\.wkw(?![\w-])/,m11wKeys=new Set();
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M11W"),j=NH.indexOf("/* END MARKET DESK M11W */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0,sh=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&sels.every(x=>M11WROOT.test(x))&&/^@media\s*\(min-width:\s*861px\)$/.test(r.ctx)){m11wKeys.add(key(r));sh++}
+      else if(r.stmt||r.bad||!sels.every(x=>ROOT.test(x))){bad++;F("M11W rule neither .shell.wkw inside @media(min-width:861px) nor rooted at .wk2: "+short(r.ctx+" "+r.sel))}}
+    console.log("M11W block: "+L.length+" rules, "+sh+" .shell.wkw rules inside @media(min-width:861px), "+(bad?bad+" not rooted":"the rest rooted at .wk2"))}}
+for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
 const M11GONE=[".tblay .exlayp"],tbLine=(fs.readFileSync(NEW,"utf8").split("\n").find(l=>l.includes('class="exlayw tblay"'))||""),m11Gone=k=>M11GONE.includes(k.slice(k.indexOf(" || ")+4))&&!!tbLine&&!/exLayHtml\(/.test(tbLine);let nGone=0;
