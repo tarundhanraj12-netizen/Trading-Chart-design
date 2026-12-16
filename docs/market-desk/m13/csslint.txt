@@ -1,8 +1,8 @@
-CSS rules: old 1554, new 1655 | added 101, removed 0, changed 0
+CSS rules: old 1554, new 1659 | added 105, removed 0, changed 0
 M11 block: 31 rules, all rooted at the right panel / strip
 M11W block: 15 rules, 2 .shell.wkw rules inside @media(min-width:861px), the rest rooted at .wk2
 M12 block: 45 rules, all rooted at the right panel / strip
-M13 block: 41 rules, 37 rooted at the right panel, 4 at the MARKETS rows (.mkl .mkr)
+M13 block: 45 rules, 37 rooted at the right panel, 8 at the MARKETS rows (.mkl .mkr)
   +     @media(min-width:861px) || .shell.wkw.dkwide { grid-template-columns:minmax(0,1fr) }
   +     @media(min-width:861px) || .shell.wkw .side { display:none }
   +      || .wk2 .wt-mst { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
@@ -96,13 +96,17 @@ M13 block: 41 rules, 37 rooted at the right panel, 4 at the MARKETS rows (.mkl .
   +      || .exw2 .exrpn .mzfc ul { list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px }
   +      || .exw2 .exrpn .mzfc li { font-size:12px;line-height:1.4;overflow-wrap:anywhere }
   +      || .exw2 .exrpn .mzfc .mono { color:var(--ink);font-variant-numeric:tabular-nums }
-  +      || .exw2 .exrpn .mzfc .dot { display:inline-block;width:7px;height:7px;border-radius:2px;margin:0 4px 0 2px;vertical-align:1px;background:var(--line) }
-  +      || .exw2 .exrpn .mzfc .dot.hi { background:var(--red) }
-  +      || .exw2 .exrpn .mzfc .dot.md { background:var(--ambd) }
+  +      || .exw2 .exrpn .mzfc .dot { display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 4px 0 2px;vertical-align:1px;background:var(--line) }
+  +      || .exw2 .exrpn .mzfc .dot.hi { background:var(--dn) }
+  +      || .exw2 .exrpn .mzfc .dot.md { background:var(--warn) }
   +      || .exw2 .exrpn .mzf.mzo .mzfc { color:var(--mut) }
-  +      || .mkl .mkr { grid-template-columns:auto minmax(0,1fr) minmax(56px,auto) minmax(44px,auto);padding:0 3px }
-  +      || .mkl .mkr>.mkn,.mkl .mkr>.mkp,.mkl .mkr>.mkq { min-width:0 }
-  +      || .mkl .mkr>.mkn { display:block;overflow:hidden;text-overflow:ellipsis }
+  +      || .side .mkl { padding:0 2px }
+  +      || .mkl .mkr { grid-template-columns:auto max-content minmax(0,1fr) auto;gap:2px;padding:0 2px }
+  +      || .side .mdlc:has(.mkc) { scrollbar-width:none }
+  +      || .side .mdlc:has(.mkc)::-webkit-scrollbar { display:none }
+  +      || .mkl .mkr>.mkp,.mkl .mkr>.mkq { min-width:0 }
+  +      || .mkl .mkr>.mkp { overflow:hidden;text-overflow:ellipsis }
+  +      || .mkl .mkr>.mkn { display:block }
   +      || .mkl .mkr>.mkn>.mkb { margin-left:3px;vertical-align:middle }
 CALENDAR LIST block: 211 rules, all rooted at .ec
 csslint: PASS (0 fail, 0 new colour literals)

@@ -135,7 +135,7 @@ const candToday=X=>[...X.$$('#exrpb details.mxc[data-exsec="tf"] .mzf')].map(f=>
   const ci=HTML.indexOf("/* MARKET DESK M13:"),cj=HTML.indexOf("/* END MARKET DESK M13 */"),css=ci>0&&cj>ci?HTML.slice(ci,cj).replace(/\/\*[\s\S]*?\*\//g,""):"";
   const sels=[...css.matchAll(/([^{}]+)\{/g)].map(m=>m[1].trim());
   ok(HTML.split("/* END MARKET DESK M13 */").length===2&&!BHTML.includes("MARKET DESK M13")&&sels.length>=40&&!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css),"one M13 CSS block ("+sels.length+" rules), no colour literals (tokens only)");
-  ok(sels.every(s=>s.split(",").every(x=>/^\.exw2 \.exrpn(?![\w-])/.test(x.trim())||/^\.mkl \.mkr(?![\w-])/.test(x.trim()))),"every M13 rule rooted at the right panel (.exw2 .exrpn) or at the MARKETS rows (.mkl .mkr)");
+  ok(sels.every(s=>s.split(",").every(x=>/^\.exw2 \.exrpn(?![\w-])/.test(x.trim())||/^\.mkl \.mkr(?![\w-])/.test(x.trim())||/^\.side \.mkl$/.test(x.trim())||/^\.side \.mdlc:has\(\.mkc\)(::-webkit-scrollbar)?$/.test(x.trim()))),"every M13 rule rooted at the right panel (.exw2 .exrpn), the MARKETS rows (.mkl .mkr), the MARKETS list padding (.side .mkl) or the Chart tab's left column scrollbar (.side .mdlc:has(.mkc))");
   const ji=HTML.indexOf("/* MARKET DESK M13 (F0"),jj=HTML.indexOf("setInterval(exSfLive,1000);"),js=ji>0&&jj>ji?HTML.slice(ji,jj):"";
   {const C=new Set();for(const s of sels)for(const c of s.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g))C.add(c[1]);for(const m of js.matchAll(/class="([^"']*)/g))for(const c of m[1].split(/\s+/))if(c)C.add(c);
     const inBase=c=>new RegExp("(?<![\\w-])"+c+"(?![\\w-])").test(BHTML.replace(/base64,[A-Za-z0-9+/=]+/g,""));const nw=[...C].filter(c=>/^mz/.test(c)),old=[...C].filter(c=>!/^mz/.test(c));
@@ -160,22 +160,22 @@ const candToday=X=>[...X.$$('#exrpb details.mxc[data-exsec="tf"] .mzf')].map(f=>
   const bad=[];rowsC.forEach((r,i)=>{const k=[...r.children],cl=k.map(e=>e.className.baseVal!=null?"svg":e.className.split(" ")[0]);
     if(k.length!==4||cl.slice(1).join()!=="mkn,mkp,mkq")bad.push(r.dataset.mk+" children "+cl.join());const s=cs(X,r);
     if(s.display!=="grid")bad.push(r.dataset.mk+" display "+s.display);
-    for(const c of k.slice(1)){const z=cs(X,c),zb=cs(Y,rowsB[i].querySelector("."+c.className.split(" ")[0]));if(z.minWidth!=="0px"&&z.minWidth!=="0")bad.push(r.dataset.mk+" ."+c.className+" min-width "+z.minWidth);if(z.fontSize!==zb.fontSize||!z.fontSize)bad.push(r.dataset.mk+" ."+c.className+" font "+zb.fontSize+" -> "+z.fontSize)}
-    const nm=cs(X,k[1]);if(nm.overflow!=="hidden"||nm.textOverflow!=="ellipsis"||nm.whiteSpace!=="nowrap")bad.push(r.dataset.mk+" name overflow "+nm.overflow+"/"+nm.textOverflow+"/"+nm.whiteSpace)});
+    for(const c of k.slice(1)){const z=cs(X,c),zb=cs(Y,rowsB[i].querySelector("."+c.className.split(" ")[0]));if(c.className.split(" ")[0]!=="mkn"&&z.minWidth!=="0px"&&z.minWidth!=="0")bad.push(r.dataset.mk+" ."+c.className+" min-width "+z.minWidth);if(z.fontSize!==zb.fontSize||!z.fontSize)bad.push(r.dataset.mk+" ."+c.className+" font "+zb.fontSize+" -> "+z.fontSize)}
+    const nm=cs(X,k[1]),pm=cs(X,k[2]);if(nm.overflow==="hidden"||nm.textOverflow==="ellipsis")bad.push(r.dataset.mk+" name clipped "+nm.overflow+"/"+nm.textOverflow);if(pm.overflow!=="hidden"||pm.textOverflow!=="ellipsis"||pm.whiteSpace!=="nowrap")bad.push(r.dataset.mk+" price overflow "+pm.overflow+"/"+pm.textOverflow+"/"+pm.whiteSpace)});
   const f=s=>cs(X,rowsC[0].querySelector(s)).fontSize;
-  ok(bad.length===0,"every row: icon | .mkn | .mkp | .mkq as separate grid cells, min-width:0 each, name clipped with an ellipsis, font sizes = the base's (name "+f(".mkn")+", price "+f(".mkp")+", % "+f(".mkq")+")"+(bad.length?"; BAD: "+bad.join(" | "):""));
+  ok(bad.length===0,"every row: icon | .mkn | .mkp | .mkq as separate grid cells, price and % min-width:0, the name never clipped (its own max-content column), a too-long price clipped with an ellipsis, font sizes = the base's (name "+f(".mkn")+", price "+f(".mkp")+", % "+f(".mkq")+")"+(bad.length?"; BAD: "+bad.join(" | "):""));
   const gt=cs(X,rowsC[0]).gridTemplateColumns.replace(/\s+/g," "),pd=cs(X,rowsC[0]).paddingLeft;
-  ok(/^auto minmax\(0(px)?,? ?1fr\) minmax\(56px,? ?auto\) minmax\(44px,? ?auto\)$/.test(gt)&&cs(X,rowsC[0]).fontVariantNumeric!=="normal","row columns: "+gt+" (price and % at least 56 / 44 px and growing with their text, the name takes what is left and gives way first); padding "+pd+"; tabular figures");
-  // width budget at the 212 px column: the card is 212 px with a 1 px border, the list pads 6 px, the row 3 px, the icon is 16 px, 3 gaps of 4 px
+  ok(/^auto max-content minmax\(0(px)?,? ?1fr\) auto$/.test(gt)&&cs(X,rowsC[0]).fontVariantNumeric!=="normal","row columns: "+gt+" (the name takes its full width first, the % its own width, the price what is left, right-aligned); padding "+pd+"; tabular figures");
+  // width budget at the 212 px column: the card is 212 px with a 1 px border, the list pads 2 px, the row 2 px, the icon is 16 px, 3 gaps of 2 px
   const FD=path.join(__dirname,"..","..","app","fonts")/* the Inter files embedded in the app (repo copy) */,W6=fontW(path.join(FD,"Inter-SemiBold.woff2")),W4=fontW(path.join(FD,"Inter-Regular.woff2")),W5=fontW(path.join(FD,"Inter-Medium.woff2"));
-  const inner=212-2-12-6,out=[];let worst=1e9;
+  const inner=212-2-4-4,out=[];let worst=1e9;
   for(const r of rowsC){const nmT=r.querySelector(".mkn").firstChild.textContent,arr=r.querySelector(".mkb"),pT=r.querySelector(".mkp").textContent,qT=r.querySelector(".mkq").textContent;
-    const pw=Math.max(56,W4(pT,12)),qw=Math.max(44,W5(qT,11,-0.11)),nw=W6(nmT,12)+(arr?3+W4(arr.textContent,7.5):0),room=inner-16-12-pw-qw;worst=Math.min(worst,room-nw);out.push(nmT+" "+nw.toFixed(1)+"/"+room.toFixed(1));
-    if(nw>room)bad.push(nmT+" needs "+nw.toFixed(1)+" px, has "+room.toFixed(1))}
-  ok(bad.length===0,"width budget from the embedded Inter fonts (tabular digits): every row's name + arrow fits beside its price and % (name/room px: "+out.join(", ")+"; least spare "+worst.toFixed(1)+" px)");
+    const pw=W4(pT,12),qw=W5(qT,11,-0.11),nw=W6(nmT,12)+(arr?3+W4(arr.textContent,7.5):0),room=inner-16-6-nw-qw;worst=Math.min(worst,room-pw);out.push(nmT+" "+pw.toFixed(1)+"/"+room.toFixed(1));
+    if(pw>room)bad.push(pT+" needs "+pw.toFixed(1)+" px, has "+room.toFixed(1))}
+  ok(bad.length===0,"width budget from the embedded Inter fonts (tabular digits): every row's price fits beside its full name and % (price/room px: "+out.join(", ")+"; least spare "+worst.toFixed(1)+" px)");
   // for the record: at a 2-figure % move the % column grows and the longest names are clipped with an ellipsis (they never overlap: grid cells, min-width:0)
-  const tight=rowsC.map(r=>{const nmT=r.querySelector(".mkn").firstChild.textContent,arr=r.querySelector(".mkb"),pw=Math.max(56,W4(r.querySelector(".mkp").textContent,12)),room=inner-16-12-pw-Math.max(44,W5("−10.00%",11,-0.11)),nw=W6(nmT,12)+(arr?3+W4(arr.textContent,7.5):0);return nw>room?nmT+" "+(nw-room).toFixed(1)+" px":""}).filter(Boolean);
-  console.log("  info  with a −10.00% move the ellipsis would clip: "+(tight.join(", ")||"none"));
+  const tight=rowsC.map(r=>{const nmT=r.querySelector(".mkn").firstChild.textContent,arr=r.querySelector(".mkb"),pT=r.querySelector(".mkp").textContent,pw=W4(pT,12),nw=W6(nmT,12)+(arr?3+W4(arr.textContent,7.5):0),room=inner-16-6-nw-W5("−10.00%",11,-0.11);return pw>room?pT+" "+(pw-room).toFixed(1)+" px":""}).filter(Boolean);
+  console.log("  info  with a −10.00% move the price ellipsis would clip: "+(tight.join(", ")||"none"));
   console.log("  info  the base row: name column "+(212-2-12-10-16-12-54-40)+" px beside a fixed 54 px price and 40 px %: US100 21,000.00 needs "+W4("21,000.00",12).toFixed(1)+" px and −0.24% needs "+W5("−0.24%",11,-0.11).toFixed(1)+" px, so they ran over (the 1440 screenshot)");
   done(X);done(Y)}
   if(on("D")){

@@ -71,7 +71,7 @@ const M11WROOT=/^\.shell\.wkw(?![\w-])/,m11wKeys=new Set();
     console.log("M12 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the right panel / strip")}}
 // M13 (Sessions card, Today's Focus, MARKETS rows): the "MARKET DESK M13" block; each rule rooted at the right panel (as M12) or at the
 // MARKETS rows of the Chart tab's left column (.mkl .mkr: the M9 card's list, more specific than the M9 rules it overrides)
-const M13MK=/^\.mkl \.mkr(?![\w-])/;
+const M13MK=/^(\.mkl \.mkr(?![\w-])|\.side \.mkl$|\.side \.mdlc:has\(\.mkc\)(::-webkit-scrollbar)?$)/; // plus the list padding and the Chart tab's left-column scrollbar (hidden; it still scrolls)
 {const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M13"),j=NH.indexOf("/* END MARKET DESK M13 */");
   if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0,mk=0;
     for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());

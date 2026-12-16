@@ -222,7 +222,7 @@
   ok   1280x800: 8 cases, centre = base + 224, heights identical except 4 where the base's Today strip wrapped and M11W's does not (H {"H":260,"hPk":57,"hOth":38,"AH":34} -> {"H":260,"hPk":57,"hOth":38,"AH":34}) (e.g. centre 500.79999999999995 -> 724.8, heights {"H":260,"hPk":57,"hOth":38,"AH":34} desk / {"H":260,"hPk":57,"hOth":38,"AH":34} no desk)
 == C: CSS: M10's own rules (the MARKET DESK M10 block), csslint vs base
   ok   every rule of M10's block is an added rule against the base, none replaces or changes one (44 rules)
-  ok   no base rule in M10's scopes removed or changed (whole sheet: added 390, removed 92, changed 0 by other milestones, judged by csslint)
+  ok   no base rule in M10's scopes removed or changed (whole sheet: added 394, removed 92, changed 0 by other milestones, judged by csslint)
   ok   every selector of M10's rules starts at .side .md* / .side .sfoot.mdft / .lstrip .ls{dv,fl,ql,f,q} (54)
   ok   each class those rules introduce is new in this build (mdlc mdwf mdql mdwh mdwl mdwr mdwt mdwm mdqx mdqr mdfold mdsum mdnote mdft lsf lsq lsdv lsfl lsql)
   ok   0 colour literals in M10's rules, 0 new in the whole sheet

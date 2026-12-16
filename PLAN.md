@@ -24,7 +24,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M10d | Remove the Chart desk and Charts tabs; Chart tab axis in the dimmer grey; desk-only workflow rows open Review (T-23) | **Built, awaiting review** on `claude/m10d-tabs` from `c15f984` (`c6686b38…` → `e3d1835b…` after review round 1, `design/build/m10d_tabs.py`). Checks jsdom only; browser checks not run here |
 | M11 | Right panel shell + tabs + strip | **Built, awaiting review** on `claude/m11-right-panel` from `bb30643` (`e3d1835b…` → `ff0a7bc6…` after review round 1; first build `7de06c6c…`; `design/build/m11_right_panel.py`). Checks jsdom only; browser checks not run here |
 | M12 | Market Context + ICT Everything cards | **Built, awaiting review** on `claude/m12-m13` (cherry-picked from `claude/m12-context` `733f116`, rebuilt on week-match `0bc562f`: `7b93f964…` → `65399da1…`; first built on M11 `ff0a7bc6…` → `29765372…`; `design/build/m12_context.py`). Grouped with M13 in one PR (T-25). Checks jsdom only; browser checks not run here |
-| M13 | Sessions card + Today's Focus (+ Chart tab MARKETS overlap fix, T-25) | **Built, awaiting review** on `claude/m12-m13` with M12 (`65399da1…` → `5525c4ac…`; `design/build/m13_sessions_focus.py`). Checks jsdom only; browser checks not run here |
+| M13 | Sessions card + Today's Focus (+ Chart tab MARKETS overlap fix, T-25) | **Built, awaiting review** on `claude/m12-m13` with M12 (`65399da1…` → `e69817d1…`; `design/build/m13_sessions_focus.py`). Checks jsdom only; browser checks not run here |
 | M14 | Bottom panel + R/$ summary | Not started |
 | M15 | Chart styling (legend, last-price pill, labels) | Not started |
 | M16 | Fidelity QA + Mac checklist for the new candidate | Not started |
@@ -252,7 +252,7 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
 
 ## M13 Sessions card and Today's Focus (right panel, Context tab; F0 §5 M13) + Chart tab MARKETS rows (T-25)
-**Built 16 Dec, awaiting review.** Branch `claude/m12-m13` (one PR with M12, T-25); base `65399da1649be81d72d22459dd91f5af349ce25030e3c97f7da35fac3da09474` → result `5525c4acd9454b5603e4802a84527b5f17093ecf059d664d969abc775541abdb`, built by `design/build/m13_sessions_focus.py`. Details and checks: build log § M13; outputs `docs/market-desk/m13/`.
+**Built 16 Dec, awaiting review.** Branch `claude/m12-m13` (one PR with M12, T-25); base `65399da1649be81d72d22459dd91f5af349ce25030e3c97f7da35fac3da09474` → result `2e8f3642ba274955491c3022c8ebe4cf54a67a5b1d932705467a168125d98e01`, built by `design/build/m13_sessions_focus.py`. Details and checks: build log § M13; outputs `docs/market-desk/m13/`.
 **Delivers:**
 - Sessions card (replaces the raw Session rules block): London 02:00–05:00 / New York 07:00–10:00 ET, the one the panel's own suggestion (`exSugg`) picks highlighted; the same rule rows (✓ / ! / ✗ / –, label, detail under the label);
 - Today's Focus: today's column of the existing Be active grid (`slActiveHtml`), chart's asset first, then the other starred assets; read only;
