@@ -1379,6 +1379,14 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2 .exlg i{margin-left:4px}
 /* END MARKET DESK M15 */
 </style>
+<style>
+/* MARKET DESK M16: Today's Focus in the slot under the right panel, aligned with the bottom panel (spec §3); rooted at .exw2 .exftf */
+.exw2 .exftf{grid-column:2;grid-row:3;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;scrollbar-width:thin}
+.exw2 .exftf>details.mxc{flex:1 0 auto}
+.exw2.focus .exftf{display:none}
+@media(max-width:860px){.exw2 .exftf{grid-column:1;grid-row:4;max-height:300px}}
+/* END MARKET DESK M16 */
+</style>
 </head>
 <body>
 <div class="drag"></div>
@@ -1762,13 +1770,14 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
     '<button type="button" class="tbfo" data-act="exfocus" title="Focus Mode (F)" aria-label="Focus Mode">'+exIt("expand",18)+'</button></div>';
   EX.tfHide=EX_TF[EX.tf][1]>1860;
   /* sidebar: Session (the Rules panel), Be active this week, Zones (the All zones list) */
-  let sd="";if(S.exSide){const op=k=>(S.exSec||{})[k]!==false;
+  let sd="";EXFTFS="";if(S.exSide){const op=k=>(S.exSec||{})[k]!==false;
     const ba=slActiveHtml(wk);/* MARKET DESK M13: Sessions card (the rules below, same rows), Today's Focus (today's column of this Be active grid), Be active this week (this grid, unchanged) */
-    sd=exSsHtml(cur)+exTfHtml(ba)+exBaHtml(ba)+
+    EXFTFS=S.exB?"":exTfHtml(ba);/* MARKET DESK M16: Today's Focus in the slot beside the bottom panel while it is open */
+    sd=exSsHtml(cur)+(S.exB?exTfHtml(ba):"")+exBaHtml(ba)+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
       (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>');sd=exRpHtml(sd)/* MARKET DESK M11: that content is the Context tab */}
   else sd=exRsHtml().replace("</aside>",exRsBias()+"</aside>");/* MARKET DESK M12: the strip's weekly bias */
-  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel">'+exBpHtml()+'<button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
+  h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel">'+exBpHtml()+'<button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section>'+(EXFTFS?'<section class="exftf exrpn" aria-label="Today’s Focus">'+EXFTFS+'</section>':"")+'</div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
    (through live prices, redraws, Focus Mode, switching away and back, reloads) until Auto or Reset. Fit visible / week / session set a manual range
@@ -2474,6 +2483,7 @@ function exSsHtml(cur){const R=cur&&cur.R,ny=!!(R&&cur.g&&cur.g.ny),lab="Today";
       '<div class="mzl">'+R.map(r=>'<div class="mzr"><i class="'+r[0]+'">'+EXSR(r)+'</i><div><span>'+esc(r[1])+'</span><small>'+esc(r[2])+'</small></div></div>').join("")+'</div>'+
       '<p class="mzk">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</p>'
      :'<p class="m mzk">Reading the rules…</p>')+'</div></details>'}
+let EXFTFS="";
 function exTfHtml(ba){const a=EX.sym,T=document.createElement("template");T.innerHTML=ba;const g=T.content.querySelector(".bag");let body;
   if(!g){const p=T.content.querySelector("p");body='<p class="m mzn">'+(p?p.innerHTML:"")+'</p>'}
   else{const rows=[];let nm=null;for(const el of g.children){if(el.classList.contains("ban"))nm=el;else if(nm&&el.classList.contains("bc")&&el.classList.contains("td")){rows.push([nm,el]);nm=null}}

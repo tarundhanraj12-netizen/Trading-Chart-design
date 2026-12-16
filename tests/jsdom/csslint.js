@@ -90,6 +90,12 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
       if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>/^\.exw2 \.exlg(?![\w-])/.test(x)))m11Keys.add(key(r));else{bad++;F("M15 rule not rooted at the chart legend: "+short(r.ctx+" "+r.sel))}}
     console.log("M15 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the chart legend (.exw2 .exlg)")}}
+// M16 (Today's Focus slot beside the bottom panel): the "MARKET DESK M16" block; each rule rooted at .exw2 .exftf (one @media rule)
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M16"),j=NH.indexOf("/* END MARKET DESK M16 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&sels.every(x=>/^\.exw2(\.focus)? \.exftf(?![\w-])/.test(x)))m11Keys.add(key(r));else{bad++;F("M16 rule not rooted at the Today's Focus slot: "+short(r.ctx+" "+r.sel))}}
+    console.log("M16 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the Today's Focus slot (.exw2 .exftf)")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
