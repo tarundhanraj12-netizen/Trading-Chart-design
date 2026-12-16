@@ -1,0 +1,1729 @@
+{
+ "R": {
+  "00 asset US500": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "01 asset EURUSD": {
+   "sym": "EURUSD",
+   "tf": "m15",
+   "nb": 1056,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    896,
+    1096
+   ],
+   "price": [
+    1.092,
+    1.057
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16430,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "02 asset back US500": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16936,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf m1": {
+   "sym": "US500",
+   "tf": "m1",
+   "nb": 1440,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    1200,
+    1500
+   ],
+   "price": [
+    7080.649,
+    7013.025
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 17049,
+   "side": true,
+   "tfOn": [
+    "m1"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf m5": {
+   "sym": "US500",
+   "tf": "m5",
+   "nb": 3002,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    2714,
+    3042
+   ],
+   "price": [
+    7087.868,
+    6984.216
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 17032,
+   "side": true,
+   "tfOn": [
+    "m5"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf m15": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf h1": {
+   "sym": "US500",
+   "tf": "h1",
+   "nb": 253,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    163,
+    267
+   ],
+   "price": [
+    7385.616,
+    6940.842
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16783,
+   "side": true,
+   "tfOn": [
+    "h1"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf h4": {
+   "sym": "US500",
+   "tf": "h4",
+   "nb": 67,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    0,
+    73
+   ],
+   "price": [
+    7554.269,
+    6922.065
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16578,
+   "side": true,
+   "tfOn": [
+    "h4"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf d1": {
+   "sym": "US500",
+   "tf": "d1",
+   "nb": 816,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    726,
+    822
+   ],
+   "price": [
+    8121.899,
+    6741.401
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16560,
+   "side": true,
+   "tfOn": [
+    "d1"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf w1": {
+   "sym": "US500",
+   "tf": "w1",
+   "nb": 166,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    62,
+    170
+   ],
+   "price": [
+    8717.95,
+    4362.575
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 1253,
+   "side": true,
+   "tfOn": [
+    "w1"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "03 tf mo1": {
+   "sym": "US500",
+   "tf": "mo1",
+   "nb": 39,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    0,
+    42
+   ],
+   "price": [
+    8918.525,
+    3562.088
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 1252,
+   "side": true,
+   "tfOn": [
+    "mo1"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "04 tf m15": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale vis": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Manual",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16938,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale week": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Manual",
+   "range": [
+    899,
+    1006
+   ],
+   "price": [
+    7087.868,
+    6984.216
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16806,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale day": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Manual",
+   "range": [
+    899,
+    1006
+   ],
+   "price": [
+    7087.868,
+    6984.216
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16806,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale lon": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Manual",
+   "range": [
+    961,
+    984
+   ],
+   "price": [
+    7071.168,
+    7050.866
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 15655,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale ny": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Manual",
+   "range": [
+    981,
+    1004
+   ],
+   "price": [
+    7071.168,
+    7050.866
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16886,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale reset": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "05 scale auto": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "06 manual by drag": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": false,
+   "lab": "Manual",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7132.192,
+    6959.053
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16908,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "07 menu Auto": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "08 Alt+R": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "10 replay pick mode": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": true,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "11 replay started": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 972,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    812,
+    1012
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797217200,
+    "n": 972,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16874,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "12 step fwd": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 973,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    812,
+    1012
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797218100,
+    "n": 973,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16874,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "13 step fwd 2": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 974,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    812,
+    1012
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797219000,
+    "n": 974,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16874,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "14 step back": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 973,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    811,
+    1011
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797218100,
+    "n": 973,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16862,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "15 Shift+Right": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 974,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    811,
+    1011
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797219000,
+    "n": 974,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16862,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "16 Shift+Left": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 973,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797218100,
+    "n": 973,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "17 play (2.6 s)": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 975,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797219900,
+    "n": true,
+    "play": true
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "18 pause": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 975,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": {
+    "t": 1797219900,
+    "n": 975,
+    "play": false
+   },
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 1,
+   "replayOn": true
+  },
+  "19 exit replay": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "20 replay toggle on/off": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": null,
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "30 ICT toggle": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":true,\"pos\":true}",
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "30b ICT toggle again (on)": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":true,\"zones\":true,\"pos\":true}",
+   "ict": null,
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "31 ICT setting Weekly open": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":true,\"zones\":true,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":true,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "32 ICT toggle back": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":true,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "33 Zones toggle": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "33b Zones toggle again (on)": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":true,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "34 All zones": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":true,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "35 Zones back": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "36 Layers: Drawings off": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": true,
+   "focus": false,
+   "hist": 0,
+   "svg": 0,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "37 Layers: Positions off": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":false}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 1263,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "38 Layers: ICT on": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":true,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "39 Layers: ICT off": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "40 hline drawn": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 1,
+   "svg": 17544,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "41 undo button": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "42 Cmd+Z": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    810,
+    1010
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16863,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "50 refresh": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "60 Focus on (button)": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    695.778,
+    1041
+   ],
+   "price": [
+    7385.527,
+    6940.886
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": true,
+   "hist": 0,
+   "svg": 16933,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "61 Escape leaves Focus": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "62 F key on": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    695.778,
+    1041
+   ],
+   "price": [
+    7385.527,
+    6940.886
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": true,
+   "hist": 0,
+   "svg": 16933,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "63 F key off": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "64 ] closes right panel": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    778.188,
+    1041
+   ],
+   "price": [
+    7349.08,
+    6944.91
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16850,
+   "side": false,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": false,
+   "rpbar": 0,
+   "replayOn": false
+  },
+  "65 ] opens right panel": {
+   "sym": "US500",
+   "tf": "m15",
+   "nb": 1001,
+   "auto": true,
+   "lab": "Auto",
+   "range": [
+    841,
+    1041
+   ],
+   "price": [
+    7118.033,
+    6970.633
+   ],
+   "rp": null,
+   "pick": false,
+   "lay": "{\"ict\":false,\"zones\":false,\"pos\":true}",
+   "ict": "{\"fill\":false,\"asia2\":false,\"lop\":false,\"eop\":false,\"nyopp\":false,\"eopp\":false,\"aftpp\":false,\"wo\":false,\"mo\":false,\"cbdr\":true,\"asia\":true,\"flout\":false,\"sd\":false,\"sdn\":2,\"tbl\":true,\"dow\":true}",
+   "hide": false,
+   "focus": false,
+   "hist": 0,
+   "svg": 16932,
+   "side": true,
+   "tfOn": [
+    "m15"
+   ],
+   "wl": true,
+   "rpbar": 0,
+   "replayOn": false
+  }
+ },
+ "notes": {
+  "asset_list_rows": 13,
+  "tf_buttons": 8,
+  "scale_items": 7,
+  "feed_in_replay": [
+   "Replay",
+   "Replay"
+  ],
+  "feed_offline": [
+   "Offline",
+   "Offline",
+   "mdfeed off"
+  ],
+  "feed_forced_live": [
+   "Offline",
+   "Live \u00b7 cTrader",
+   "mdfeed on"
+  ],
+  "ict_popup": [
+   "ict",
+   "zones",
+   "drw",
+   "pos"
+  ],
+  "zones_popup": [
+   "ict",
+   "zones",
+   "exwl",
+   "drw",
+   "pos"
+  ],
+  "layers_popup": [
+   "ict",
+   "zones",
+   "drw",
+   "pos"
+  ],
+  "line_tool": "trend",
+  "fibclr_prompt": false,
+  "scale_menu_closes_on_Escape": true,
+  "scale_menu_closes_on_outside_click": true,
+  "errors": []
+ }
+}

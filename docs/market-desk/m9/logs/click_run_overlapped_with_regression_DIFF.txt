@@ -1,0 +1,3 @@
+expanded assets 13 identical
+strip assets 13 DIFF {'EURUSD': ({'sym': 'EURUSD', 'tf': 'm15', 'nb': 1056, 'auto': True, 'lab': 'Auto', 'range': [896, 1096], 'price': [1.092, 1.057], 'rp': None, 'pick': False, 'as': False, 'lay': False, 'sc': False, 'more': False, 'ls': ['EURUSD', 'm15', '1'], 'hide': False, 'focus': False, 'hist': 0, 'svg': 86855, 'tfOn': ['m15'], 'fib': [0, None, None], 'view': 'exec', 'legend': 'EURUSD · 15
+OVERALL FAIL

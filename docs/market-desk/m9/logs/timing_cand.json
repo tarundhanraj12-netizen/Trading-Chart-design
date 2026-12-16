@@ -1,0 +1,42 @@
+[
+ {
+  "paint_ms": 553,
+  "rows_filled_ms": null,
+  "filled": 13,
+  "csv_reads": 94,
+  "csv_bytes": 14543503,
+  "all_reads": 133
+ },
+ {
+  "paint_ms": 523,
+  "rows_filled_ms": null,
+  "filled": 13,
+  "csv_reads": 94,
+  "csv_bytes": 14543503,
+  "all_reads": 133
+ },
+ {
+  "paint_ms": 613,
+  "rows_filled_ms": null,
+  "filled": 13,
+  "csv_reads": 89,
+  "csv_bytes": 14307689,
+  "all_reads": 128
+ },
+ {
+  "paint_ms": 546,
+  "rows_filled_ms": null,
+  "filled": 13,
+  "csv_reads": 89,
+  "csv_bytes": 14307689,
+  "all_reads": 128
+ },
+ {
+  "paint_ms": 630,
+  "rows_filled_ms": null,
+  "filled": 13,
+  "csv_reads": 89,
+  "csv_bytes": 14307689,
+  "all_reads": 128
+ }
+]

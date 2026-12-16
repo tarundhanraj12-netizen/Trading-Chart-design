@@ -1,0 +1,259 @@
+# PLAN.md: Market Desk working plan
+
+Maintained by the tech lead. The authoritative milestone definitions are in `docs/F0_REVIEW.md` §5 / §5a. This file tracks status, the current step and blockers. It never replaces that plan.
+
+## Repo state (verified 15 Dec 2026, on this Mac)
+- `main` HEAD = `7742248` (M1). Matches both handovers. Tarun froze `main` until he approves the next commit.
+- Working branch: `setup/agent-team` (this agent setup only, no app changes).
+- `app/journal.html` `e371b8db…` ✓, `baselines/` `890332de…` ✓ `304eec7d…` ✓, `app/market-desk.html` `b3bbb910…` (M1) ✓.
+
+## Milestones
+| Step | Work (F0_REVIEW §5) | Status |
+|---|---|---|
+| M0 | Byte copy of journal.html | Done, committed `343775d` |
+| M1 | Dark tokens, dark always, embedded Inter | Done, committed and accepted `7742248` |
+| M2 | Hard-coded colours → tokens; LWC dark colours; U4 + approved U5; M1 carry-forward list | **Done, committed** `2cf7704` (`bb218bca`) |
+| M3+M4 | Top bar replaces sidebar nav; left column = 212 px card + 6 px gutters (T-7) | **Done, committed** `f26af6c` (`3ad3a78f…`). Reviewer APPROVE. Push to `main` pending Tarun's GitHub login |
+| M5 | Chart-tab grid at 1440 board sizes | **Done, committed** `9028b74` (`682026ee`) |
+| M6 | Independent L/R/B collapse, 8-state matrix | **Done, committed** `db8455c` (`4d38161e`) |
+| M7 | Toolbar row as cards | **Done, committed** `d3b036f` (`c860fe24`) |
+| M8 | Drawing rail as attached card | **Done, committed** `81c2972` (`c92f8c77`) |
+| M9 | 11-asset watchlist | **Done, committed** `8148289` (`ad02d55b`) |
+| M10 | Workflow, quick links, calendar fold, footer | **Paused 15 Dec** (resume 16 Dec) |
+| M11 | Right panel shell + tabs + strip | Not started |
+| M12 | Market Context + ICT Everything cards | Not started |
+| M13 | Sessions card + Today's Focus | Not started |
+| M14 | Bottom panel + R/$ summary | Not started |
+| M15 | Chart styling (legend, last-price pill, labels) | Not started |
+| M16 | Fidelity QA + Mac checklist for the new candidate | Not started |
+
+## Current milestone: M10 (T-11)
+**Paused 15 Dec on Tarun's request.** The coder (a4cc68efb06d95684) was stopped during the candidate-vs-base comparison. The working tree holds the uncommitted candidate `app/market-desk.html` and `design/build/m10_workflow.py`; nothing is staged, and port 8765 is free. Outputs are in `<work>/harness/out/m10`. **Resume:** resume or re-brief the coder to finish the checks (R, D, backup identity, links, V, e2e, matrix), then do the review, commit, preview and screenshot. Then stop for Tarun's OK before M11.
+
+**Delivers** (F0 §5 M10, U6): the rest of the Chart-tab left column, as on the board:
+- WORKFLOW (5 steps with states read from existing `CHK` ticks and trades; read-only display, no new manual checkboxes);
+- QUICK LINKS (4, each going to an existing view or action);
+- the calendar fold;
+- the footer (Charts folder and Back up now).
+
+The M6 left strip gains FLOW and LINKS (spec §7).
+
+**Acceptance:**
+- D: ticks equal the Week tab;
+- backup output identical;
+- links reach the same views as today;
+- V ±4;
+- R;
+- e2e 0.00 px.
+
+**Base:** `8148289` / `ad02d55b`.
+
+## Previous milestone: M9: done `8148289` (`ad02d55b`), reviewer APPROVE
+All 13 rows filled (T-17). First paint not slower.
+
+### M9 plan (as executed)
+**Delivers** (F0 §5 M9): the MARKETS watchlist card at the top of the Chart-tab left column, per the board and spec:
+- 11 assets, each with flag/short code, last price, % change and Tarun's weekly bias mark from `plans()`;
+- **bias is never inferred from price**;
+- a click switches the asset through the same path as the M7 asset list.
+
+The M6 left strip gains the MARKETS short codes and bias marks (spec §7).
+
+**Acceptance:**
+- D: every asset's price, change and bias equal the source (`DK`/`LV`, the Week tab plan);
+- no extra price loads beyond what the existing paths do;
+- click equals the asset list;
+- V ±4 against the board left column;
+- R;
+- e2e 0.00 px.
+
+**Base:** `81c2972` / `c92f8c77`.
+
+## Previous milestone: M8: done `81c2972` (`c92f8c77`), reviewer APPROVE
+Rail card matches the board within 0 px. See `docs/reviews/m8.md` for the text-delete note.
+
+### M8 plan (as executed)
+**Delivers** (F0 §5 M8): the drawing rail as an attached card, as on the board. Touches `drwRail`, the tools, `drwBar` and `exBarPlace`, at the container/CSS level only.
+
+**Acceptance:**
+- every tool draws;
+- the drawing bar stays clear of the legend, axis and panels in the 4 M6 states (000, 001, 110, 111) and the rest;
+- placement 0.00 px;
+- G identical; stored drawings identical;
+- R.
+
+**Base:** `d3b036f` / `c860fe24`.
+
+## Previous milestone: M7: done `d3b036f` (`c860fe24`), reviewer APPROVE
+55/55 controls identical; V worst 1.3 px (T-16).
+
+### M7 plan (as executed)
+**Delivers** (F0 §5 M7): the toolbar row as separate cards, as on the board:
+- asset button + list (replaces the `<select>`, calls `exSet`);
+- segmented 8 timeframes;
+- price scale, Replay, ICT, Zones, Layers, undo, Focus/full screen.
+
+Reuse `exSet`, `exPs*`, `exRp*`, the ICT/Zones menus, `exLayHtml`, undo and `exFocus`. Markup and CSS only.
+
+**Existing toolbar items the board doesn't show** (pick pills, toolbar Offline/Live pill, "…" menu, refresh, Panels chevron):
+- no function may be lost; each is kept, moved or merged;
+- the toolbar feed pill may go, because the top bar shows the feed (handover: "stays until M7").
+
+**Acceptance:**
+- every control exercised;
+- V ±4 against the board toolbar;
+- R, e2e 0.00 px, mdtabs;
+- §5a T1/T5 spot-check in all-open and all-collapsed.
+
+**Base:** `db8455c` / `4d38161e`.
+
+## Previous milestone: M6: done `db8455c` (`4d38161e`), reviewer APPROVE
+All 8 states pass T1–T8 and S1–S5. Narrow windows deferred to M16 (T-15).
+
+### M6 plan (as executed)
+**Delivers** (F0 §5 M6, §5a; spec §7):
+- independent collapse: left → 56 px strip, right → 40 px strip, bottom → 36 px bar;
+- each panel's state remembered under its own key; first launch all open (H).
+
+**Interim strip content** (T-14): only controls whose features already exist. Assets, flow and links arrive in M9/M10; Context/Drawings tabs and Today's Focus in M11–M13. No dead icons.
+
+**The Panels toggle** (button + `]`) becomes the right-panel collapse (T-14).
+
+**Acceptance:**
+- the full §5a matrix: T1–T8 in all 8 states, plus S1–S5;
+- plot sizes per spec §7 (±4);
+- placement 0.00 px;
+- Focus restores all 3 flags and the plot;
+- R.
+
+**Base:** `9028b74` / `682026ee`.
+
+## Previous milestone: M5: done `9028b74` (`682026ee`), reviewer APPROVE
+All regions match the board within 0 px; plot 800×554 (+4 at the limit). Bottom panel empty until M14 (T-13).
+
+### M5 plan (as executed)
+**Delivers** (F0_REVIEW §5 row M5): the Chart-tab grid at the 1440 board sizes, with the existing chart mounted in the chart card. Reuse `exMount` and the resize handling; change only the `execHtml` containers.
+
+**Base:** `2cf7704` / `bb218bca`.
+
+**Targets at 1440×900** (handover table and boards `board-Desk-1440*.png`; F0 §5a overrides the spec's "about 810×520"):
+- top bar 54;
+- left 212, main 914, right 290, gutters 6;
+- toolbar row 48; rail 44;
+- bottom panel 190 expanded;
+- plot 796×554 with everything open.
+
+**Acceptance:**
+- V: regions within ±4 px of the board;
+- Focus restores the exact layout and chart ranges;
+- placement 0.00 px;
+- R (all regression scripts identical to base except the intended layout);
+- 9 tabs: no page errors; the other tabs unchanged.
+
+Collapse behaviour is M6, not M5.
+
+**Level:** browser test (test data).
+
+## Previous milestone: M2: done `2cf7704` (`bb218bca`), reviewer APPROVE
+Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility additions. Every check passed. Studies is not covered (iframe).
+
+### M2 plan (as executed)
+**Delivers** (F0_REVIEW §5 row M2, decisions C–G and J, carry-forward list):
+- hard-coded colour literals → tokens, tab by tab;
+- Lightweight Charts background/grid/text for Chart, Chart desk and Charts;
+- U4: stored drawing colours below 3:1 painted in light ink `#D1D4DC` on dark, at paint time only;
+- U5:
+  - C: ICT opening verticals α .40 → .81;
+  - D, E: box outline and watermark stay decorative;
+  - F: fills matched to today's white-chart strength; Zones blue labels `#5B8CFF`; stop fill .27;
+  - J: fill strength on dark = today's.
+- Carry-forward: `.wkev.p1` → `var(--accs)`; `--faint` → `--mut` only in the verified spots (`.tile.done` "—", next-month days in the highlighted week, out-of-month days on result days).
+
+**Base:** `f26af6c` / `3ad3a78f`.
+
+**Acceptance:**
+- the U5 audit (`design/audit/contrast.py`) runs as a test with **0 FAIL** (D and E are recorded as decorative);
+- C: text contrast ≥ 4.5:1, lines/icons ≥ 3:1;
+- G: ICT/Zones/drawing SVG geometry identical to M3+M4, colour attributes ignored;
+- S: stored drawings byte-identical after render;
+- placement 0.00 px;
+- 9 tabs: no light surfaces left, no page errors;
+- R: drawing tools, opacity 3A/3B, price scale, Replay, live, failure/empty states, timeframes;
+- frozen SHAs unchanged.
+
+**Level:** browser test (test data).
+
+## Previous milestone: M3+M4 (Tarun chose this, 15 Dec; T-3)
+**Delivers:**
+- the 54 px top bar (brand, 9 tabs, feed pill, NY time) replaces the sidebar nav;
+- the sidebar becomes the 212 px left column (calendar, month stats, legend, folder, Back up now);
+- the existing uncommitted script `design/build/m3m4_shell.py`, from the handover zip.
+
+**Base:** M1 `b3bbb910…`. **Expected candidate:** `056793b9…` (latest, never re-tested). `a0fbff81…` was the version tested earlier.
+
+**Acceptance** (F0_REVIEW §5, rows M3 and M4, plus HANDOVER_BRIEF §6):
+- All 9 tabs reachable through the top bar, with functions identical: `mdtabs.py` 49/49.
+- V: top bar 54 px and left column 212 px at 1440×900 (±4 px).
+- Calendar values and day clicks identical; the fold is remembered after a reload; month navigation works.
+- Back up now writes the same file. **Test home only.**
+- Placement oracle `e2e.py`: 0.00 px (US500 + EURUSD × 15m/1H/D × all states).
+- `tf.py` output identical to M1. `err.py` and `empty.py` same as M1.
+- Widths 1920/1440/1280/1180/960: no overflow, no page scroll.
+- No page errors.
+- Legacy `tabs.py` recorded as obsolete (removed nav-collapse button) and replaced by `mdtabs.py`.
+- Before/after 9-tab screenshots at 1440×900.
+- Frozen SHAs unchanged.
+
+**Evidence level reachable:** browser test (test data). Not actual Mac.
+
+**Known and accepted:**
+- "SFP Journal" stays in `<title>`, toasts and install messages.
+- The Chart-tab left column holds only the calendar fold and footer until M9/M10.
+- The toolbar Offline/Live pill stays until M7.
+
+## Blockers: need Tarun
+1. ~~Test harness on this Mac~~: the coder adapted the harness outside the repo, and Tarun approved the Playwright venv (T-4). Test-home settings: T-6.
+   - **Prep review (reviewer, 15 Dec): CHANGES NEEDED.**
+     - `srv.sh` saved the subshell PID, so `stop.sh` could leave a test server on 8765.
+     - An absolute test folder would leak the username into screenshots.
+     - The day-click, Back up now and calendar-values checks were missing.
+   - **Fixes:** sent back to the coder with the test-phase brief. The harness fixes are proven: start/stop/foreign-listener cases all pass.
+   - **Test run on `056793b9` (15 Dec):**
+     - **Passed:** all automated checks (mdtabs 49/49; e2e 0.00 px; tf/err/empty byte-identical to the Mac M1 reference; widths; D1; D2).
+     - **FAILED visual check:** "December 2026" overlaps the `›` button in the 212 px calendar header.
+     - **Lead decision:** match the Week board (compact glyph buttons, full title). The coder found this needs a geometry change, so Tarun chose T-7 (a 212 px card with 6 px gutters).
+   - **Candidate `3ad3a78f` (15 Dec):**
+     - **All checks pass:** mdtabs 51/51 (intended test change), e2e 0.00 px, tf/err/empty identical to M1, widths, D1, D2, calhdr (12 months × 4 widths + 192-month sweep), V card x=6 w=212.
+     - **Staged, not committed:** 69 files.
+     - **Lead verified:** independent rebuild gives the same SHA; staged diff has no personal paths or data; port free.
+     - **Reviewer: APPROVE** (15 Dec).
+       - Needs Tarun: the 1920 geometry (spec §4 says 286 + 8; the build keeps 212 + 6).
+       - Note: on test data the 28 px Mac drag band shows above the top bar (by design until it's tested on the Mac).
+     - **Preview open** in the browser pane (test data, test server via `srv.sh`). Stop it with `stop.sh` before M2's tests.
+     - **Committed** `f26af6c` on `setup/agent-team` (Tarun approved commit + push, 15 Dec).
+     - **Push to `main` failed:** this Mac has no GitHub credentials. Tarun runs the push himself.
+     - 1920 geometry deferred to M16 (lead's recommendation, not yet confirmed by Tarun).
+2. **Evidence label for tests run on this Mac** with test data (D-P3).
+
+## Next actions (once unblocked)
+1. **Coder:** extract `~/Downloads/market-desk-handover.zip` into a scratch folder outside the repo. Build the test home there and adapt the paths in `mkfh.sh`, `srv.sh` and the `t/` scripts. Confirm that port 8765 is free.
+2. **Coder:** restore `design/build/m3m4_shell.py` and apply it to M1. Confirm the result is `056793b9…`.
+3. **Coder:** re-run the full set on it:
+   - `mdtabs.py`, `e2e.py` (0.00 px), `tf.py`, `err.py`, `empty.py` and `widths.py`;
+   - 9-tab screenshots;
+   - record the legacy `tabs.py` as obsolete, replaced by `mdtabs.py`.
+4. **Coder:** update the build log with an M3+M4 section and stage one commit. No push.
+5. **Reviewer:** review. **Lead:** report to Tarun and **stop**.
+6. Then M2, including the carry-forward list: `.wkev.p1` cards, `--faint` on tinted surfaces, the Studies note, and Inter on the Mac.
+
+## Optional housekeeping (needs Tarun's OK)
+- Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
+
+## Queued: M10c Calendar tab (T-20)
+Order: PR #2/#3 merge → M10 → **M10c** → M11.
+**Delivers:** the Calendar tab (view `cal`) redesigned per the Claude Duet brief (approved by Tarun, 16 Dec): no chart; a header in the Week-tab style; the asset/error/sync notes; a pinned 7-day jump strip; one week table with pinned heads (Time · impact · Cur. · Event · Actual · Forecast · Previous; right-aligned tabular numbers; bond auctions read "4.69% · 2.4×"); collapsible day sections with today in blue, empty days as one line, and "Sun · evening"; a time rail grouped by time; earnings and holidays inside their day; one "now" line in today only; past days folded to a one-line summary; a left Markets column (All + 12 badges, same filter as the asset buttons) and a right Be active column (unchanged logic); both columns fold to strips; Focus; layout saved per tab; the table keeps at least ~560 px.
+**Acceptance:**
+- Rows and Be active windows identical to M10 for every asset × filter, except the three approved changes in T-20.
+- No chart, price lanes or Month view. 24-hour times; no text under 11 px; tokens only; Inter 13 px base.
+- Day jump works at every width, including page scroll at ≤860 px. No overflow at list widths of 574, 828 and 1000 px. Shots at 1440 and 1920.
+- Focus/Claude-panel rule per T-20. R regression, e2e 0.00 px, frozen SHAs.

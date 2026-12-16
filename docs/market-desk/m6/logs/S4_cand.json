@@ -1,0 +1,253 @@
+{
+ "mode": "S4",
+ "steps": 0,
+ "fail": [],
+ "minT3count": 99,
+ "refits": 0,
+ "S4": {
+  "replay_started": true,
+  "replay": {
+   "ok": true,
+   "rows": [
+    [
+     "L",
+     [
+      1,
+      0,
+      0
+     ],
+     true,
+     true,
+     [
+      950,
+      554
+     ],
+     true
+    ],
+    [
+     "R",
+     [
+      1,
+      1,
+      0
+     ],
+     true,
+     true,
+     [
+      1200,
+      554
+     ],
+     true
+    ],
+    [
+     "B",
+     [
+      1,
+      1,
+      1
+     ],
+     true,
+     true,
+     [
+      1200,
+      708
+     ],
+     true
+    ],
+    [
+     "L",
+     [
+      0,
+      1,
+      1
+     ],
+     true,
+     true,
+     [
+      1044,
+      708
+     ],
+     true
+    ],
+    [
+     "R",
+     [
+      0,
+      0,
+      1
+     ],
+     true,
+     true,
+     [
+      794,
+      708
+     ],
+     true
+    ],
+    [
+     "B",
+     [
+      0,
+      0,
+      0
+     ],
+     true,
+     true,
+     [
+      794,
+      554
+     ],
+     true
+    ]
+   ],
+   "bar_t": 1797209100
+  },
+  "sel_target": [
+   819.5355529785156,
+   609.7224731445312,
+   "e2eA_US500"
+  ],
+  "selected": "e2eA_US500",
+  "selection": {
+   "ok": true,
+   "rows": [
+    [
+     "L",
+     true,
+     true
+    ],
+    [
+     "R",
+     true,
+     true
+    ],
+    [
+     "B",
+     true,
+     true
+    ],
+    [
+     "L",
+     true,
+     true
+    ],
+    [
+     "R",
+     true,
+     true
+    ],
+    [
+     "B",
+     true,
+     true
+    ]
+   ]
+  },
+  "drag_start": {
+   "t1": 1797184800,
+   "t2": 1797213600,
+   "p1": 7027.720699999999,
+   "p2": 7013.6793,
+   "drag": false
+  },
+  "drag": [
+   {
+    "key": "L",
+    "was_dragging": true,
+    "drag_after_toggle": true,
+    "state": {
+     "t1": 1797239700,
+     "t2": 1797268500,
+     "p1": 7004.9,
+     "p2": 6990.8,
+     "drag": false
+    },
+    "moved": true,
+    "clean": true,
+    "stored_equals_memory": true
+   },
+   {
+    "key": "R",
+    "was_dragging": true,
+    "drag_after_toggle": true,
+    "state": {
+     "t1": 1796825700,
+     "t2": 1796858100,
+     "p1": 6982,
+     "p2": 6967.9,
+     "drag": false
+    },
+    "moved": true,
+    "clean": true,
+    "stored_equals_memory": true
+   },
+   {
+    "key": "B",
+    "was_dragging": true,
+    "drag_after_toggle": true,
+    "state": {
+     "t1": 1796862600,
+     "t2": 1796891400,
+     "p1": 7090.3,
+     "p2": 7076.2,
+     "drag": false
+    },
+    "moved": true,
+    "clean": true,
+    "stored_equals_memory": true
+   },
+   {
+    "key": "L",
+    "was_dragging": true,
+    "drag_after_toggle": true,
+    "state": {
+     "t1": 1796895900,
+     "t2": 1796928300,
+     "p1": 7072.4,
+     "p2": 7058.3,
+     "drag": false
+    },
+    "moved": true,
+    "clean": true,
+    "stored_equals_memory": true
+   },
+   {
+    "key": "R",
+    "was_dragging": true,
+    "drag_after_toggle": true,
+    "state": {
+     "t1": 1797335100,
+     "t2": 1797363900,
+     "p1": 7054.5,
+     "p2": 7040.4,
+     "drag": false
+    },
+    "moved": true,
+    "clean": true,
+    "stored_equals_memory": true
+   },
+   {
+    "key": "B",
+    "was_dragging": true,
+    "drag_after_toggle": true,
+    "state": {
+     "t1": 1797400800,
+     "t2": 1797429600,
+     "p1": 6890.5,
+     "p2": 6876.4,
+     "drag": false
+    },
+    "moved": true,
+    "clean": true,
+    "stored_equals_memory": true
+   }
+  ],
+  "drag_T3": [
+   0,
+   null,
+   19
+  ]
+ },
+ "page_errors": [],
+ "stored_after": "see S4 drag rows (a drag may legitimately move a drawing)"
+}

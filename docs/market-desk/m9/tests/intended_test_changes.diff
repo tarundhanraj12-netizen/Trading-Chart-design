@@ -1,0 +1,418 @@
+diff -ru t7/e2e.py t9/t7/e2e.py
+--- t7/e2e.py	2026-12-15 16:40:38
++++ t9/t7/e2e.py	2026-12-15 18:31:31
+@@ -49,12 +49,12 @@
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExPs');localStorage.removeItem('sfpExSide')")
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+         for sym in SYMS:
+-            await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             P=await pg.evaluate("__T.EX.bars[__T.EX.bars.length-1].close")
+             for did,d in SPECIAL(sym,P):
+                 o=dict(d,sym=sym,text="",color="#9c27b0")
+                 await pg.evaluate("(async([id,o])=>{await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-SFP':'1'},body:JSON.stringify({path:'drawings/'+id+'_'+o.sym,data:o})})})(%s)"%json.dumps([did,o]))
+-            await pg.reload();await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.reload();await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             print(f"== {sym}: drawings {await pg.evaluate('Object.values(__T.DK.drw).filter(d=>d.sym===__T.EX.sym).length')}, positions {await pg.evaluate('Object.values(__T.DK.pos).filter(d=>d.sym===__T.EX.sym).length')}")
+             for tf in TFS:
+                 t0=time.time();await pg.click(f'[data-extf="{tf}"]')
+@@ -81,7 +81,7 @@
+                 await pg.wait_for_timeout(600)
+                 print(f"  {sym} {tf}:",json.dumps(res))
+             await pg.screenshot(path=f"<work>/harness/out/s1/E2E {sym} M.png")
+-            await pg.reload();await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.reload();await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("(()=>{const H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H);const ts=Object.values(__T.DK.drw).filter(d=>d.sym===__T.EX.sym).flatMap(d=>[d.t1,d.t2].filter(Boolean));const L=ts.map(t=>__T.E.drwL(G,t));__T.EX.chart.timeScale().setVisibleLogicalRange({from:Math.min(...L)-3,to:Math.max(...L)+3})})()")
+             await pg.wait_for_timeout(700);print(f"  {sym} after reload (TF kept: {await pg.evaluate('__T.EX.tf')}):",check(await pg.evaluate(GRAB),await pg.evaluate('__T.EX.tf')))
+         print("page errors:",errs[:5]);await br.close()
+diff -ru t7/empty.py t9/t7/empty.py
+--- t7/empty.py	2026-12-15 16:40:38
++++ t9/t7/empty.py	2026-12-15 18:31:31
+@@ -11,11 +11,11 @@
+         br=await p.chromium.launch(executable_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");pg=await br.new_page(viewport={"width":1500,"height":950})
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.setItem('sfpExTf','m1')")
+-        await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"EURUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"EURUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         g=lambda:pg.evaluate("(e=>e&&!e.hidden?e.innerText.replace(/\\n/g,' | '):'(none)')(document.querySelector('.exempty'))")
+         print("1m with no 1-minute prices:",await g());await pg.screenshot(path="<work>/harness/out/s1/EMPTY 1m.png")
+         await pg.click('[data-extf="m15"]');await pg.wait_for_timeout(1500);print("switch to 15m:",await g())
+-        shutil.move(f"{D}/NZDUSD_15m_ET.csv","<work>/harness/out/nz.bak");await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"NZDUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(4000)
++        shutil.move(f"{D}/NZDUSD_15m_ET.csv","<work>/harness/out/nz.bak");await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"NZDUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(4000)
+         print("asset with no price file:",await g(),"| corner:",repr(await pg.evaluate("document.querySelector('.excorner').innerText")));await pg.screenshot(path="<work>/harness/out/s1/EMPTY no prices.png")
+         shutil.move("<work>/harness/out/nz.bak",f"{D}/NZDUSD_15m_ET.csv");await pg.click('[data-act="exrefresh"]');await pg.wait_for_timeout(5000);print("file back + refresh:",await g(),"| bars",await pg.evaluate("__T.EX.bars.length"))
+         print("page errors:",errs[:3]);await br.close()
+diff -ru t7/err.py t9/t7/err.py
+--- t7/err.py	2026-12-15 16:40:38
++++ t9/t7/err.py	2026-12-15 19:58:00
+@@ -6,23 +6,23 @@
+     async with async_playwright() as p:
+         br=await p.chromium.launch(executable_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");pg=await br.new_page(viewport={"width":1500,"height":950})
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
++        shutil.move(f"{D}/NZDUSD_15m_ET.csv","<work>/harness/out/NZDUSD_15m_ET.csv.bak")   # M9 INTENDED CHANGE: the file goes missing BEFORE the page loads, because the background watchlist fill would otherwise have cached NZDUSD already (visited assets are cached for 60 s, as in base)
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.setItem('sfpExTf','m15')")
+-        await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"EURUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"EURUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         lg=lambda:pg.evaluate("document.querySelector('.exlg').innerText.replace(/\\n/g,' ')+' | toolbar: '+((document.querySelector('#mdFeed span')||{}).textContent||'')")
+         print("1 feed running, legend:",(await lg())[-40:])
+         await pg.wait_for_timeout(1000)
+         print("2 feed stopped 20 s, legend:",(await lg())[-45:]);await pg.screenshot(path="<work>/harness/out/s1/ERR feed offline.png")
+         open(LV+"/live.json","w").write('{"_utc": 17972, garbage');await pg.wait_for_timeout(4000)
+         print("3 corrupt live.json: page errors so far",len(errs),"| chart bars",await pg.evaluate("__T.EX.bars.length"),"| legend:",(await lg())[-45:])
+-        shutil.move(f"{D}/NZDUSD_15m_ET.csv","<work>/harness/out/NZDUSD_15m_ET.csv.bak")
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"NZDUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(4000)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"NZDUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(4000)
+         print("4 NZDUSD 15m file missing: note =",await pg.evaluate("(document.querySelector('.exnote')||{}).textContent"),"| bars",await pg.evaluate("__T.EX.bars.length"),"| legend:",(await lg())[:60]);await pg.screenshot(path="<work>/harness/out/s1/ERR missing file.png")
+         shutil.move("<work>/harness/out/NZDUSD_15m_ET.csv.bak",f"{D}/NZDUSD_15m_ET.csv")
+         await pg.click('[data-act="exrefresh"]');await pg.wait_for_timeout(5000)
+         print("5 file back + Refresh: note =",await pg.evaluate("(document.querySelector('.exnote')||{}).textContent"),"| bars",await pg.evaluate("__T.EX.bars.length"))
+         src=f"{D}/GBPUSD_15m_ET.csv";shutil.copy(src,"<work>/harness/out/GBP.bak")
+         with open(src,"a") as f:f.write("not,a,row\n2026-12-14 09:45,abc,,,\n")
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"GBPUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(4000)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"GBPUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(4000)
+         print("6 GBPUSD file with 2 junk rows: bars",await pg.evaluate("__T.EX.bars.length"),"| any NaN in candles:",await pg.evaluate("__T.EX.bars.some(b=>[b.open,b.high,b.low,b.close].some(v=>!isFinite(v)))"))
+         shutil.move("<work>/harness/out/GBP.bak",src)
+         print("page errors:",errs[:5]);await br.close()
+diff -ru t7/m2/geom.py t9/t7/m2/geom.py
+--- t7/m2/geom.py	2026-12-15 16:40:38
++++ t9/t7/m2/geom.py	2026-12-15 18:31:31
+@@ -18,7 +18,7 @@
+         res={"tag":TAG};dumps={}
+         POST="(async([id,o])=>{await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-SFP':'1'},body:JSON.stringify({path:'drawings/'+id+'_'+o.sym,data:o})})})(%s)"
+         for sym in ["US500","EURUSD"]:   # phase 1: inject test drawings (all tools x palette incl. near-black) into the TEST journal
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             b=await pg.evaluate("(()=>{const a=__T.EX.bars;return [a[a.length-60].time,a[a.length-5].time,a[a.length-1].close,a.length]})()");t1,t2,P=b[0],b[1],b[2]
+             types=[("trend",{}),("ray",{}),("ext",{}),("arrow",{}),("rect",{}),("channel",{"off":P*0.002}),("fib",{"f705":True,"fext":True}),("prange",{}),("drange",{})]
+             for i,(ty,ex) in enumerate(types):
+@@ -32,7 +32,7 @@
+                     await pg.evaluate(POST%json.dumps([f"m2{ty}{j}",o]))
+         await pg.wait_for_timeout(1500);before=stored();res["stored_count_before"]=len(before)
+         for sym in ["US500","EURUSD"]:   # phase 2: render + dump
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             for tf in ["m15","h1"]:
+                 await pg.click(f'[data-extf="{tf}"]');await pg.wait_for_timeout(2500)
+                 await pg.evaluate("(()=>{const H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H);const ts=Object.values(__T.DK.drw).filter(d=>d.sym===__T.EX.sym).flatMap(d=>[d.t1,d.t2].filter(Boolean));const L=ts.map(t=>__T.E.drwL(G,t));const a=Math.min(...L),z=Math.max(...L),m=Math.max(4,(z-a)*0.15);__T.EX.chart.timeScale().setVisibleLogicalRange({from:a-m,to:z+m})})()")
+@@ -44,7 +44,7 @@
+                     res["U4_paint_colours_by_stored_colour"]=await pg.evaluate("""(()=>{const sv=__T.DRW.hosts.ex.svg,o={};for(const d of Object.values(__T.DK.drw)){if(d.sym!=='US500'||!d.id.startsWith('m2'))continue;if(!['trend','rect','hline','vline'].includes(d.type))continue;const e=sv.querySelector('[data-did="'+d.id+'"]:not(.hit):not(.ns)');if(!e)continue;const v=e.getAttribute('stroke')||e.getAttribute('fill')||'?';(o[d.color]=o[d.color]||new Set()).add(v)}
+                       return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...v]]))})()""")
+         try:   # swatch for the near-black colour is shown light and labelled
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("(()=>{const H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H);const ts=Object.values(__T.DK.drw).filter(d=>d.sym===__T.EX.sym).flatMap(d=>[d.t1,d.t2].filter(Boolean));const L=ts.map(t=>__T.E.drwL(G,t));const a=Math.min(...L),z=Math.max(...L),m=Math.max(4,(z-a)*0.15);__T.EX.chart.timeScale().setVisibleLogicalRange({from:a-m,to:z+m})})()");await pg.wait_for_timeout(1000)
+             bb=await pg.evaluate("(()=>{const e=__T.DRW.hosts.ex.svg.querySelector('line.hit[data-did=\"m2trend0_US500\"]');const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+             await pg.mouse.click(*bb);await pg.wait_for_timeout(600)
+diff -ru t7/m5/geomfix.py t9/t7/m5/geomfix.py
+--- t7/m5/geomfix.py	2026-12-15 16:40:38
++++ t9/t7/m5/geomfix.py	2026-12-15 18:31:31
+@@ -21,7 +21,7 @@
+         res={"tag":TAG};dumps={}
+         POST="(async([id,o])=>{await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-SFP':'1'},body:JSON.stringify({path:'drawings/'+id+'_'+o.sym,data:o})})})(%s)"
+         for sym in ["US500","EURUSD"]:   # phase 1: inject test drawings (all tools x palette incl. near-black) into the TEST journal
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             b=await pg.evaluate("(()=>{const a=__T.EX.bars;return [a[a.length-60].time,a[a.length-5].time,a[a.length-1].close,a.length]})()");t1,t2,P=b[0],b[1],b[2]
+             types=[("trend",{}),("ray",{}),("ext",{}),("arrow",{}),("rect",{}),("channel",{"off":P*0.002}),("fib",{"f705":True,"fext":True}),("prange",{}),("drange",{})]
+             for i,(ty,ex) in enumerate(types):
+@@ -35,7 +35,7 @@
+                     await pg.evaluate(POST%json.dumps([f"m2{ty}{j}",o]))
+         await pg.wait_for_timeout(1500);before=stored();res["stored_count_before"]=len(before)
+         for sym in ["US500","EURUSD"]:   # phase 2: render + dump
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             for tf in ["m15","h1"]:
+                 await pg.click(f'[data-extf="{tf}"]');await pg.wait_for_timeout(2500)
+                 await pg.evaluate("(()=>{const H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H);const ts=Object.values(__T.DK.drw).filter(d=>d.sym===__T.EX.sym).flatMap(d=>[d.t1,d.t2].filter(Boolean));const L=ts.map(t=>__T.E.drwL(G,t));const a=Math.min(...L),z=Math.max(...L),m=Math.max(4,(z-a)*0.15);__T.EX.chart.timeScale().setVisibleLogicalRange({from:a-m,to:z+m})})()")
+@@ -47,7 +47,7 @@
+                     res["U4_paint_colours_by_stored_colour"]=await pg.evaluate("""(()=>{const sv=__T.DRW.hosts.ex.svg,o={};for(const d of Object.values(__T.DK.drw)){if(d.sym!=='US500'||!d.id.startsWith('m2'))continue;if(!['trend','rect','hline','vline'].includes(d.type))continue;const e=sv.querySelector('[data-did="'+d.id+'"]:not(.hit):not(.ns)');if(!e)continue;const v=e.getAttribute('stroke')||e.getAttribute('fill')||'?';(o[d.color]=o[d.color]||new Set()).add(v)}
+                       return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...v]]))})()""")
+         try:   # swatch for the near-black colour is shown light and labelled
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(6500);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("(()=>{const H=__T.DRW.hosts.ex,G=__T.E.drwGeo(H);const ts=Object.values(__T.DK.drw).filter(d=>d.sym===__T.EX.sym).flatMap(d=>[d.t1,d.t2].filter(Boolean));const L=ts.map(t=>__T.E.drwL(G,t));const a=Math.min(...L),z=Math.max(...L),m=Math.max(4,(z-a)*0.15);__T.EX.chart.timeScale().setVisibleLogicalRange({from:a-m,to:z+m})})()");await pg.wait_for_timeout(1000)
+             bb=await pg.evaluate("(()=>{const e=__T.DRW.hosts.ex.svg.querySelector('line.hit[data-did=\"m2trend0_US500\"]');const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+             await pg.mouse.click(*bb);await pg.wait_for_timeout(600)
+diff -ru t7/m5/s2b_m5.py t9/t7/m5/s2b_m5.py
+--- t7/m5/s2b_m5.py	2026-12-15 16:40:38
++++ t9/t7/m5/s2b_m5.py	2026-12-15 18:31:31
+@@ -8,7 +8,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.setItem('sfpExSide','');localStorage.removeItem('sfpExPs')")
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         # put the right edge on Thursday 10 Dec 12:00 ET
+         await pg.evaluate("(()=>{const E=__T.EX,b=E.bars;let i=b.findIndex(x=>new Date(x.time*1000).toISOString().startsWith('2026-12-10T12:00'));E.chart.timeScale().setVisibleLogicalRange({from:i-60,to:i})})()");await pg.wait_for_timeout(600)
+         for a in ["week","day"]:
+diff -ru t7/m5/v3_m5.py t9/t7/m5/v3_m5.py
+--- t7/m5/v3_m5.py	2026-12-15 16:40:38
++++ t9/t7/m5/v3_m5.py	2026-12-15 18:31:31
+@@ -8,7 +8,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.setItem('sfpExSide','');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','GBPUSD');localStorage.setItem('sfpExTf','h1')")
+         async def load():
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"GBPUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"GBPUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("__T.EX.chart.timeScale().setVisibleLogicalRange({from:__T.EX.bars.length-230,to:__T.EX.bars.length-5})");await pg.wait_for_timeout(800)
+         await load();R=PD()
+         box=await pg.evaluate("(r=>[r.left,r.top,r.width,r.height])(__T.EX.box.getBoundingClientRect())")
+diff -ru t7/m6/lib.py t9/t7/m6/lib.py
+--- t7/m6/lib.py	2026-12-15 16:40:38
++++ t9/t7/m6/lib.py	2026-12-15 18:31:31
+@@ -22,7 +22,7 @@
+ async def seed(pg):
+     """inject the 4 e2e drawings per symbol into the TEST journal (same as e2e.py), then reload"""
+     for sym in ["US500","EURUSD"]:
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         P=await pg.evaluate("__T.EX.bars[__T.EX.bars.length-1].close")
+         for did,d in SPECIAL(sym,P):
+             o=dict(d,sym=sym,text="",color="#9c27b0")
+diff -ru t7/m6/matrix.py t9/t7/m6/matrix.py
+--- t7/m6/matrix.py	2026-12-15 16:40:38
++++ t9/t7/m6/matrix.py	2026-12-15 18:31:31
+@@ -6,7 +6,7 @@
+ ROT=["m5","h1","d1","w1","mo1"]
+ async def setsym(pg,sym,tf):
+     if await pg.evaluate("__T.EX.sym")!=sym:
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
+     await pg.click(f'[data-extf="{tf}"]')
+     await pg.wait_for_function("__T.EX.tf==='%s'&&__T.EX.bars.length>0"%tf,timeout=10000);await settle(pg,900)
+ async def main():
+diff -ru t7/m6/seq.py t9/t7/m6/seq.py
+--- t7/m6/seq.py	2026-12-15 16:40:38
++++ t9/t7/m6/seq.py	2026-12-15 18:31:31
+@@ -21,7 +21,7 @@
+         if not t3ok(c):bad(f"{label}: T3 {c}")
+     return pl
+ async def prep(pg):
+-    await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(1500);await pg.click('[data-extf="m15"]');await settle(pg,900)
++    await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(1500);await pg.click('[data-extf="m15"]');await settle(pg,900)
+     await pg.evaluate(FIT);await settle(pg,400)
+ async def s12(pg,start):
+     perms=list(itertools.permutations("LRB"));await goto_state(pg,start)
+@@ -114,7 +114,7 @@
+         await goto_state(pg,(0,0,0));code=[0,0,0]
+         await toggle(pg,first);code["LRB".index(first)]^=1
+         for sym,tf in (("EURUSD","h1"),("US500","d1"),("EURUSD","m15")):
+-            await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000);await pg.click(f'[data-extf="{tf}"]');await pg.wait_for_function("__T.EX.tf==='%s'&&__T.EX.bars.length>0"%tf,timeout=10000);await settle(pg,900)
++            await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000);await pg.click(f'[data-extf="{tf}"]');await pg.wait_for_function("__T.EX.tf==='%s'&&__T.EX.bars.length>0"%tf,timeout=10000);await settle(pg,900)
+             await check(pg,tuple(code),f"{first} then {sym} {tf}",do3=False);c=await t3(pg,True)
+             if not t3ok(c):bad(f"S5 {first} {sym} {tf} T3 {c}")
+             out.append([first,sym,tf,c])
+diff -ru t7/m7/lib.py t9/t7/m7/lib.py
+--- t7/m7/lib.py	2026-12-15 16:56:53
++++ t9/t7/m7/lib.py	2026-12-15 18:31:31
+@@ -22,7 +22,7 @@
+ async def seed(pg):
+     """inject the 4 e2e drawings per symbol into the TEST journal (same as e2e.py), then reload"""
+     for sym in ["US500","EURUSD"]:
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         P=await pg.evaluate("__T.EX.bars[__T.EX.bars.length-1].close")
+         for did,d in SPECIAL(sym,P):
+             o=dict(d,sym=sym,text="",color="#9c27b0")
+diff -ru t7/m7/matrix_sub.py t9/t7/m7/matrix_sub.py
+--- t7/m7/matrix_sub.py	2026-12-15 16:56:53
++++ t9/t7/m7/matrix_sub.py	2026-12-15 18:31:31
+@@ -6,7 +6,7 @@
+ ROT=["m5","h1","d1","w1","mo1"]
+ async def setsym(pg,sym,tf):
+     if await pg.evaluate("__T.EX.sym")!=sym:
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
+     await pg.click(f'[data-extf="{tf}"]')
+     await pg.wait_for_function("__T.EX.tf==='%s'&&__T.EX.bars.length>0"%tf,timeout=10000);await settle(pg,900)
+ async def main():
+diff -ru t7/m7/probe2.py t9/t7/m7/probe2.py
+--- t7/m7/probe2.py	2026-12-15 16:40:03
++++ t9/t7/m7/probe2.py	2026-12-15 18:31:31
+@@ -8,7 +8,7 @@
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+         if M=="base":await pg.select_option("[data-exsel]","EURUSD")
+         else:
+-            await pg.click('[data-act="exas"]');await pg.click('[data-exsym="EURUSD"]')
++            await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="EURUSD"]')
+         await pg.wait_for_timeout(2500)
+         print(await pg.evaluate("(()=>{const E=__T.EX,b=E.bars,l=b[b.length-1];return JSON.stringify({sym:E.sym,tf:E.tf,n:b.length,last:l,prev:b[b.length-2],lvon:__T.LV.on,lg:document.querySelector('.exlg').innerText.replace(/\\n/g,' ')})})()"))
+         await br.close()
+diff -ru t7/old/s2.py t9/t7/old/s2.py
+--- t7/old/s2.py	2026-12-15 16:40:38
++++ t9/t7/old/s2.py	2026-12-15 18:31:31
+@@ -11,7 +11,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','US500');localStorage.setItem('sfpExTf','m15')}")
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         lab=lambda:pg.evaluate("[document.querySelector('.exscb').textContent.trim(),document.querySelector('.expsb').textContent,__T.EX.chart.priceScale('right').options().autoScale]")
+         R={}
+         R["1 start"]=[await lab(),await pg.evaluate(RNG),await pg.evaluate(ALIGN)]
+@@ -32,8 +32,8 @@
+         await pg.wait_for_timeout(6000);R["7 after 6 s of live prices"]=[await pg.evaluate(RNG),await pg.evaluate("__T.LV.on"),await pg.evaluate(ALIGN)]
+         await pg.click('[data-extf="h1"]');await pg.wait_for_timeout(1500);R["8 on 1H (own scale)"]=[await lab()]
+         await pg.click('[data-extf="m15"]');await pg.wait_for_timeout(1500);R["9 back on 15m"]=[await lab(),await pg.evaluate(RNG),await pg.evaluate(ALIGN)]
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="US100"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500);R["10 other asset and back"]=[await lab(),await pg.evaluate(RNG)]
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="US100"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500);R["10 other asset and back"]=[await lab(),await pg.evaluate(RNG)]
+         await pg.click('[data-act="exfocus"]');await pg.wait_for_timeout(1000);R["11 in Focus"]=[await pg.evaluate(RNG)]
+         await pg.keyboard.press("Escape");await pg.wait_for_timeout(1000);R["12 Focus off"]=[await lab(),await pg.evaluate(RNG),await pg.evaluate(ALIGN)]
+         await pg.reload();await pg.wait_for_timeout(9000);R["13 after reload"]=[await lab(),await pg.evaluate(RNG),await pg.evaluate(ALIGN)]
+diff -ru t7/old/s2b.py t9/t7/old/s2b.py
+--- t7/old/s2b.py	2026-12-15 16:40:38
++++ t9/t7/old/s2b.py	2026-12-15 18:31:31
+@@ -8,7 +8,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs')")
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         # put the right edge on Thursday 10 Dec 12:00 ET
+         await pg.evaluate("(()=>{const E=__T.EX,b=E.bars;let i=b.findIndex(x=>new Date(x.time*1000).toISOString().startsWith('2026-12-10T12:00'));E.chart.timeScale().setVisibleLogicalRange({from:i-60,to:i})})()");await pg.wait_for_timeout(600)
+         for a in ["week","day"]:
+diff -ru t7/old/s3.py t9/t7/old/s3.py
+--- t7/old/s3.py	2026-12-15 16:40:38
++++ t9/t7/old/s3.py	2026-12-15 18:31:31
+@@ -9,7 +9,7 @@
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs')")
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+         for sym in ["US500","EURUSD"]:
+-            await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             for a in ["day","lon","ny"]:
+                 await pg.evaluate("(()=>{const E=__T.EX,b=E.bars;let i=b.findIndex(x=>new Date(x.time*1000).toISOString().startsWith('2026-12-10T12:00'));E.chart.timeScale().setVisibleLogicalRange({from:i-60,to:i+60})})()");await pg.wait_for_timeout(400)
+                 await pg.click('[data-act="exsc"]');await pg.wait_for_timeout(300)
+diff -ru t7/old/s3a.py t9/t7/old/s3a.py
+--- t7/old/s3a.py	2026-12-15 16:40:38
++++ t9/t7/old/s3a.py	2026-12-15 18:31:31
+@@ -21,7 +21,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','US500');localStorage.setItem('sfpExTf','m15')")
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         await pg.evaluate("__T.EX.chart.timeScale().setVisibleLogicalRange({from:700,to:1010})");await pg.wait_for_timeout(1000)
+         rows=await pg.evaluate(MATRIX)
+         bad=[r for r in rows if not (r[4] and r[6] and r[8] and r[9])]
+diff -ru t7/old/s3b.py t9/t7/old/s3b.py
+--- t7/old/s3b.py	2026-12-15 16:40:38
++++ t9/t7/old/s3b.py	2026-12-15 18:31:31
+@@ -9,7 +9,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','US500');localStorage.setItem('sfpExTf','m15')")
+         async def load():
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("__T.EX.chart.timeScale().setVisibleLogicalRange({from:930,to:1010})");await pg.wait_for_timeout(900)
+         await load()
+         rid=await pg.evaluate("Object.values(__T.DK.drw).find(d=>d.sym==='US500'&&d.type==='rect').id")
+diff -ru t7/old/s3c.py t9/t7/old/s3c.py
+--- t7/old/s3c.py	2026-12-15 16:40:38
++++ t9/t7/old/s3c.py	2026-12-15 18:31:31
+@@ -9,7 +9,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','US500');localStorage.setItem('sfpExTf','m15');localStorage.setItem('sfpExWl2','1')")
+         async def load():
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"US500"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("__T.EX.chart.timeScale().setVisibleLogicalRange({from:930,to:1010})");await pg.wait_for_timeout(900)
+         await load();R=PD()
+         state=lambda:pg.evaluate("(()=>{const s=n=>(document.querySelector(n)||{}).innerHTML||'';return {ov:document.querySelector('.exov').innerHTML,corner:s('.excorner'),tbl:s('.extbl'),zones:__T.EX.wlH||'',rules:JSON.stringify(__T.F.exRules('US500',__T.F.exData('US500'),__T.F.EC.news,__T.F.nyToday())),pos:[...__T.DRW.hosts.ex.svg.querySelectorAll('rect.fill')].filter(e=>e.getAttribute('fill')==='#089981'||e.getAttribute('fill')==='#f23645').map(e=>e.getAttribute('fill-opacity')).join(',')}})()")
+diff -ru t7/old/v3.py t9/t7/old/v3.py
+--- t7/old/v3.py	2026-12-15 16:40:38
++++ t9/t7/old/v3.py	2026-12-15 18:31:31
+@@ -8,7 +8,7 @@
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','GBPUSD');localStorage.setItem('sfpExTf','h1')")
+         async def load():
+-            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"GBPUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++            await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"GBPUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+             await pg.evaluate("__T.EX.chart.timeScale().setVisibleLogicalRange({from:__T.EX.bars.length-230,to:__T.EX.bars.length-5})");await pg.wait_for_timeout(800)
+         await load();R=PD()
+         box=await pg.evaluate("(r=>[r.left,r.top,r.width,r.height])(__T.EX.box.getBoundingClientRect())")
+diff -ru t7/tf.py t9/t7/tf.py
+--- t7/tf.py	2026-12-15 16:40:38
++++ t9/t7/tf.py	2026-12-15 18:31:31
+@@ -7,7 +7,7 @@
+         b=await p.chromium.launch(executable_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");pg=await b.new_page(viewport={"width":1500,"height":950})
+         errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
+         await pg.add_init_script("localStorage.setItem('sfpView','exec');localStorage.removeItem('sfpExSide');localStorage.removeItem('sfpExPs');localStorage.setItem('sfpExSym','EURUSD');localStorage.setItem('sfpExTf','m15')")
+-        await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+"EURUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000);await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+"EURUSD"+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         print("buttons =>",await pg.evaluate("[...document.querySelectorAll('[data-extf]')].map(b=>b.textContent)"),"| toolbar height",await pg.evaluate("document.querySelector('.extb').getBoundingClientRect().height"))
+         for tf in ["m1","m5","m15","h1","h4","d1","w1","mo1"]:
+             await pg.click(f'[data-extf="{tf}"]');await pg.wait_for_timeout(2200)
+diff -ru t8/ctrl.py t9/t8/ctrl.py
+--- t8/ctrl.py	2026-12-15 17:56:15
++++ t9/t8/ctrl.py	2026-12-15 18:42:25
+@@ -3,7 +3,7 @@
+ to out/m7/ctrl_<mode>.json; compare.py diffs the two. Browser test (test data), fake home only."""
+ import asyncio,json,sys
+ from playwright.async_api import async_playwright
+-MODE=sys.argv[1];OUT="<work>/harness/out/m8"
++MODE=sys.argv[1];OUT="<work>/harness/out/m9"
+ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+ SNAP="""(()=>{const E=__T.EX,S=__T.S,r=E.chart?E.chart.timeScale().getVisibleLogicalRange():null,h=__T.DRW.hosts.ex;
+  const rd=x=>x==null?null:+(+x).toFixed(3);let pr=null;try{pr=[rd(E.series.coordinateToPrice(0)),rd(E.series.coordinateToPrice(E.chart.paneSize().height-1))]}catch(e){}
+diff -ru t8/lib.py t9/t8/lib.py
+--- t8/lib.py	2026-12-15 17:53:23
++++ t9/t8/lib.py	2026-12-15 18:31:31
+@@ -22,7 +22,7 @@
+ async def seed(pg):
+     """inject the 4 e2e drawings per symbol into the TEST journal (same as e2e.py), then reload"""
+     for sym in ["US500","EURUSD"]:
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2500)
+         P=await pg.evaluate("__T.EX.bars[__T.EX.bars.length-1].close")
+         for did,d in SPECIAL(sym,P):
+             o=dict(d,sym=sym,text="",color="#9c27b0")
+diff -ru t8/matrix_sub.py t9/t8/matrix_sub.py
+--- t8/matrix_sub.py	2026-12-15 17:53:23
++++ t9/t8/matrix_sub.py	2026-12-15 18:31:31
+@@ -6,7 +6,7 @@
+ ROT=["m5","h1","d1","w1","mo1"]
+ async def setsym(pg,sym,tf):
+     if await pg.evaluate("__T.EX.sym")!=sym:
+-        await pg.click('[data-act="exas"]');await pg.click('[data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
++        await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="'+sym+'"]');await pg.mouse.move(2,2);await pg.wait_for_timeout(2000)
+     await pg.click(f'[data-extf="{tf}"]')
+     await pg.wait_for_function("__T.EX.tf==='%s'&&__T.EX.bars.length>0"%tf,timeout=10000);await settle(pg,900)
+ async def main():
+diff -ru t8/probe2.py t9/t8/probe2.py
+--- t8/probe2.py	2026-12-15 17:53:23
++++ t9/t8/probe2.py	2026-12-15 18:31:31
+@@ -8,7 +8,7 @@
+         await pg.goto("http://127.0.0.1:8765/");await pg.wait_for_timeout(8000)
+         if M=="base":await pg.select_option("[data-exsel]","EURUSD")
+         else:
+-            await pg.click('[data-act="exas"]');await pg.click('[data-exsym="EURUSD"]')
++            await pg.click('[data-act="exas"]');await pg.click('.exas [data-exsym="EURUSD"]')
+         await pg.wait_for_timeout(2500)
+         print(await pg.evaluate("(()=>{const E=__T.EX,b=E.bars,l=b[b.length-1];return JSON.stringify({sym:E.sym,tf:E.tf,n:b.length,last:l,prev:b[b.length-2],lvon:__T.LV.on,lg:document.querySelector('.exlg').innerText.replace(/\\n/g,' ')})})()"))
+         await br.close()
+diff -ru t8/rail.py t9/t8/rail.py
+--- t8/rail.py	2026-12-15 17:53:58
++++ t9/t8/rail.py	2026-12-15 18:42:25
+@@ -2,7 +2,7 @@
+ usage: rail.py <tag>. Browser test (test data), fake home only. Also screenshots each open flyout + rail crop."""
+ import asyncio,json,sys
+ from playwright.async_api import async_playwright
+-TAG=sys.argv[1];OUT="<work>/harness/out/m8"
++TAG=sys.argv[1];OUT="<work>/harness/out/m9"
+ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+ GRP=[["trend","ray","ext","hline","hray","vline","arrow"],["fib"],["rect","channel"],["long","short"],["prange","drange"],["text"]]
+ ONE=["hline","hray","vline","long","short","text"]
+diff -ru t8/vrail.py t9/t8/vrail.py
+--- t8/vrail.py	2026-12-15 17:55:53
++++ t9/t8/vrail.py	2026-12-15 18:42:25
+@@ -1,6 +1,6 @@
+ import asyncio,json,sys
+ from playwright.async_api import async_playwright
+-TAG=sys.argv[1];OUT="<work>/harness/out/m8"
++TAG=sys.argv[1];OUT="<work>/harness/out/m9"
+ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+ JS="""(()=>{const d=document.querySelector('.mdtop').getBoundingClientRect().top;const q=e=>{const r=e.getBoundingClientRect();return [r.x,r.y-d,r.width,r.height].map(z=>+z.toFixed(1))};
+  const rl=document.querySelector('.exrail'),bs=[...rl.querySelectorAll(':scope>button,:scope>.dgp>button:not(.dgx)')],cs=document.querySelector('.exbox');

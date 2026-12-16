@@ -1,0 +1,2 @@
+GBPUSD row ['—', ''] others filled True GBPUSD_15m requests 1 page errors []
+OVERALL PASS

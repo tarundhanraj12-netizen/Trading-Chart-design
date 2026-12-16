@@ -1,0 +1,12 @@
+fit week => {"from": "2026-12-06T18:00", "to": "2026-12-11T07:15", "bars": 422, "highY": 149, "lowY": 670, "paneH": 746, "candlesInsidePane": true, "allInView": true}
+fit day => {"from": "2026-12-09T18:00", "to": "2026-12-10T16:45", "bars": 92, "highY": 149, "lowY": 670, "paneH": 746, "candlesInsidePane": true, "allInView": true}
+focus before => {"sym":"US500","tf":"m15","side":true,"secs":["ses:true","ba:false","zn:true"],"from":782.98,"to":856,"top":7373.28,"bottom":6989.91,"chartW":852,"chartH":774,"scale":"Manual ▾","drawings":104}
+focus during => {"sym":"US500","tf":"m15","side":true,"secs":["ses:true","ba:false","zn:true"],"from":722.27,"to":856,"top":7373.28,"bottom":6989.91,"chartW":1500,"chartH":950,"scale":"Manual ▾","drawings":104}
+focus after  => {"sym":"US500","tf":"m15","side":true,"secs":["ses:true","ba:false","zn:true"],"from":782.98,"to":856,"top":7373.28,"bottom":6989.91,"chartW":852,"chartH":774,"scale":"Manual ▾","drawings":104}
+focus restores exactly => True
+fib item in Layers => 0
+fibs: before / after Cancel / after Remove / after undo => [1, 1, 0, 1] | dialog: Remove 1 fib on US500? / Other drawings and your long / short positions stay. Undo (⌘Z) brings the fibs back. / Remove /
+toolbar at 1500px: now / with 3 future buttons => 40 40
+toolbar at 1280px: now / with 3 future buttons => 40 40
+errors => []
+exit 0

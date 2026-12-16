@@ -61,6 +61,460 @@ Production artifact not touched. No other file changed.
 | Inter in the installed Claude app (artifact security policy for `data:` fonts) | **not tested** (falls back to the system font if blocked) | actual Mac: pending |
 | Actual Mac / live cTrader | not tested | — |
 
+## M3+M4 (F2): top bar + left column (Tarun chose M3+M4 before M2, DECISIONS T-3)
+**Change script:** `design/build/m3m4_shell.py`, applied to M1 `b3bbb910…`. It refuses to run twice (checked: the second run exits with "M3+M4 already applied" and the file is unchanged). Every edit is an exact-count replacement.
+
+**What changed** (in `app/market-desk.html` only):
+- **M3 top bar** (54 px):
+  - brand "Market Desk" with the subtitle;
+  - the 9 existing tabs as `data-view-go` buttons (same ids, same document-level click handler);
+  - a feed pill that is a read-only view of `LV` / `EX.rp`;
+  - New York time, updated by a 1-second tick that touches only the pill and the clock.
+  - Ask Claude (`.aitoggle`) and Month (`.mcal`) move from the sidebar nav into the bar unchanged.
+  - The sidebar brand, nav and nav-collapse button are removed. `shell.navc` is forced off; the `sfpNavC` key is left alone.
+- **M4 left column (U6, DECISIONS T-7):** above 860 px it is a **212 px card with 6 px gutters**, so the grid column is 224 px (6 + 212 + 6), as on the Week board and in spec §4.
+  - Contents are unchanged: calendar, month stats, the green/red note, `Charts: <folder>`, Back up now. The calendar stays folded on the Chart tab.
+  - Card paddings follow `design/mockup/gen2.py` `page_other()`:
+    - calendar header 12/4/6 px with `space-between`;
+    - four 24×24 glyph-only buttons (13 px);
+    - title 13 px / 600, `nowrap`, with a `min-width:0` + ellipsis safety net;
+    - days grid 7 × 26 px, padding 0 10, row gap 4;
+    - stats 2×2, gap 6, `--soft` cells with radius 8;
+    - footer 11 px with a top border.
+  - The Chart-tab fold loses its own card border inside the card.
+- **Heights:** all 9 `100vh` became `var(--mdh)` = 100vh − 54 px top bar − 28 px Mac drag strip (`.desk` only, applied as body padding). The old `.desk` paddings are neutralised.
+- **Responsive:**
+  - ≤ 1320 px: icon-only tabs (tooltips keep the names) and no subtitle.
+  - ≤ 860 px: the existing phone layout, with a sticky compact top bar.
+- **Not changed:** chart engine and LWC workarounds, drawings and their geometry, ICT/Zones/session rules, data and schemas, journal logic, Claude panel, tab contents, every `data-*` hook and handler.
+
+**Superseded build `056793b9…`** (never committed).
+- It read the board's "212" as the grid column *including* 12 px padding, so the calendar card was 187 px and the header 165 px.
+- The `nowrap` title (≈102 px at 13 px) overflowed 39.3 px across the "›" next-month button. This happened at 1920, 1440 and 1280. The button still worked, but its glyph was covered.
+- **Diagnosis:** 4 × 24 px buttons + 102–107 px title > 165 px.
+- Evidence: `m3m4/superseded-056793b9/` (`calhdr_m3m4.png` and `.json`; its full run passed every automated check, which is why only the visual review caught it).
+- **Fix:** T-7 geometry (Tarun: "Yes, option 1").
+- **Title weight:** the board's `<b>` renders at the default 700. At 700, "September <year>" is up to 1.16 px wider than the 106 px slot and would be clipped in 13 of 192 months (2020–2035). At 600 (the lead's "13 px semibold", the spec's title weight) none is clipped, so 600 is used.
+
+**Mac reference.**
+- The cloud results (Linux Chrome) aren't comparable, so the same set was first run on M1 `b3bbb910` on this Mac. M1 was extracted from `HEAD` into the scratch folder; the repo file was not overwritten.
+- Harness: Playwright 1.60.0 (venv, DECISIONS T-4), Google Chrome 158.0.8127.109 through `executable_path`, Python 3.9.6.
+- Fake home outside the repo: `settings/app` = `{folder:"~/SFP Journal", lastBackup:"2026-12-15"}` (T-6).
+- The test server ran only under `HOME=<fake home>`. Each script got a reset fake home and a freshly started server. srv/stop/reset were proven to refuse a foreign listener on 8765 (`m3m4/harness_proof.txt`).
+
+**Results.** Level for every row: **browser test (test data), this Mac**. That is the same tier as "cloud application", never "actual Mac".
+
+| Check | M1 on this Mac | Candidate `3ad3a78f` | Result |
+|---|---|---|---|
+| `mdtabs.py` shell test (9 tabs switch, content, calendar open/folded per tab, fold remembered after reload, month nav, day buttons, Back up now + folder, NY clock, feed pill, 54 px bar, card + gutters, no page scroll, no page errors) | n/a: fails at `.mdname` (no top bar in M1) | **51/51** | pass |
+| **Intended test change** in `mdtabs.py`: "left column 212 px" (`#side` width) replaced by "left card 212 px (±4)" + "left gutter 6" + "gutter card→main 6" (T-7). Old 49 checks: 1 replaced by 3 = 51 | — | `m3m4/mdtabs-T7-test-change.diff` | recorded |
+| Placement oracle `e2e.py` US500 + EURUSD × 15m/1H/D × load, zoom+pan, resize, panels, Focus, Replay, reload | 0.00 px, 38 checks, 0 errors | **0.00 px**, 38 checks, 0 errors; output identical to M1 except `ready_ms` | pass |
+| `tf.py` (1m…M) | reference | byte-identical to M1 | pass |
+| `err.py` (feed stopped, corrupt `live.json`, missing file, junk rows) | reference | byte-identical to M1 | pass |
+| `empty.py` (no 1-minute prices, no price file, refresh) | reference | byte-identical to M1 | pass |
+| Widths 1920/1440/1280/1180/960 (Chart tab) | n/a (M3-only selectors) | card 212 at x=6 at every width, 9/9 tabs fully visible, nav and bar overflow 0, page scroll 0, 0 errors. At 760 the phone layout scrolls 88 px, as before | pass |
+| 9 tabs at 1440×900: dark scheme, Inter 4/4 weights, light surfaces, page errors | Week 4 light surfaces (known `.wkev.p1`, M2), others 0; 0 errors | `shots.json` identical to M1 | pass |
+| D1 (new): Back up now on the test home (delete today's files, marker, click, `find -newer`) | toast "Backed up to ~/SFP Journal/backups"; new files: `backups/sfp-journal-2026-12-15.json`, `…trades-2026-12-15.csv`, `local-journal/journal-data.json` | same toast, same 3 files; CSV byte-identical; JSON identical except `saved` | pass |
+| D2 (new): Week-tab calendar, current month / −1 / +1 / +1 (day, class, text, aria-label, `.mstat`), click on the 10th (`S.view`/`ws`/`day`/`month`) | reference | JSON equal in every field; click → `week` / `2026-12-07` / `2026-12-10` / `2026-12` | pass |
+| calhdr (new): card + header at 1920/1440/1280/1180, 13 months each (all 12 names) | M1 1440: title fits; M1 1280: overflows 15.7 px (old 240 px sidebar) | card [6, top+6, 212], gutters L/R/T/B 6/6/6/6, radius 10; title never overlaps (min clearance 0.4 px), ellipsis never triggered, all 4 buttons 24×24 and on top | pass |
+| 192-month title sweep (Jan 2020–Dec 2035, 1440) | — | 0 clipped | pass |
+| V: left card vs `board-Week-1440.png` (board card x=6, w=212, 6 below the bar) | — | x=6, w=212, 6 px below the top bar (±0) | pass |
+| Legacy `tabs.py` (sidebar nav collapse) | pass (collapse 64 / expand 268, fold kept, 0 errors) | stops: timeout on `[data-act="navc"]` | **obsolete by design** (button removed); replaced by `mdtabs.py`; result kept in `candidate-3ad3a78f/tabs.txt` |
+| `app/journal.html`, baselines | — | `e371b8db…`, `890332de…`, `304eec7d…` unchanged | pass |
+
+**Evidence:** `docs/market-desk/m3m4/`:
+- `m1-mac-reference/` and `candidate-3ad3a78f/`: logs, JSON, 9 tab shots, width shots, calendar crops;
+- `superseded-056793b9/`;
+- `m3m4-tabs-before-after.png`: combined 9-tab sheet;
+- `calhdr-board-vs-candidate.png`: board crop next to the superseded and candidate crops;
+- `harness_proof.txt`.
+
+Paths are scrubbed to `<work>`. No CSVs, journal data or test home are included. The harness scripts stay outside the repo (D-P5 pending).
+
+**Effect on the chart width.** The grid column is 224 px. At 1440 the main area is 1216 px: 12 px narrower than the superseded 212 px column, 44 px wider than M1's 268 px sidebar. The Chart-tab chart box is 1114 px at 1440. Placement is still 0.00 px. The Chart-tab grid itself is M5.
+
+**Known and accepted / open:**
+- "SFP Journal" is still in `<title>`, toasts and install messages (renaming could create a second app on the Mac).
+- The Chart-tab left column holds only the calendar fold and the footer until M9/M10.
+- The toolbar Offline/Live pill stays until M7.
+- **Dead code (unreachable, harmless):**
+  - the `data-act="navc"` handler and the `sfpNavC` read/write;
+  - `nb()` (the old nav button builder);
+  - the `.brand` / `.nav` / `.navc` CSS.
+- **1920:** the spec's 1920 values (left card 286, gutters 8, scaled type) are **not** applied. The same 212 + 6 is used at every width above 860. Lead/Tarun to decide; acceptance size is 1440 (decision I).
+- **Under 1100:** the spec's 56 px strip is U11/M6. At 960 the card is still 212.
+- **Inside the card,** compared with the board crop:
+  - the first day row sits ≈5 px lower (weekday-label line height);
+  - today's date is accent text, not a boxed cell;
+  - the week highlight shows only on the Journal tab (existing logic).
+  - These are styling differences to look at in M2/M13, not geometry.
+- **Script docstring gaps from the reviewer**, now covered in the docstring: `.side` padding, the `.desk` overrides, the 1320/860 rules, and the Ask Claude/Month move.
+
+**Not tested:**
+- **Trade colours in D2:** the test journal has no trades (the backup CSV is header-only, and `.mstat` is "—/0" in every month), so green/red day colours and non-zero month stats are not compared.
+- **Actual Mac** (Tarun's local or installed app, real files, Inter in the installed app).
+- **Live cTrader.**
+- **M1 baselines for `mdtabs`/`widths`/`calhdr`:** M3-only selectors.
+
+**New SHA-256 `app/market-desk.html`:** `3ad3a78f6241fe927fb8d342ed8ba2eeed1ba40a1a6346f94c5427bc333d22e5` (script `eea31d1e…`).
+
+## M2 (F1b): colour integration (Tarun's standing go-ahead, T-11)
+**Change script:** `design/build/m2_colours.py`, applied to M3+M4 `3ad3a78f…` (exact-count `R()`, marker `MARKET DESK M2`; the second run exits "M2 already applied"). **New SHA-256: `bb218bca5ede2c488c1f556f9b376b50047c903a7f643c7684dde12cfca9fb07`.**
+
+**What changed (colours only; no geometry, logic, LWC upgrade or stored data):**
+- **Tokens:** every CSS colour literal in the chrome is a token. New tokens are `light-dark(<old light literal>, <spec dark token>)` (`--onacc --onup --knob --teal --tealt --red --redt --amb --ambd`), tints use `color-mix()`, so light values are kept. Filled accent controls (`.btn.pri .msg.u .rvg.on .wkr.pick` hints, `.rptag`) use `--accf` with `--onacc` text; filled green/red result pills use `--onup` text. `.wkev.p1` -> `var(--accs)`.
+- **LWC (Chart, Chart desk, Charts):** `layout.background` = `--plot`, `textColor` = `--ink-chart`, grid = `--grid`, scale borders = `--line` (read through `MC()`, because `light-dark()` tokens do not resolve in `getPropertyValue`). `.exbox` and `.dk-stage` also use `--plot`. Drawing host ink/bg = `--ink-chart`/`--plot`.
+- **U4:** stored drawing colours below 3:1 on `--plot` are painted `#D1D4DC` at paint time. `#131722` swatch shown light, labelled "Ink (shown light on dark charts)", still stores `#131722`.
+- **U5 (approved):** I7 verticals .40 -> .81; I6/I8/I9 .10 -> .12 (I9 outline stays decorative, I10 watermark untouched); Z1 .12, Z2 .17, Z8 .09, Z10 .17; Zones blue labels `#5B8CFF` (lines unchanged); P2 stop fill .27 (default strength; a user-set posFill still applies to both).
+- **Carry-forward:** `--faint` -> `--mut` only in `.tile.done` "—", out-of-month days in the highlighted week, and out-of-month days on result days.
+- **Lead-accepted legibility additions** (needed for "text >= 4.5:1 / lines >= 3:1 on all 9 tabs"; 1, 2, 4 accepted, 3 accepted as revised):
+  1. Label text of stored drawing colours below 4.5:1 (purple 3.07, blue 3.95) is painted in the same hue mixed toward `--ink-chart` until 4.5:1; the channel middle line (70 %) likewise to 3:1. Paint time only.
+  2. Tag text (`drwTag`/`dkTag`) is white or `#05090E`, whichever is >= 4.5:1 on its fill (white on red/green was 3.6-3.9).
+  3. (revised) Dimmed "past" rows/days and inactive impact chips: opacity 1, text `--mut`, subtle `--tint` fill, so they stay visibly dimmer than active/upcoming rows (their text was 2.2-3.5:1 at opacity .45-.6). Impact dots/flag icons are no longer dimmed. Crop: `m2/past-row-before-after.png`.
+  4. Chart desk P/D overlay colours moved to the chart palette (`#f23645/#089981/#8B95A5`), because `#c62828/#2e7d32/#546e7a` were 3.1-3.7:1 on the dark plot.
+- **Kept as they are (listed):** neutral black shadows/scrims (`rgba(0,0,0,..)`, `rgba(16,24,40,..)`), brand logo gradients and app-icon canvas, candle colours `#089981/#f23645` (audited as is; spec `#12C99B` is M15), drawing palette, fib level colours, event-type colours, ICT range-table `#1cac78/#ff4040`, ICT/Zones orange `#ff9800`, review mini-chart colours, lightbox `#fff` text, dead legacy `exPosSvg`, white `E` on the Earnings icon.
+- **No exact token existed, mapped to nearest:** `#26a69a`->`--up`, `#1b7f75`->`--pro`, `#e0301e/#c62828`->`--dn`/`--los`, `#b36200/#b26a00/#f59e0b/#f08a24`->`--warn`, `#2962ff` (chrome)->`--acc`/`--accf`, `#089981` (chrome)->`--up`/`--pro`, `#131722` (tooltips/toasts)->`--soft`, `#7aa2ff`->`--acc`, `#e9eefc/#1f3fbf`->`--accs`/`--acc`, `#808080`->`--mut`, `rgba(124,92,255,.12)`->`--acc` 12 %, `rgba(128,128,140,.35)`->`--line2`, `#fff` knobs/text->`--knob`/`--ink`.
+
+**Results.** Level for every row: **browser test (test data), this Mac.** Base = `3ad3a78f`, run with the same scripts. Evidence: `docs/market-desk/m2/` (`results/`, screenshots, `tests/`).
+
+| Check | Base | Candidate | Result |
+|---|---|---|---|
+| U5 audit read from the candidate (`u5_audit.py`) | today on dark: 13 FAIL (contrast.json) | 35 items: 33 PASS, 2 decorative (I9, I10), **0 FAIL**, every value equals the approved proposal | pass |
+| C scan, 9 tabs 1440x900 (text 4.5 / large 3, lines+icons 3, light surfaces) | 106 problems (text 90, lines 12, light surfaces 4) | **0 problems**, 0 light surfaces, 0 page errors | pass |
+| G geometry (ICT all options + Zones + positions + 74 drawings x palette; Chart m15/1H US500+EURUSD, Chart desk), colour/opacity attributes stripped | reference | identical (613/613, 620/620 elements; `G_geometry_diff.txt`) | pass |
+| S stored drawings/positions (219 docs incl. 8 x `#131722`) before vs after rendering all 9 tabs | — | byte-identical (sha 76a1e5a396e2c6d6 both), `#131722` still stored | pass |
+| U4 paint | `#131722` painted `#131722` | painted `rgb(209,212,220)`; other 7 palette colours unchanged; swatch label "Ink (shown light on dark charts)" | pass |
+| `e2e.py` placement | 0.00 px | 0.00 px, output identical except `ready_ms` | pass |
+| `tf.py`, `err.py`, `empty.py` | reference | byte-identical to base | pass |
+| `mdtabs.py` | 51/51 | 51/51 | pass |
+| Widths, D1, D2, calhdr, `shots.py` | reference | identical; `shots.py` Week light surfaces 4 -> 0 (intended: `.wkev.p1`) | pass |
+| R: `test_draw`, 3A `s3a s3b v3`, 3B `s3c`, price scale `s2 s2b s3`, `smoke1` (older scripts, path-adapted copies) | reference | output identical to base (ids and timestamps masked) | pass |
+| Frozen SHAs | — | journal `e371b8db…`, baselines `890332de…`, `304eec7d…` unchanged | pass |
+
+**Known limitations**
+- Studies tab shows a white iframe page (`{"error": "not found"}` on test data, also in the base). It is outside the DOM scan; the scan cannot see it. Its content is not colour-integrated here.
+- LWC canvases cannot be scanned; their colours are checked by the option values and screenshots, the U5 audit covers the overlays.
+- The ICT watermark and box outline are below threshold by decision (D, E); the scan reports 6 watermark texts as decorative.
+- Not tested: actual Mac app (Inter, drag strip), light theme (kept reversible only by design), 1920 width, Review/Insights with states beyond test data, the Chart-desk dialogs and popovers open (hover/menus), live-feed states.
+
+**M2 revision after lead review (addition 3):** new SHA `bb218bca…fb07`. Re-test (browser test, test data, this Mac): contrast scan 9 tabs 0 problems (0 light surfaces, 0 errors), `mdtabs.py` 51/51, 9 tab shots re-taken. e2e/G/S/R not re-run: the revision is CSS colour/opacity only (6 rules), geometry and logic untouched.
+
+## M5 (F3): Chart-tab grid at the 1440 board sizes
+Patch script: `design/build/m5_grid.py`, applied to `bb218bca` (M2 HEAD `2cf7704`). New SHA-256 of `app/market-desk.html`: `682026ee8e3bb9b23c00cd262fe1436ca878315eca1992918ad0d799e903164a`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`).
+
+**What changed** (Chart tab only; `execHtml` containers and CSS): `.exw2` is a grid, 6 px gutters, rows toolbar 48 / chart row / bottom 190, columns main + right 290. Rail 44 + 6 gap + chart card. Left column unchanged (212 + 6, M3+M4). The 1440 values apply at every width above 860 px (1920 values: M16, T-10).
+**Region content before M7-M14:** toolbar row = existing toolbar; rail slot = the existing rail node stretched to 44 x full height; chart card = existing `.exbox` mounted by `exMount` (unchanged); right column = existing Panels aside (Session rules, Be active, Zones), unchanged inside; bottom panel = **interim: empty until M14 (lead T-13)**, a bordered card with no text and no controls; the area under the right column stays empty until M13.
+**Panels toggle** (button, `]`, `sfpExSide`): kept; shows/hides the right column; default is now open (only a stored explicit off keeps it closed). The e2e "panels open" step now toggles open -> closed, so its label flips: both states are measured (0.00 px) across the load and panels steps. Retired in M11.
+**Focus:** logic unchanged; CSS drops the grid to one full-window cell and hides the bottom panel. **Not changed:** chart engine, overlays, drawing geometry, logic, other tabs.
+
+**Measuring:** the test build runs in the Mac `.desk` shell, which has a 28 px drag strip above the top bar. V is measured at viewport 1440x928 (strip + 1440x900 app area), tops relative to the top bar. One literal 1440x900 viewport run for reference: chart card 864x556, plot 800x526 (28 px shorter, as expected).
+
+| V region (1440x900 app area) | board | app | delta |
+|---|---|---|---|
+| top bar | 54 high | 54 | 0 |
+| left | 212 x 834 | 212 x 834 | 0 |
+| toolbar row | 1210 x 48 | 1210 x 48 | 0 |
+| rail | 44 x 584 | 44 x 584 | 0 |
+| chart card | 864 x 584 | 864 x 584 | 0 |
+| plot (LWC paneSize, excl. scales) | 796 x 554 | 800 x 554 | +4 w (at the +-4 limit; LWC auto price-scale width 64 vs 68; engine untouched) |
+| right | 290 x 584 | 290 x 584 | 0 |
+| bottom | 914 x 190 | 914 x 190 | 0 |
+
+| Check | Result | Level |
+|---|---|---|
+| V (above) | pass; plot at the +-4 limit | browser test (test data) |
+| Focus on/off (key, button + Esc): boxes, logical range, price range | identical | browser test (test data) |
+| e2e placement, US500+EURUSD m15/h1/d1 | 0.00 px everywhere (load, zoom+pan, resize, panels, Focus, replay, reload) | browser test (test data) |
+| G: overlay + drawing SVG dumps, 5 views (base box forced to 864x584 so plot is identical) | identical (613/613/620/620/620 nodes); S stored drawings identical | browser test (test data) |
+| tf, err, empty | identical to base except toolbar height 40 -> 48 (intended) | browser test (test data) |
+| mdtabs 9 tabs | 51/51, same as base; shots metrics identical | browser test (test data) |
+| test_draw, s2, s3, s3a, s3b, s3c, smoke1 | no errors; only layout-dependent numbers differ (pane height, click points, drag prices, Chart text length) | browser test (test data) |
+| s2b, v3 | **obsolete assumptions** (default Panels off; hard-coded click x beyond the narrower chart): failed in the unmodified scripts (kept: `results/s2b_cand.txt`, `v3_cand.txt`). Replacements `t/m5/s2b_m5.py`, `v3_m5.py` set `sfpExSide` to explicit off: identical to base except layout numbers, toolbar 48, random id | browser test (test data) |
+
+**Known limitations / untested:** phone layout (<= 860 px) hides the bottom card, untested; widths other than 1440/1920 and 1500 (s2b) not measured; 1920 uses 1440 values (M16); right-column text is cramped at 290 px (content unchanged until M12/M13); Studies is an iframe. Evidence: `docs/market-desk/m5/` (main sheet `shots/m5-chart-board-before-after.png`: board, after, before, Focus after).
+
+## M6 (F3): independent collapse of the left, right and bottom panels
+Patch script: `design/build/m6_collapse.py`, applied to `682026ee` (M5 HEAD `9028b74`). New SHA-256 of `app/market-desk.html`: `4d38161e5d827d585225943c2488bbd0209ebf0769016c168597bbdcc1a52f52`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`). Evidence: `docs/market-desk/m6/` (`results.md`, `logs/`, `tests/`, `shots/`).
+
+**What changed** (Chart tab only; markup, CSS and three click handlers; every change goes through the existing `render()` path, so `exMount` re-attaches the same chart box and the existing `ResizeObserver` / LWC `autoSize` resizes the chart; no new resize code):
+- **Left column -> 56 px strip** (shell grid column 68 = 56 + 2 x 6 gutters). Key `sfpExL` (`"1"` = collapsed). Collapse chevron (`<<`) at the top right of the left card; `>>` expands.
+- **Right column -> 40 px strip** (full height down to the bottom, as the boards). The existing Panels toggle (toolbar button, `]`, key `sfpExSide`) is now this collapse (T-14). A stored `""` = right-collapsed (unchanged meaning); anything else = open. A chevron (`>`) at the top right of the panel and `<` on the strip call the same action as the toolbar button.
+- **Bottom panel -> 36 px bar**. Key `sfpExB`. Chevron at the right end of the card (`v` open, `^` collapsed), as the boards.
+- All three independent, each with its own key; first launch all open (decision H).
+- **Interim strip contents (T-14, only features that exist today; every control has a native `title` tooltip):** left strip = expand, Calendar (re-opens the column with the calendar fold open, the existing `sfpSideCal` fold), Back up now (the existing `backup` action; tooltip carries the last-backup date and folder). Right strip = expand only. No MARKETS / FLOW / LINKS (M9, M10) and no Context / Drawings / Layers / Today's Focus icons (M11 to M13). The bottom bar has the chevron only (content comes in M14).
+- **Focus** is unchanged logic; the three flags are untouched by it and the grid rules for `focus` win over the new classes.
+- **Not changed:** chart engine, overlays, drawings, logic, stored data, other tabs.
+
+**Narrow windows (spec 7) NOT implemented; deferred to M16 (reported to lead).** "Under 1280 the right column becomes an overlay opened from a toolbar button" and "under 1100 the left column becomes the 56 px strip" need state logic (a default-collapsed rule per width and a `matchMedia` re-render for the left strip markup), not CSS alone. Behaviour below 1440 is as in M5 (grid kept above 860 px; phone layout hides the bottom card).
+
+**Plot sizes (T1, 1440x900 app area; limit +-4):**
+
+| L R B | board | expected | app (US500) | delta | app (EURUSD) | delta |
+|---|---|---|---|---|---|---|
+| 0 0 0 | Desk-1440 | 796x554 | 800x554 | +4 x 0 | 794x554 | -2 x 0 |
+| 0 0 1 | Desk-1440-collapsed | 796x708 | 800x708 | +4 x 0 | 794x708 | -2 x 0 |
+| 0 1 0 | Desk-1440-right | 1046x554 | 1050x554 | +4 x 0 | 1044x554 | -2 x 0 |
+| 0 1 1 | Desk-1440-both | 1046x708 | 1050x708 | +4 x 0 | 1044x708 | -2 x 0 |
+| 1 0 0 | U11-left | 952x554 | 956x554 | +4 x 0 | 950x554 | -2 x 0 |
+| 1 0 1 | U11-left-bottom | 952x708 | 956x708 | +4 x 0 | 950x708 | -2 x 0 |
+| 1 1 0 | U11-left-right | 1202x554 | 1206x554 | +4 x 0 | 1200x554 | -2 x 0 |
+| 1 1 1 | U11-all | 1202x708 | 1206x708 | +4 x 0 | 1200x708 | -2 x 0 |
+
+Widths carry M5's +4 (LWC auto price-scale width), at the limit; heights are exact.
+
+| Check | Result | Level |
+|---|---|---|
+| T1-T7 in all 8 states x (US500, EURUSD) x (15m + one rotated timeframe: 5m, 1H, D, W, M all covered) = 32 combinations | all pass (T3 0.00 px at load and after a 1180x760 resize; T5 no overlap/clip/off-screen, right panel scrolls on purpose; T6 drawing bar clear of legend, price scale, panels; T7 Focus restores flags, boxes, plot, ranges) | browser test (test data) |
+| T4 reload in each state | same 3 flags (and keys) and plot | browser test (test data) |
+| T8 strip tooltips (6 states with a strip) | every strip control has a `title`; no tooltip element over the chart after hovering the strip; a trend line is started and finished at once, then deleted. **Native OS tooltips are not in the DOM, so Playwright cannot see them; only the DOM-level conditions are proven** | browser test (test data) |
+| S1 (36 paths from all open), S2 (36 paths from all collapsed) | 216 steps each, 0 failures; T1/T3/T5 at every step | browser test (test data) |
+| S3 200 seeded toggles + reload | 0 failures; final reload T4 ok | browser test (test data) |
+| S4 Replay running / drawing selected / mid-drag | Replay keeps its bar, selection and bar survive, drag completes cleanly (stored = memory, no leftover drag state). Note: the dragged drawing ends under the pointer in the new layout (time shifts with the width change) | browser test (test data) |
+| S5 toggle, timeframe/asset change, toggle back | 0 failures, 0.00 px | browser test (test data) |
+| G overlay + drawing SVG dumps (5 views) vs M5 | byte-identical; S stored drawings byte-identical (76a1e5a3...) | browser test (test data) |
+| V + Focus (`layout.py`), mdtabs 9 tabs | identical to M5 (800x554 plot, regions 0 delta); 51/51, no page errors | browser test (test data) |
+| tf, err, empty, test_draw, s2, s3, s3a, s3b, s3c, smoke1, shots | output identical to M5 | browser test (test data) |
+| e2e US500+EURUSD m15/h1/d1 | 0.00 px everywhere; only `ready_ms` differs | browser test (test data) |
+| s2b_m5, v3_m5 | identical to M5 except layout-dependent numbers (s2b: Focus `from` 779.6 -> 776.4 because the right panel now starts as a 40 px strip, not absent; v3: random ids) | browser test (test data) |
+
+**Known limitations / untested:** narrow-window rules (above); 1920 (M16); native tooltip rendering; strip contents are interim (T-14); the bottom bar and right strip show only a chevron until M11 and M14; tests ran at 1440x900 only (plus a 1180x760 resize for T3); Studies is an iframe; real Mac app not tested.
+
+## M7 (F5): the Chart-tab toolbar row as separate cards
+Patch script: `design/build/m7_toolbar.py`, applied to `4d38161e` (M6 HEAD `db8455c`). New SHA-256 of `app/market-desk.html`: `c860fe24b00dcb23fe6d3fe2305c16e6ddf7fee819efd7f0ca44c7b4097d294a`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`). Evidence: `docs/market-desk/m7/` (logs, shots, tests).
+
+**What changed** (Chart tab toolbar markup + CSS; four tiny state/handler edits; no chart engine, overlay, drawing, logic, other-tab or stored-data change):
+- Asset `<select>` -> asset button (symbol, "cTrader CFD", chevron, 176 x 48) opening a list. Each row is the existing `data-exsym` switch (the same handler the pick pills used). The existing `change` listener for the old select is left in place (harmless).
+- Timeframes: one segmented card, all 8 (`data-extf`, active = accent fill).
+- Price scale card (`Auto`/`Manual`, existing menu `exScHtml`: Auto, Fit visible / week / trading day / London / New York, Reset). `exPsUi` now writes the label into its own span (was the button's first text node).
+- Replay, ICT, Zones, Layers (icon), Undo, Focus cards. ICT and Zones open the existing rows of the Layers panel on their own (`exLayHtml("ict" | "zn")`); the Layers icon still opens the whole panel unchanged. Same toggles, same state, two ways in.
+- Undo card calls the existing `dkUndo()` (new `data-act="exundo"`), exactly what Cmd/Ctrl+Z does.
+- Spec "Buttons": surface.2 fill, border.strong, radius 8, hover +4% white, active accent.soft + accent text, 2 px accent focus ring. Heights are the board's (40 buttons / 48 asset and Focus), not the spec's 32 (the board and spec disagree; board wins for V).
+- Menus (asset list, scale, ICT, Zones, Layers, "...") share the existing "one open at a time, close on outside click / Escape" rules (`S.exAs` added next to `S.exLay/exSc/exMore`; ICT and Zones reuse `S.exLay` with the values `"ict"` / `"zn"`).
+- Below a 1180 px container the Replay / ICT / Zones text labels hide (icons stay) so the row keeps one line at a 1280 window. (The old `max-width:1440px` rule that hid the Replay label is gone.)
+
+**Mapping: old control -> where it is now**
+
+| Old control | Now |
+|---|---|
+| Asset `<select>` | Asset button + list (`exas`; rows `data-exsym`) |
+| Starred pick pills ("USOIL SHORT", "US100 SHORT", with session dot) | Merged into the asset list: starred first, star, session dot (suggested London / NY), LONG / SHORT bias tag, tick on the current asset. One extra click vs a pill. The list does not start loading price files for assets the old toolbar did not load (checked: err / empty tests) |
+| 8 timeframe buttons | Segmented card, same `data-extf` |
+| "Auto ▾" price-scale button + menu | Price-scale card (icon, Auto/Manual, chevron), same menu and Alt+R |
+| "Layers ▾" | Layers icon card, whole panel unchanged |
+| (no separate ICT / Zones menus existed: they were rows inside Layers) | ICT ▾ and Zones ▾ cards show those rows; Layers still has them |
+| Replay (⏪) | Replay card (`exreplay`), Shift+arrows unchanged |
+| Refresh ↻ | Icon card, right side, `exrefresh` |
+| Status note ("No 1-minute prices yet", "Weekend...", "No cTrader prices for X", "Loading prices...") | Kept, same place (fills the gap before the right-hand cards) |
+| Toolbar Offline / Live / Replay pill (`#exLive`) | **Removed.** Top-bar pill (`mdFeed()`) is the same state from the same `LV` / `EX.rp`: both give Offline (+ last time), Replay; verified in all three states. Wording differs only for Live: toolbar "● Live", top bar "Live · cTrader" |
+| "⋯" More (remove this asset's fibs) | Icon card, right side, unchanged menu |
+| Compare / Memory slots (`.exslots`, aria-hidden, empty) | Kept (empty, `display:none` while empty) |
+| Focus ⤢ | Focus card, far right, `exfocus`, F key |
+| Panels ⟩ toggle | **Removed from the toolbar.** Since M6 the right panel has its own collapse chevron / strip button (`exside`) and the `]` key is unchanged |
+| (no Chart-tab toolbar undo existed; rail undo button + Cmd/Ctrl+Z) | New Undo card -> `dkUndo()`. Rail undo button kept |
+
+**V (1440, toolbar boxes, x / width; board = pixel edges of `board-Desk-1440.png`, +-1 px):** asset 224/176 vs 224/176; timeframes 408/286 vs ~408/287; Auto 702 vs 703; Replay 807 vs 808; ICT 905 vs 905; Zones 1001 vs 1002; Layers 1115 vs 1116; Undo 1338 vs 1338; Focus 1386 vs 1386; all y/heights equal (asset 60/48, buttons 64/40, timeframes 67/34, Focus 60/48). Worst delta 1.3 px. Not on the board and added: refresh (1242) and "..." (1290) cards. Note: a re-render of `gen2.py` with the machine's own font gives card widths 2-3 px narrower and Layers at 1106 (8 px off); the PNG is the reference used here. Board asset flag icon is not drawn (no flag art in the app; M9).
+
+**Results (all `browser test (test data)`, 1440x928 viewport = 1440x900 app area, fake home, 8765 test server only)**
+
+| Check | Result |
+|---|---|
+| Every control exercised: `ctrl.py` runs 55 actions in base (`4d38161e`) and candidate and compares a state snapshot after each (sym, tf, bars, price-scale mode and range, visible range, replay time / bar count / playing, Layers / ICT stores, Drawings flag, Focus, undo history, drawing SVG size, right panel) | **55 / 55 snapshots identical.** Covers: asset switch x3 (13 rows both), 8 timeframes, Auto + all 6 Fit items + Reset, axis drag then menu Auto, Alt+R, Replay pick / start / step fwd x2 / back / Shift+Right / Shift+Left / play / pause / exit / toggle, ICT toggle + ICT setting + back, Zones toggle + All zones + back, Layers: Drawings, Positions, ICT, draw a line then Undo button, Cmd+Z, refresh, "..." menu (fib-clear item present), Focus by button / Escape / F, `]` twice, menus close on Escape and on outside click |
+| Feed pill equivalence | Offline: `Offline` = `Offline`; Replay: `Replay` = `Replay`; forced Live: top bar "Live · cTrader" (toolbar text did not redraw in that forced test, same `LV` source) |
+| V +-4 px | pass (worst 1.3 px) |
+| e2e US500, EURUSD m15 / h1 / d1 | 0.00 px everywhere; only `ready_ms` differs from M6 |
+| mdtabs | 51 / 51, 0 page errors |
+| tf, err, empty, shots, test_draw, s3a, s3b, s3c | output byte-identical to the M6 run |
+| layout (V + Focus), geom (G / S) | identical to M6 (800x554 plot; stored drawings unchanged) |
+| s2, s3 | identical after removing the " ▾" from the price-scale label (intended) |
+| s2b_m5 | identical except the label, and the **"3 future buttons" probe: 48 / 48 -> 48 / 102 at 1500 and 1280** (see limitations) |
+| v3_m5, smoke1 | v3: random id only; smoke1: Chart view text length 2945 -> 2822 (toolbar wording) |
+| T1 + T5 (+T2, T3, T4, T6, T7, T8) in states 000 and 111, US500 / EURUSD, 4 combos each (`matrix_sub.py`) | all pass; plots 800x554 / 1206x708 as M6; no toolbar overlap, every control inside the row; stored data identical |
+
+**Intended test changes** (`docs/market-desk/m7/tests/intended_test_changes.diff`; assertions kept; copies of the old tests live in `t7`, base results come from the existing M6 run of the same SHA):
+1. Every `pg.select_option("[data-exsel]", X)` (18 files) -> open the asset list and click the row (`[data-act="exas"]`, `[data-exsym="X"]`), then move the mouse off the chart (the open list leaves the pointer on the chart and the legend would show a hovered bar).
+2. `old/s2.py` step 10: the conditional click on a `US100` pill now opens the list first (the pill no longer exists).
+3. `err.py`: the "toolbar:" text reads the top-bar pill (`#mdFeed span`) because the toolbar pill is gone.
+4. New: `m7/ctrl.py` (+ `compare.py`), `m7/vshot.py`, `m7/matrix_sub.py` (matrix at 000 / 111 only).
+
+**Known limitations / for the lead**
+- **Room for the future Compare / Memory slot buttons.** At the board's 1440 layout the row is full by design; with three extra buttons the row wraps to two lines (102 px) at 1500 and 1280 where M6 stayed at 48. The 3-button probe in `s2b_m5` is informational; whoever builds those slots needs a decision (shrink, hide labels earlier, or a second row).
+- Narrow windows (< 1280, spec 7) still M16. Below a 1180 px container only the text labels hide; the row wraps instead of overlapping.
+- The asset list is two clicks where the pills were one. Starred assets are on top and tagged; the watchlist (M9) is the quick way later.
+- Asset button has no flag icon; Layers popup right-aligned to its button so it stays on screen.
+- Not tested: 1920; native tooltip rendering; touch; light theme (dark only).
+
+## M8 (F6): the Chart-tab drawing rail as an attached card
+Patch script: `design/build/m8_rail.py`, applied to `c860fe24` (M7 HEAD `d3b036f`). New SHA-256 of `app/market-desk.html`: `c92f8c7776f50bfe2d92e2289919ddcc5c0802a4f1d614b5b7089885573c7bab`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`).
+
+**What changed** (the `.exrail` node: `drwRail` markup order/separators + icon set, and CSS; no tool, engine, overlay, drawing-geometry or stored-data change):
+- The rail is a card as on the board: `--card` fill, 1 px `--line` border, radius 10, 44 px wide, full chart height (224,114 / 44 x 584 at 1440, identical to the board), 8 px top padding, 2 px gap. It was already a separate 44 px column since M5; M8 restyles it.
+- Tool buttons 32 x 32, radius 8, 16 px icons (1.5 px stroke, round caps), `--ink2` ink; hover +4% white; active = accent.soft fill + accent ink; 2 px accent focus ring.
+- Groups with 20 px hairline separators, as on the board: pointer | trend-line group | rectangle, Fibonacci, long/short | range tools, text | magnet, hide, undo, delete selected, remove all. Render order only (`drwRail` draws the same 6 `DT_GRP` groups, rectangle/channel group before Fibonacci). 12 buttons + 4 separators, so the last button lands where the board's last one does.
+- Flyout carets kept (the small corner triangle on a group button, restyled 9 px for the 32 px button); flyout panel re-skinned (card fill, `--line2` border, radius 10). Opens to the right of the rail over the chart, as before.
+- The Chart desk tab's rail (same `drwRail`) keeps its own icons, order and separators: the new behaviour applies only when the rail node is `.exrail`.
+- `drwBar` and `exBarPlace`: **no change needed.** The bar lives in the chart card (the rail is outside it), and stayed clear of the legend, price axis, time axis, toolbar and panels (below).
+
+**Icon substitutions.** From the board's set (`design/mockup/build.py IC`): pointer, trend line, ray, horizontal line, rectangle, Fibonacci, long and short (both use the board's `pos` icon, the label tells them apart), price range (the board's `measure`), text, magnet, hide (`eye`), remove all (`trash`), undo. **No board equivalent, current icon kept (scaled to 16 px):** extended line, horizontal ray, vertical line, arrow, channel, date range, delete selected (also the lock icon in `drwBar`, unchanged). The board's "..." (more) button is **not** added: nothing is hidden, so it would be a dead control (spec: "for anything that doesn't fit").
+
+**V (1440, vs board-Desk-1440 gen2 geometry):** rail card 224,114 / 44 x 584 vs 224,114 / 44 x 584 (0 px); first tool (pointer) 230,123 / 32 x 32 vs 230,123 (0 px); last tool (remove all) 230,541 vs 230,541 (0 px); separators 20 x 1 at x 236. Chart card moved 0 px (274,114 / 864 x 584).
+
+**Results (all `browser test (test data)`, 1440x928 viewport = 1440x900 app area, fake home, 8765 test server only; logs in `docs/market-desk/m8/logs/`)**
+
+| Check | Result |
+|---|---|
+| Every tool draws: 15 tools (6 group leads and every flyout item) each create 1 drawing/position, select it, show `drwBar`, and delete via the rail "Delete selected" (`rail.py`) | pass for 14. `text`: created, selected, bar shown; after the text is committed (Enter) nothing is selected, so "Delete selected" has nothing to delete: **identical in base** (diagnosed with a probe; existing behaviour, not changed) |
+| Rail state snapshot base (`c860fe24`) vs candidate (all drawings, selection, bar, magnet, hide, undo, clear prompt) | identical apart from the `made` timestamp on long/short |
+| Magnet, hide toggle on/off; undo; clear opens its prompt | as base |
+| `drwBar` clear of legend, price axis, time axis (inside chart card), toolbar, panels, rail: all 8 M6 states x US500 / EURUSD x 15m + a rotating 2nd TF (`m6/matrix.py`, T6) | 32 / 32 true |
+| Matrix T1 (plot sizes), T2, T3, T4, T5, T7 (Focus), T8 in all 8 states | all pass; stored data identical; 0 page errors |
+| e2e placement US500, EURUSD m15 / h1 / d1 | 0.00 px everywhere (output identical to M7 except `ready_ms`) |
+| G (`geom`) / S stored drawings | identical to M7 |
+| V rail card + first / last tool within +-4 px | 0 px (above) |
+| tf, err, empty, mdtabs (51 / 51), shots, test_draw, s2, s2b_m5, s3, s3a, s3b, s3c, smoke1, layout | output identical to the M7 run |
+| v3_m5 | identical except the random id of the stored text drawing |
+| `ctrl.py` (55 toolbar actions, state snapshot after each) | 55 / 55 identical to the M7 candidate run |
+
+**Tests added** (`docs/market-desk/m8/tests/`): `rail.py` (every tool + flyout shots), `vrail.py` (V), `side.py` (before/after composer), `run_m8.sh` (M7 runner + matrix, ctrl, rail), `ctrl.py` (M7 copy, writes to `m8`). Screenshots: `docs/market-desk/m8/shots/` (`rail_board_before_after.png`: board / before / after; `fly_{trend,rect,long,prange}_before_after.png`; `chart_tab_after_M8.png`).
+
+**Known limitations**
+- The trend group's lead button shows the last-used tool of that group (existing `DRW.grp` behaviour), so after a session it may show the arrow's current-style icon rather than the board's trend icon.
+- Flyout items in the trend / channel / date-range groups mix board-set icons and current ones (see substitutions).
+- The flyout opens over the chart legend area (as before).
+- Not tested: 1920; light theme (dark only); touch; the Chart desk tab's own rail was only covered by the existing R tests (it keeps its old icons).
+
+**Draft commit message**
+```
+M8 (F6): drawing rail as an attached card (44 px card, 32 px tools, 16 px board icons, grouped)
+
+Chart-tab rail restyled as a card as on board-Desk-1440: card fill/border/radius 10,
+32 px tool buttons, 20 px group separators, flyout carets, accent active state,
+16 px line icons from the board set (tools without a board equivalent keep their icon).
+Render order/separators and CSS only: drwRail click logic, drwBar/exBarPlace, DT, DT_GRP,
+DT_PAL, drawing geometry and stored data unchanged. Chart desk rail unchanged.
+
+Tests (browser test, test data): every tool draws/selects/shows drwBar/deletes (state identical
+to base); drwBar clear in all 8 M6 states on US500+EURUSD (32/32); e2e 0.00 px; G/S identical;
+V rail card and first/last tool 0 px vs board; R identical to M7; ctrl 55/55; mdtabs 51/51.
+app/market-desk.html sha256 c92f8c7776f50bfe2d92e2289919ddcc5c0802a4f1d614b5b7089885573c7bab
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+```
+
+## M9 (F3): the MARKETS watchlist (expanded card and collapsed strip)
+Patch script: `design/build/m9_watchlist.py`, applied to `c92f8c77` (M8 HEAD `81c2972`). New SHA-256 of `app/market-desk.html`: `ad02d55b3378ec7725299bb02df7c8c48e653198222f0de0ad18338f8bf26576`. Frozen SHAs unchanged (journal `e371b8db`, baselines `890332de`, `304eec7d`). Diff vs M8: 72 insertions, 2 deletions (the two `return` lines of `exLStrip` and `sideHtml` that gain one call each). Evidence: `docs/market-desk/m9/` (`logs/`, `shots/`, `tests/`).
+
+**What changed** (Chart tab left column only):
+- **Expanded:** a MARKETS section at the top of the left card (header "MARKETS", then one row per `assets()` entry; 11 on the default list, 13 in the test home, see below). Row = flag badge, symbol, Tarun's weekly bias mark, last price, % change. The current asset has the `select.row` fill and the 2 px accent bar. Calendar fold and footer stay below until M10.
+- **Collapsed strip (M6):** MARKETS label (9 px) and one 44 x 32 row per asset: flag, short code (9.5 px, 600), bias mark top right (short = down mark `#FF5C66`, long = up mark), native tooltip with symbol, price, change and bias. The list scrolls inside the strip (scrollbar hidden), so rows are never clipped; Calendar and Back up now stay pinned below.
+- **Click:** every row is a `data-exsym` button, so it runs the existing delegated handler of the M7 asset list. No new click code.
+- **Data (no new loads):** price = last close of the cached 15m series `DK.data[a].m15` (live candles reach it through `lvMerge`); % change = that price against the previous trading-day close in the cached D1 series (day buckets as `lvMerge`: `floor((t+25200)/86400)`). An asset with no cached data shows a neutral "—" (no change text). The card itself loads nothing. A 1.5 s timer refreshes the visible numbers in place (text only, no `render()`), so live ticks and background loads show.
+- **Background fill (lead T-17):** the same timer (`mdWlFill`) loads the not-yet-cached watchlist assets, **one at a time, in idle time** (`requestIdleCallback`), through the EXISTING loader `dkLoadData` (same 5 CSVs per asset: 15m, 5m, 1m, 4H, D1, same cache `DK.data`; the loader has no partial mode, so no smaller set was possible). It starts only when the chart has painted (`EX.bars.length>0`), the current asset is cached and not loading, no Replay is running and the Chart tab is the view; it never starts while another asset (or the current one) is loading, and skips if the tab changes before its idle slot. Assets with no files are remembered (`MDWF`) and keep the dash, with no page error and no retry. No `render()` is triggered by a fill.
+- **Build dependency:** `m9_watchlist.py` reads the flag SVGs from `design/mockup/build.py` and `design/mockup/gen2.py` at build time. Both are committed.
+- **Bias:** `(plans(weekOf(nyToday()))[a]||{}).bias`, the same value the Chart tab and the asset list use. long = up mark, short = down mark, wait / empty = no mark. Never derived from price.
+- **Not changed:** chart engine, overlays, drawings, plans / bias logic, session rules, stored data, other tabs.
+
+**Substitutions / decisions**
+- **Flags:** the board's SVG flag set (`design/mockup/build.py` + the extra flags in `gen2.py`) is embedded as is: US, EU, GB, JP, AU, OIL, AU (Australia), CH, CA, NZ, DXY. The index badges (500 / 100 / 30) are the board's. A custom asset not in that set (e.g. GER40 added on the Week tab) gets a neutral two-letter circle badge instead of a flag.
+- **"+" button of the board: not drawn.** The only add-asset action lives on the Week tab (`data-act="addasset"` inside its own edit state); nothing on the Chart tab can add an asset, so a "+" would be a dead control.
+- **Short codes** (strip, as `gen2.py`): US500 = 500, US100 = 100, US30, XAUUSD = XAU, USOIL = OIL, EURUSD = EUR, USDxxx = xxx (JPY, CHF, CAD), other XXXUSD = first 3 letters; custom assets = first 3 letters.
+- **Collapse chevron** (`lcb`, unchanged since M6) sits where the board's "+" is; it was not moved.
+- **Price decimals** follow the asset's own data (`D.dec`): USOIL shows 78.208 where the board mock shows 78.21.
+- **Asset count:** the test home's asset list has 13 entries (the default 11 plus USDCAD and DXY), so 13 rows are shown there. All 13 fit at 1440x900 without scrolling (card 413 px of 834).
+
+**Which assets show data in the test home:** all 13 (every asset has data files there). Opening the Chart tab (US500) shows USOIL, US100 and US500 at once only if already cached; the other rows fill in one by one within about 15 s of the first paint (22 s wait used for the shots). Assets without files keep the dash (`nodata.py`: GBPUSD 15m file moved away, row stays dash, requested once, no page error, the other 12 rows filled).
+
+**Cost of the background fill (`timing.py`, 5 runs each, fresh page per run, test server on this Mac):**
+
+| | base `c92f8c77` | candidate |
+|---|---|---|
+| time to first chart paint (reload to `EX.bars>0`), runs | 802, 662, 862, 690, 949 ms (median 802) | 553, 523, 613, 546, 630 ms (median 553) |
+| e2e `ready_ms` (6 values) | 54 84 55 66 51 51 | 57 81 53 68 67 54 |
+| CSV reads per run | 39-44 | 89-94 (+50 = 10 assets x 5 files) |
+| CSV bytes per run | 11.7-12.0 MB | 14.3-14.5 MB (+2.6 MB) |
+| extra request paths (net log) | - | 50, all `readFile` of `<code>_{15m,5m,1m,4H,D1}_ET.csv` in `data_live`; no other URL, no new format |
+
+The current asset is not slowed: candidate paint was not slower than base (the candidate runs ran second, so file-cache warmth may help it; the point is no slowdown beyond noise). `ready_ms` is within noise. Extra cost = 50 file reads / 2.6 MB per Chart-tab open, spread over about 15 s, plus each cached asset being merged by `lvTick` every second while live (existing behaviour for cached assets).
+
+**D (source cross-check; `watch.py`)**
+- 13 / 13 rows (price text, % text, bias) equal values recomputed in the test from `DK.data` (own implementation of last close and previous D1 close) and the stored plan `S.weeks[weekOf(today)].plans`. After the background fill all 13 rows have data (every asset that has files shows price + change; assets without files keep the dash).
+- Week tab cross-check: for every asset the Week tab's bias button (`data-wbias`) equals the row's mark (13 / 13); S.ws is the current week.
+- Bias edit on the Week tab (US30 none to long, US500 short to none): the card shows US30 long / US500 no mark; the strip shows the long mark; US500 set back to short: strip mark colour `rgb(255,92,102)` = `#FF5C66`.
+- Live in-place refresh: changing the cached last close of US500 updates the row text within 1.5 s with 0 extra `render()` calls.
+- 58 PASS lines, 0 fail (`logs/watch.txt`).
+- **Request log** (`net_base.json`, `net_cand.json`; every POST body, `live.json` excluded, Chart tab opened on US500, 16 s): base 33 distinct requests / 62 total; candidate 83 distinct / 109 total. All 50 extra paths are `readFile` of the 5 loader CSVs of the 10 other assets; the 33 base requests are all still present. (This replaces the first-build comparison, which was identical by design before T-17.)
+
+**Click (`click.py`):** for all 13 assets, a watchlist row gives the same state snapshot as the M7 asset-list row (symbol, timeframe, bar count, visible range, price range, legend, scale, stored selection keys, drawing SVG size, localStorage `sfpExSym`/`sfpExTf`, menu flags), in the expanded state (13 / 13 identical) and in the strip state (13 / 13 identical). Replay / fib state reset as the list does (same handler).
+
+**V (1440x900 app area, vs board-Desk-1440 / board-U11-left; `vwl.py`; board numbers from `gen2.py`, limit +-4 px):**
+
+| Item | Board | App | Delta |
+|---|---|---|---|
+| Left card | 6,60 / 212 wide | 6,60 / 212 wide | 0 |
+| Header (14 + 24 + 8) | first row top 107 | first row top 107 | 0 |
+| Rows (all 13) | top 107 + 28 i, x 13, 198 x 28 | same | 0 |
+| Row columns | icon 18, name 42, price right 162, change right 206 | same | 0 |
+| Fonts | 12 / 12 / 11 | 12 / 12 / 11 | 0 |
+| Selected row | `#11263C` | `#11263C` | 0 |
+| Strip card | 56 wide | 56 wide | 0 |
+| Strip rows (all 13) | first top 120, 44 x 32, pitch 34, x 12 | same | 0 |
+| Strip code / flag / label | 9.5 px / 16 (14 first flag of a pair) / 9 px | same | 0 |
+| Strip at 560 px high | scrolls, never clips | list scrolls to the last row inside its box; Back up now still visible | n/a |
+
+Screenshots (`shots/`): `left_expanded_board_before_after.png` and `left_strip_board_before_after.png` (board / before M8 / after M9), `chart_tab_after_M9.png`, `chart_tab_strip_after_M9.png`. The board lists US500, USOIL, US100, XAUUSD first; the test home lists assets in its own settings order (EURUSD first), so rows differ in order only.
+
+**R (all `browser test (test data)`; logs in `logs/`; compared with the M8 logs of the same base `c92f8c77`):**
+
+| Check | Result |
+|---|---|
+| layout (V + Focus), geom (G / S), mdtabs (51 / 51), e2e (US500, EURUSD m15 / h1 / d1), tf, empty, matrix (8 states T1-T8), ctrl (55 toolbar actions), rail (every tool), shots, test_draw, s2, s2b_m5, s3, s3a, s3c, smoke1 | output byte-identical to the M8 run (e2e: `ready_ms` ignored) |
+| e2e placement | 0.00 px everywhere |
+| err | **line 4 differs (obsolete precondition, replaced; see below)**; all other lines identical |
+| s3b, v3_m5 | identical except the scrubbed path text in s3b and the random id of the stored text drawing in v3_m5 |
+| M6 matrix T1 / T5 in states 100 and 000 (inside the 8-state matrix) | pass; plots 800x554 (US500) / 794x554 (EURUSD) in 000, 956x554 / 950x554 in 100, as M8 |
+
+**Obsolete test, replaced (`err.py` step 4):** the test removed `NZDUSD_15m_ET.csv` after the page had loaded, then selected NZDUSD and expected "No cTrader prices" and 0 bars. With the background fill NZDUSD is already cached by then, so the chart shows the cached bars (the same thing the base does for an asset visited in the last 60 s). The replacement moves the file away BEFORE the page loads (all assertions unchanged); its output is identical to the M8 `err.txt` for all 6 steps (`logs/err_replacement.txt`; the run's own `logs/err.txt` keeps the old-precondition result).
+
+**Intended test changes** (`tests/intended_test_changes.diff`, copies of the M8 tests under `t9/`): the existing tests click `[data-act="exas"]` and then `[data-exsym="X"]`. Since M9 the same attribute is on the watchlist rows, so that selector matches two elements (Playwright strict mode). The click selectors were scoped to the asset list, `.exas [data-exsym=...]` (36 changed lines plus the err.py change above; the diff covers 27 files, the rest are the `out/m9` path changes); assertions unchanged. `ctrl.py`, `rail.py`, `vrail.py` write to `out/m9`.
+
+**Failures and unlogged probes (reported plainly)**
+- First `vwl.py` run (kept as `logs/vwl_run1_FAIL_obsolete_flag_expectation.txt`): 7 FAIL lines. The test expected a 16 px first flag on every strip row; the board draws the first flag of a currency pair at 0.86 x 16 = 14 px (`gen2.py sym()`), and the app does the same. Expectation fixed; 76 PASS, 0 fail.
+- An early `click.py` run overlapped in time with a regression run on the single test server and reported a strip DIFF (`logs/click_run_overlapped_with_regression_DIFF.txt`); not valid evidence. `click.py` was re-run alone after the T-17 change: 13 / 13 identical in both states (`logs/click.txt`).
+- The first M9 build (before T-17, SHA `8fac4332`) was fully tested too (regression byte-identical to M8, D 56 PASS, V 76 PASS, click 13 / 13); its logs were replaced by the T-17 build's, which re-ran D, V, click and the whole regression.
+- `err` step 4 changed with T-17 (above), diagnosed as a test precondition, not a regression.
+- Unlogged probes: `t9/probe.py`, `probe2.py`, `probe3.py` (DOM geometry, request listing), two screenshot probes, and the first strip-screenshot script (3 s wait, showed only one filled row; replaced by `stripshot.py` with a 22 s wait). Output not kept.
+
+**Known limitations / not tested**
+- Rows fill in over about 15 s after the first paint (one asset at a time); until then they show the dash. Time and cost on the real Mac with the real data folder (more or larger files) are untested.
+- % change uses the previous D1 close of the cached series; its definition (session day, 17:00 ET roll) follows the app's own D1 labels and has not been compared with cTrader's daily change. Not tested live.
+- Custom (non-board) assets use the neutral badge.
+- Native tooltip rendering (only the `title` text is checked); 1920; touch; the narrow-window collapse rule (still M16).
+- The collapse chevron stays where M6 put it, not at the board's "+" position.
+- Evidence is browser test (test data) only.
+
+**Draft commit message**
+```
+M9 (F3): MARKETS watchlist in the left column (expanded card + collapsed strip)
+
+Chart tab left column: a MARKETS section above the calendar fold (rows of flag badge,
+symbol, weekly-bias mark, last price, % change) and the same assets with short codes and
+bias marks in the 56 px strip (32 px rows, 9.5 px codes, short mark #FF5C66, native tooltips,
+scrolls inside the strip). Rows are data-exsym buttons: the M7 asset-list handler runs.
+Price and change read DK.data (cached/live candles), bias only plans(). After the first
+chart paint the uncached assets are loaded one at a time in idle time with the existing
+loader dkLoadData (no render, never while another load runs; assets without files keep a dash).
+The board's "+" is not drawn (no add-asset action on the Chart tab). Chart engine, overlays,
+drawings, plans and other tabs unchanged. The patch script needs design/mockup/build.py and
+gen2.py (flag SVGs) at build time.
+
+Tests (browser test, test data): D 13/13 rows equal DK.data / plans() / Week tab incl. a bias
+edit, all 13 filled; first paint not slower (median 553 vs 802 ms), +50 CSV reads / +2.6 MB
+per open; click: row == asset list for 13 assets, expanded and strip; V rows 0 px vs board;
+R identical to M8 except err step 4 (obsolete precondition, replaced); e2e 0.00 px; M6 matrix pass.
+app/market-desk.html sha256 ad02d55b3378ec7725299bb02df7c8c48e653198222f0de0ad18338f8bf26576
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+```
+
 ## M2W: Week, Charts, Calendar, Studies finish pass (requested by Tarun 15 Dec ~23:05 IST; on a branch for review, not on `main`)
 **Scope (Tarun):** the Week tab first, then the tabs before the Chart tab. The Chart tab, Chart desk, Journal and every tab after them are **not touched**.
 **Team:** manager (scope contract), designer (design brief), coder (change script), reviewer (approved, no blocking findings), tester (jsdom harness).
@@ -89,3 +543,28 @@ Production artifact not touched. No other file changed.
 | Actual Mac / live cTrader | not tested | — |
 
 Known low items (reviewer): Week button hover is very subtle; at ~1100–1300 px with the sidebar open the weekly-profile buttons wrap to two rows (also before); a non-today "auction" tag chip is invisible on the day-header band (text still readable).
+
+## Merge of PR #2/#3 (Claude Duet): GitHub `main` into the M2–M9 line (DECISIONS T-18, T-21)
+**Why:** PR #2 (M2W, `637f311`) and PR #3 (Week timeline, `07ffc8a` + `ab83aba`) were built on M1, so `main` and the M2–M9 line diverged in `app/market-desk.html` and this log. This merge commit has `main` (`15dc8db`) as its second parent. Both histories above are kept unchanged.
+
+**How `app/market-desk.html` is built** (reproducible from the repo root):
+1. start from the M9 build `ad02d55b…` (`git show 8148289:app/market-desk.html`);
+2. `python3 design/build/m9m_merge_m2w.py`: M2W's script ported to M9 → `db750eed719da239168838fe1a3f0b8f895440ca315fee8a6c6b0f4aeb756903`;
+3. `python3 design/build/m9m2_week_timeline.py`: PR #3's 10 hunks, byte for byte, plus 4 shell adaptations → **`9539ccd4f1db7146c21fa27e98b0f38892d9d31af5018a312bada3a62b1c2c98`**.
+
+Both scripts refuse to run twice and stop if an anchor is not found exactly once. The overlaps, what won and why: `docs/market-desk/m9m/OVERLAPS.md`. In short: Week/Charts/Calendar/Studies content is main's; the top bar, Chart tab and left column are M3–M9's; not ported: M2W's hex chart colours in `chMount` (M2 tokens kept, so the Charts axis text stays `#D1D4DC`); adapted to the shell: `100vh` → `var(--mdh)` (4 rules) and the week timeline's width/height formulas (old 268 px sidebar → 224 px left column; height below the 54 px top bar and the 28 px Mac drag strip).
+
+| Check | Result | Level |
+|---|---|---|
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | — |
+| Rebuild from M9 with the two scripts | same SHA `9539ccd4…`; second run of each script refuses | static |
+| Change set vs the PRs | merged − M9M = PR #3's diff except the 4 listed adaptations; M9M − M9 = M2W's diff except `chMount` colours and 2 heights | static |
+| `tests/jsdom/run_all.sh`, base = M9 | **PASS**: Chart tab (`exec`), Chart desk, Journal, Review, Insights and the left column on all 9 tabs byte-identical to M9; Week matches `plan_hooks.json`; Charts hooks/controls/order unchanged; 0 page errors; csslint PASS (372 added rules, all scoped, 0 changed/removed, no `:root` change, 0 new colour literals) | jsdom (test data) |
+| Week, Charts, Calendar, Studies vs main's app (`15dc8db`) | **byte-identical** rendered HTML (plan, plan.wsel-2nd, charts, charts.chsym-2nd, cal, cal.asset-EURUSD, study) | jsdom (test data) |
+| `run_all.sh`, base = main | FAIL as expected, **only** from the shell: the left column on 9 tabs (M3+M4), the Chart tab (M5–M9), Journal `—` colour (M2 carry-forward), and csslint flags M2–M9's own unscoped CSS. The harness was not changed; the merge is checked against M9 for those parts instead | jsdom (test data) |
+| `tests/jsdom/week_timeline.js` | **PASS 97/97** (unchanged test) | jsdom (test data) |
+| 9 views rendered | 0 page errors, 0 console errors | jsdom (test data) |
+| Timeline geometry at 1440×900 (ad-hoc jsdom render with that window size) | lanes 745 px wide (main 701: +44 = 268 → 224 px left column); main lane 336 px tall in Mac-app mode (main 418: −82 = top bar + drag strip) | jsdom (computed attributes only) |
+| Contrast audit `design/audit/contrast.py` | runs without a browser: 0 FAIL in the proposed set; I9/I10 decorative by decision (D, E); `contrast.json` unchanged. It audits the chart colour table, which this merge does not change | calculation |
+| V ±4 px, e2e 0.00 px placement, screenshots, Week fit at 1440/1920 | **not run here (no browser)** | — |
+| Actual Mac / live cTrader | not tested | — |

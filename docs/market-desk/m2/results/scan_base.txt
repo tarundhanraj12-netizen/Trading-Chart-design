@@ -1,0 +1,95 @@
+Week text 296 fail 12 | line/icon 21 fail 0 | light surfaces 4 | decorative 0 | errors 0
+   T {'p': 'div.wkev>span.mono', 't': '08:00–08:30', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span', 't': 'Core PPI m/m, PPI m/m', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'span>b', 't': 'US100', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span.mono', 't': '08:00–08:30', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span', 't': 'Core Retail Sales m/m, Retail ', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'span>b', 't': 'US100', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span.mono', 't': '08:00–08:30', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span', 't': 'Philly Fed Manufacturing Index', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'span>b', 't': 'US100', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span.mono', 't': '09:30–10:00', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'div.wkev>span', 't': 'Revised UoM Consumer Sentiment', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   T {'p': 'span>b', 't': 'US100', 'fs': 12.5, 'r': 1.02, 'need': 4.5, 'fg': '242,245,249', 'bg': '238,242,253'}
+   S div.wkday>div.wkev.p1
+   S div.wkday>div.wkev.p1
+   S div.wkday>div.wkev.p1
+   S div.wkday>div.wkev.p1
+Charts text 116 fail 0 | line/icon 21 fail 0 | light surfaces 0 | decorative 0 | errors 0
+Calendar text 319 fail 9 | line/icon 67 fail 7 | light surfaces 0 | decorative 0 | errors 0
+   T {'p': 'div.ec-ts>button.ec-t', 't': 'Low', 'fs': 13, 'r': 2.7, 'need': 4.5, 'fg': '82,90,102', 'bg': '13,18,26'}
+   T {'p': 'button.ec-day>span', 't': 'Dec 13', 'fs': 12, 'r': 2.95, 'need': 4.5, 'fg': '90,99,111', 'bg': '17,23,31'}
+   T {'p': 'div.ec-dots>span.m', 't': '—', 'fs': 12, 'r': 2.95, 'need': 4.5, 'fg': '90,99,111', 'bg': '17,23,31'}
+   T {'p': 'button.ec-day>span', 't': 'Dec 14', 'fs': 12, 'r': 2.98, 'need': 4.5, 'fg': '89,97,109', 'bg': '13,18,26'}
+   T {'p': 'tr.ec-r>td.ec-tm.mono', 't': '8:30am', 'fs': 13.5, 'r': 3.48, 'need': 4.5, 'fg': '100,107,116', 'bg': '13,18,26'}
+   T {'p': 'tr.ec-r>td.ec-tm.mono', 't': 'After close', 'fs': 13.5, 'r': 3.48, 'need': 4.5, 'fg': '100,107,116', 'bg': '13,18,26'}
+   T {'p': 'td.ec-cc>span.ec-ix', 't': 'US500', 'fs': 10.5, 'r': 3.46, 'need': 4.5, 'fg': '102,110,119', 'bg': '17,23,31'}
+   T {'p': 'tr.ec-r>td.ec-tm.mono', 't': '2:00am', 'fs': 13.5, 'r': 3.48, 'need': 4.5, 'fg': '100,107,116', 'bg': '13,18,26'}
+   T {'p': 'span>b', 't': 'Now 3:35am ET', 'fs': 10, 'r': 2.97, 'need': 4.5, 'fg': '255,255,255', 'bg': '34,154,250'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(224, 48, 30)'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(224, 48, 30)'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(224, 48, 30)'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(240, 138, 36)'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(124, 92, 255)'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(224, 48, 30)'}
+   L {'p': 'svg.ec-f>path', 'r': 1.01, 'stroke': 'rgba(0, 0, 0, 0.18)', 'so': 0.09, 'big': False, 'fill': 'rgb(240, 138, 36)'}
+Studies text 72 fail 0 | line/icon 21 fail 0 | light surfaces 0 | decorative 0 | errors 0
+Chart text 130 fail 21 | line/icon 40 fail 2 | light surfaces 0 | decorative 7 | errors 0
+   T {'p': 'div.exg>span#exLive.exlive.off', 't': 'Offline', 'fs': 12, 'r': 4.04, 'need': 4.5, 'fg': '178,106,0', 'bg': '35,26,12'}
+   T {'p': 'svg.exov>text', 't': 'M O N', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.exov>text', 't': '00:00', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.exov>text', 't': '08:30', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.exov>text', 't': '09:30', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.exov>text', 't': 'W.O.', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.exov>text', 't': 'M.O.', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'button.exc>b', 't': 'Sell · New York', 'fs': 12.5, 'r': 3.34, 'need': 4.5, 'fg': '198,40,40', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '12-11 16:45', 'fs': 12, 'r': 2.98, 'need': 4.5, 'fg': '156,39,176', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '−1.00R', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'svg.drw>text', 't': '−1.00R', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'svg.drw>text', 't': '−1.00R', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   L {'p': 'svg.drw>line', 'r': 2.98, 'stroke': 'rgb(156, 39, 176)', 'so': 1, 'big': True, 'fill': 'rgb(0, 0, 0)'}
+   L {'p': 'svg.drw>line', 'r': 2.98, 'stroke': 'rgb(156, 39, 176)', 'so': 1, 'big': True, 'fill': 'rgb(0, 0, 0)'}
+Chart desk text 114 fail 11 | line/icon 51 fail 3 | light surfaces 0 | decorative 1 | errors 0
+   T {'p': 'span>button.dk-tb', 't': '15m', 'fs': 13, 'r': 3.83, 'need': 4.5, 'fg': '41,98,255', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '0 (1.07430)', 'fs': 11, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '0.705 (1.07665)', 'fs': 11, 'r': 3.83, 'need': 4.5, 'fg': '41,98,255', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '1 (1.07764)', 'fs': 11, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '−0.00333 (-0.31%) · 33.3 pips', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'svg.drw>text', 't': '12-14 01:00', 'fs': 12, 'r': 4.45, 'need': 4.5, 'fg': '120,123,134', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': 'London low', 'fs': 13, 'r': 3.83, 'need': 4.5, 'fg': '41,98,255', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '12-11 16:45', 'fs': 12, 'r': 2.98, 'need': 4.5, 'fg': '156,39,176', 'bg': '13,18,26'}
+   T {'p': 'svg.drw>text', 't': '−1.00R', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'svg.drw>text', 't': '−1.00R', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'svg.drw>text', 't': '−1.00R', 'fs': 12, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   L {'p': 'svg.drw>line', 'r': 2.46, 'stroke': 'rgb(41, 98, 255)', 'so': 0.7, 'big': True, 'fill': 'rgb(0, 0, 0)'}
+   L {'p': 'svg.drw>line', 'r': 2.98, 'stroke': 'rgb(156, 39, 176)', 'so': 1, 'big': True, 'fill': 'rgb(0, 0, 0)'}
+   L {'p': 'svg.drw>line', 'r': 2.98, 'stroke': 'rgb(156, 39, 176)', 'so': 1, 'big': True, 'fill': 'rgb(0, 0, 0)'}
+Journal text 340 fail 19 | line/icon 22 fail 0 | light surfaces 0 | decorative 0 | errors 0
+   T {'p': 'tr.nd>td.mono.n', 't': 'F -0.4%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.nd>td.mono.n', 't': 'P 0.2%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'F 2.1%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'P 2.0%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'F 1.9%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'P 1.8%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'F 2.6%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'P 2.5%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.nd>td.mono.n', 't': 'F 4.6%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.nd>td.mono.n', 't': 'P 4.6%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'F 3.4%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+   T {'p': 'tr.past>td.mono.n', 't': 'P 3.6%', 'fs': 13, 'r': 2.44, 'need': 4.5, 'fg': '76,84,96', 'bg': '13,18,26'}
+Review text 493 fail 18 | line/icon 22 fail 0 | light surfaces 0 | decorative 0 | errors 0
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvpl.none', 't': 'Not in my plan', 'fs': 12.5, 'r': 4.17, 'need': 4.5, 'fg': '179,98,0', 'bg': '13,18,26'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+   T {'p': 'div.rvh>span.rvres', 't': 'Stopped out · −1.00R · −$250', 'fs': 12.5, 'r': 3.9, 'need': 4.5, 'fg': '255,255,255', 'bg': '242,54,69'}
+Insights text 160 fail 0 | line/icon 24 fail 0 | light surfaces 0 | decorative 0 | errors 0
+TOTAL problems 106
+exit 0

@@ -1,0 +1,6 @@
+1m with no 1-minute prices: No 1-minute prices yet | 1-minute candles come from the cTrader live feed program on your Mac (about the last 24 hours). Other timeframes work as usual.
+switch to 15m: (none)
+asset with no price file: No cTrader prices for NZDUSD | The chart reads ~/TradingCharts/data_live/NZDUSD_15m_ET.csv. Check that the JournalExporter cBot has exported it, then press ↻. | corner: ''
+file back + refresh: (none) | bars 1056
+page errors: []
+exit 0

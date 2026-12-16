@@ -1,0 +1,19 @@
+--- out/mdtabs_before_T7.py	2026-12-15 13:02:58
++++ t/m3/mdtabs.py	2026-12-15 13:02:58
+@@ -1,4 +1,4 @@
+-# MAC COPY of handover/t/m3/mdtabs.py. Changes: Chrome executable path (/usr/bin/google-chrome -> Mac Google Chrome), '--no-sandbox' launch arg DROPPED (Chrome sandbox stays on), /tmp/fh -> <work>/fh, /tmp/t -> <work>/harness/out. Test logic unchanged.
++# MAC COPY of handover/t/m3/mdtabs.py. INTENDED TEST CHANGE (DECISIONS T-7): 'left column 212 px' (#side width) replaced by 'left card 212 px (+-4)' + left gutter 6 + card->main gutter 6. Changes: Chrome executable path (/usr/bin/google-chrome -> Mac Google Chrome), '--no-sandbox' launch arg DROPPED (Chrome sandbox stays on), /tmp/fh -> <work>/fh, /tmp/t -> <work>/harness/out. Test logic unchanged.
+ """M3+M4 shell test (replaces the nav-collapse parts of tabs.py, which tested the removed sidebar)."""
+ import asyncio,json
+ from playwright.async_api import async_playwright
+@@ -44,8 +44,8 @@
+         t1=await pg.evaluate("document.querySelector('#mdClock').innerText");chk("NY clock shown", "New York" in t1, t1)
+         f=await pg.evaluate("document.querySelector('#mdFeed').className");chk("feed pill shows a state", any(x in f for x in ["on","off","idle","rp"]), f)
+         # shell geometry at 1440x900
+-        g=await pg.evaluate("(()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)]};return {top:r('.mdtop'),side:r('#side'),scroll:document.documentElement.scrollHeight-innerHeight}})()")
+-        chk("top bar 54 px high", g['top'][3]==54, g); chk("left column 212 px", g['side'][2]==212, g); chk("no page scroll", g['scroll']==0, g)
++        g=await pg.evaluate("(()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)]};return {top:r('.mdtop'),side:r('#side'),main:r('#main'),scroll:document.documentElement.scrollHeight-innerHeight}})()")
++        chk("top bar 54 px high", g['top'][3]==54, g); chk("left card 212 px (+-4)", abs(g['side'][2]-212)<=4, g); chk("left gutter 6 px", g['side'][0]==6, g); chk("gutter card->main 6 px", g['main'][0]-(g['side'][0]+g['side'][2])==6, g); chk("no page scroll", g['scroll']==0, g)
+         chk("no page errors", not errs, errs)
+         await b.close()
+     print("PASS",len(ok),"FAIL",len(fail))
