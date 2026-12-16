@@ -1320,9 +1320,9 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2 .exrpn .mzfc ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 .exw2 .exrpn .mzfc li{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .exw2 .exrpn .mzfc .mono{color:var(--ink);font-variant-numeric:tabular-nums}
-.exw2 .exrpn .mzfc .dot{display:inline-block;width:7px;height:7px;border-radius:2px;margin:0 4px 0 2px;vertical-align:1px;background:var(--line)}
-.exw2 .exrpn .mzfc .dot.hi{background:var(--red)}
-.exw2 .exrpn .mzfc .dot.md{background:var(--ambd)}
+.exw2 .exrpn .mzfc .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 4px 0 2px;vertical-align:1px;background:var(--line)}
+.exw2 .exrpn .mzfc .dot.hi{background:var(--dn)}
+.exw2 .exrpn .mzfc .dot.md{background:var(--warn)}
 .exw2 .exrpn .mzf.mzo .mzfc{color:var(--mut)}
 .mkl .mkr{grid-template-columns:auto minmax(0,1fr) minmax(56px,auto) minmax(44px,auto);padding:0 3px}
 .mkl .mkr>.mkn,.mkl .mkr>.mkp,.mkl .mkr>.mkq{min-width:0}
@@ -2370,7 +2370,7 @@ const EXSR=r=>r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓";
 function exSfRpTx(k){if(!EX.rp||EX.rp.t==null)return"";const d=exDayOf(EX.rp.t),t=nyToday();
   return"Replay on "+DN3(d)+" "+d.slice(5)+": "+(k==="tf"?"this is today ("+DN3(t)+" "+t.slice(5)+"), not the replay day":"these are today’s rules ("+DN3(t)+" "+t.slice(5)+"), not the replay day’s")}
 const exSfRpHtml=k=>{const t=exSfRpTx(k);return'<p class="mzn mzrp" data-mzrp="'+k+'"'+(t?"":" hidden")+'>'+esc(t)+'</p>'};
-function exSsHtml(cur){const R=cur&&cur.R,ny=!!(R&&cur.g&&cur.g.ny),wd=dt(nyToday()).getUTCDay(),lab=wd===0||wd===6?"Next trading day":"Today";
+function exSsHtml(cur){const R=cur&&cur.R,ny=!!(R&&cur.g&&cur.g.ny),lab="Today";
   const w=(on,n,t)=>'<div class="mzw'+(on?" on":"")+'"><b>'+n+'</b><span>'+t+' ET</span>'+(on?'<em>'+lab+'</em>':"")+'</div>';
   return'<details class="mxc" data-exsec="ses"'+(exCo("ses")?" open":"")+'><summary class="mxh"><span class="mxt">Sessions</span><span class="mzsy">'+esc(EX.sym)+'</span>'+mxChev()+'</summary><div class="mxb">'+exSfRpHtml("ses")+
     (R?'<div class="mzb" title="London is the default; a ✗ rule suggests New York">'+w(!ny,"London","02:00–05:00")+w(ny,"New York","07:00–10:00")+'</div>'+
