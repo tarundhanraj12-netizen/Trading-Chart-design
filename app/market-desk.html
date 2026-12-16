@@ -546,7 +546,6 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exasr .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line2);margin:0;flex:none}.exasr .dot.ny{background:var(--red)}.exasr .dot.ld{background:var(--teal)}
 .exasr .exst{font-style:normal;color:var(--star);font-size:12px}
 .exbt2{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px}.exbt2.lg{background:var(--accs);color:var(--acc)}.exbt2.sh{background:var(--loss);color:var(--los)}
-.tblay .exlayp{left:auto;right:0}
 @container (max-width:1180px){.tbb .tbl.tbx{display:none}}
 /* MARKET DESK M8 */
 /* ---------- MARKET DESK M8: drawing rail as an attached card (board-Desk-1440 rail) ---------- */
@@ -1184,6 +1183,41 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .lstrip .lsf.open i{border:1.5px solid color-mix(in srgb,var(--mut) 70%,var(--card));color:var(--mut)}
 @media(max-width:860px){.lstrip .lsfl,.lstrip .lsql{flex-direction:row}.lstrip .lsdv{display:none}}
 </style>
+<style>
+/* MARKET DESK M11: right panel shell (Context / Drawings / Layers tabs) and its collapsed strip (board-Desk-1440, spec §5 and §7) */
+.exw2 .exside.exrpn{padding:0;gap:0;overflow:hidden}
+.exw2 .exrpn .exrt{flex:none;display:flex;align-items:flex-end;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--line)}
+.exw2 .exrpn .exrtb{position:relative;flex:none;height:34px;padding:0 12px;border:0;border-radius:7px 7px 0 0;background:transparent;color:var(--ink2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.exw2 .exrpn .exrtb:hover{color:var(--ink)}
+.exw2 .exrpn .exrtb.on{background:var(--accs);color:var(--acc);font-weight:600}
+.exw2 .exrpn .exrtb.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
+.exw2 .exrpn .exrtb:focus-visible,.exw2 .exrpn .exds:focus-visible,.exw2 .exrpn .exdx:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.exw2 .exrpn .exrt .exsx{position:static;align-self:center;flex:none;width:26px;height:26px;margin:0 0 4px auto;z-index:auto}
+.exw2 .exrpn .exrpb{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.exw2 .exrpn .exlayt{position:static;width:auto;max-height:none;overflow:visible;border:0;border-radius:0;box-shadow:none;background:none;padding:0;z-index:auto}
+.exw2 .exrpn .exdlc{margin:0 0 2px;font-size:12px}
+.exw2 .exrpn .exdlu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.exw2 .exrpn .exdr{display:flex;align-items:center;gap:2px;border-radius:8px}
+.exw2 .exrpn .exdr.on{background:var(--sel)}
+.exw2 .exrpn .exds{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:12.5px;text-align:left}
+.exw2 .exrpn button.exds{cursor:pointer}
+.exw2 .exrpn button.exds:hover{background:var(--soft)}
+.exw2 .exrpn .exdr.on button.exds:hover{background:none}
+.exw2 .exrpn .exdsw{flex:none;width:10px;height:10px;border-radius:3px}
+.exw2 .exrpn .exdnm{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.exw2 .exrpn .exdnm small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exw2 .exrpn .exdx{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer}
+.exw2 .exrpn .exdx:hover{background:var(--soft);color:var(--dn)}
+.exw2 .exrpn .exdx svg{display:block}
+.exw2 .exside.exstrip .exrsd{display:block;flex:none;width:22px;height:1px;margin:4px 0;background:var(--line)}
+.exw2 .exside.exstrip .exrs{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;font:inherit}
+.exw2 .exside.exstrip .exrs:hover{background:var(--accs);color:var(--ink)}
+.exw2 .exside.exstrip .exrs:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.exw2 .exside.exstrip .exrs svg{display:block}
+.exw2 .exside.exstrip .exrsn{position:absolute;right:-3px;top:-2px;min-width:14px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:var(--accf);color:var(--onacc);font-size:10px;font-weight:700;line-height:13px;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.exw2 .exside.exstrip .exrsd{width:1px;height:22px;margin:0 4px}}
+/* END MARKET DESK M11 */
+</style>
 </head>
 <body>
 <div class="drag"></div>
@@ -1375,6 +1409,8 @@ const DN3=d=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt(d).getUTCDay()];
    only the place on screen changed: compact toolbar, large chart, collapsible right sidebar (closed by default), Layers menu, Focus Mode. */
 const EXL0={ict:true,zones:true,pos:true};let EXLAY=Object.assign({},EXL0);try{Object.assign(EXLAY,JSON.parse(localStorage.getItem("sfpExLay")||"{}"))}catch(e){}
 try{S.exSide=localStorage.getItem("sfpExSide")!==""}catch(e){}
+/* MARKET DESK M11: the right panel's tab (Context / Drawings / Layers), its own key */
+try{S.exRTab=localStorage.getItem("sfpExRTab")}catch(e){}if(S.exRTab!=="drw"&&S.exRTab!=="lay")S.exRTab="ctx";
 /* MARKET DESK M6: independent collapse (left / right / bottom); each remembered under its own key, all open on first launch */
 try{S.exL=localStorage.getItem("sfpExL")==="1";S.exB=localStorage.getItem("sfpExB")==="1"}catch(e){}
 const exI=(p,z)=>'<svg width="'+(z||14)+'" height="'+(z||14)+'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -1507,7 +1543,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
     '<button type="button" class="tbb'+(EX.rp||EX.rpPick?" on":"")+'" data-act="exreplay" title="Bar replay (Shift+←/→ steps)" aria-label="Replay">'+exIt("replay",15)+'<span class="tbl tbx">Replay</span></button>'+
     '<div class="exlayw"><button type="button" class="tbb'+(S.exLay==="ict"?" on":"")+'" data-act="exict" aria-haspopup="dialog" aria-expanded="'+(S.exLay==="ict")+'" aria-label="ICT" title="ICT levels">'+exIt("ict",15,"var(--acc)")+'<span class="tbl tbx">ICT</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exLay==="ict"?exLayHtml("ict"):"")+'</div>'+
     '<div class="exlayw"><button type="button" class="tbb'+(S.exLay==="zn"?" on":"")+'" data-act="exzn" aria-haspopup="dialog" aria-expanded="'+(S.exLay==="zn")+'" aria-label="Zones" title="Zones">'+exIt("zones",15,"var(--dn)")+'<span class="tbl tbx">Zones</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exLay==="zn"?exLayHtml("zn"):"")+'</div>'+
-    '<div class="exlayw tblay"><button type="button" class="tbi'+(S.exLay===true?" on":"")+'" data-act="exlay" aria-haspopup="dialog" aria-expanded="'+(S.exLay===true)+'" aria-label="Layers" title="Layers">'+exIt("layers",16)+'</button>'+(S.exLay===true?exLayHtml():"")+'</div>'+
+    '<div class="exlayw tblay"><button type="button" class="tbi'+(S.exSide&&S.exRTab==="lay"?" on":"")+'" data-act="exlay" aria-label="Layers" title="Layers (right panel)">'+exIt("layers",16)+'</button></div>'+
     '<span class="exnote">'+(cur&&cur.D&&EX.tf==="m1"&&!((DK.data[cur.a]||{}).m1||[]).length?"No 1-minute prices yet: they come from the cTrader live feed on your Mac":cur&&cur.D===null?"Loading prices…":cur&&cur.D===false?"No cTrader prices for "+esc(cur.a):(wd===0||wd===6)?"Weekend: rules read for the next trading day":"")+'</span>'+
     '<div class="exslots" data-slots="compare memory" aria-hidden="true"></div>'+
     '<button type="button" class="tbi tbr" data-act="exrefresh" title="Reload the latest cTrader prices and calendar" aria-label="Refresh chart">'+exIt("refresh",16)+'</button>'+
@@ -1517,11 +1553,11 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
   EX.tfHide=EX_TF[EX.tf][1]>1860;
   /* sidebar: Session (the Rules panel), Be active this week, Zones (the All zones list) */
   let sd="";if(S.exSide){const op=k=>(S.exSec||{})[k]!==false;
-    sd='<aside class="exside" aria-label="Panels"><button type="button" class="exsx" data-act="exside" aria-expanded="true" aria-label="Collapse the right panel" title="Collapse the right panel (])">'+exIp("rc")+'</button><details data-exsec="ses"'+(op("ses")?" open":"")+'><summary>Session · '+esc(EX.sym)+'</summary>'+(cur&&cur.R?'<div class="exrules"><div class="m" style="font-size:12px;margin-bottom:4px">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</div>'+cur.R.map(r=>'<div class="exr"><i class="'+r[0]+'">'+(r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓")+'</i><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>').join("")+'<div class="m" style="font-size:11.5px;margin-top:4px">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</div></div>':'<p class="m">Reading the rules…</p>')+'</details>'+
+    sd='<details data-exsec="ses"'+(op("ses")?" open":"")+'><summary>Session · '+esc(EX.sym)+'</summary>'+(cur&&cur.R?'<div class="exrules"><div class="m" style="font-size:12px;margin-bottom:4px">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</div>'+cur.R.map(r=>'<div class="exr"><i class="'+r[0]+'">'+(r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓")+'</i><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>').join("")+'<div class="m" style="font-size:11.5px;margin-top:4px">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</div></div>':'<p class="m">Reading the rules…</p>')+'</details>'+
       '<details data-exsec="ba"'+(op("ba")?" open":"")+'><summary>Be active this week</summary>'+slActiveHtml(wk).replace('<section class="card bact slact ba2"','<section class="bact slact ba2 exba"')+'</details>'+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
-      (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>')+'</aside>'}
-  else sd='<aside class="exside exstrip" aria-label="Panels (collapsed)"><button type="button" class="exsx" data-act="exside" aria-expanded="false" aria-label="Expand the right panel" title="Expand the right panel (])">'+exIp("rx")+'</button></aside>';
+      (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>');sd=exRpHtml(sd)/* MARKET DESK M11: that content is the Context tab */}
+  else sd=exRsHtml();
   h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"><button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
@@ -1568,12 +1604,12 @@ function exAskFibClr(){const H=DRW.hosts.ex;if(!H)return;const sym=H.a.sym(),n=O
   el.onclick=e=>{const b=e.target.closest("[data-dq]");if(!b)return;el.hidden=true;if(b.dataset.dq==="yes")drwClear(H,"fib")}}
 function exOpRow(k,v,min){return'<div class="exlop"><input type="range" min="'+min+'" max="100" step="1" value="'+Math.round(v*100)+'" data-exop="'+k+'" aria-label="'+(k==="ict"?"ICT Everything":k==="zones"?"Zones":"Positions fill")+' strength"><span data-exopv="'+k+'">'+Math.round(v*100)+'%</span></div>'}
 document.addEventListener("input",e=>{const t=e.target;if(!t.matches||!t.matches("[data-exop]"))return;if(!CHS||typeof CHS!=="object")CHS={};const k=t.dataset.exop,v=Math.max(k==="posFill"?0:.1,Math.min(1,+t.value/100));CHS[k]=+v.toFixed(2);
-  const sp=document.querySelector('[data-exopv="'+k+'"]');if(sp)sp.textContent=Math.round(v*100)+"%";EX.dk0="";DRW.ver++;try{exOverlay(true)}catch(x){}});
+  document.querySelectorAll('[data-exopv="'+k+'"]').forEach(sp=>{sp.textContent=Math.round(v*100)+"%"});EX.dk0="";DRW.ver++;try{exOverlay(true)}catch(x){}});
 document.addEventListener("change",e=>{const t=e.target;if(t.matches&&t.matches("[data-exop]"))chsSave()});
 function exLayHtml(pt){const SET=[["fill","Session highlighting"],["asia2","Asia session 20:00–00:00"],["lop","London open 03:00 line"],["eop","Equities 09:30 line"],["nyopp","08:30 opening price"],["eopp","09:30 opening price"],["aftpp","13:30 opening price"],["wo","Weekly open"],["mo","Monthly open"],["cbdr","CBDR box"],["asia","ASIA box"],["flout","FLOUT box"],["sd","SD lines"],["tbl","Range table (FX)"],["dow","Day of week"]];
   const tg=(k,t,on,sub,act)=>'<button type="button" class="exlr'+(act==="exwl"?" sub":"")+'" role="switch" aria-checked="'+!!on+'" '+(act?'data-act="'+act+'"':'data-exlay="'+k+'"')+'><span>'+t+(sub?'<small>'+sub+'</small>':"")+'</span><i class="sw" aria-hidden="true"></i></button>';
   const I=pt==="zn"?"":tg("ict","ICT Everything",EXLAY.ict,EX_TF[EX.tf][1]>1860?"Shown on 30 min and below":"")+(EXLAY.ict?exOpRow("ict",chsOp("ict",1,.1),10):"")+(EXLAY.ict?'<button type="button" class="exlsub" data-act="exset" aria-expanded="'+!!S.exSet+'">'+(S.exSet?"Hide":"ICT")+' settings ⚙</button>'+(S.exSet?'<div class="exset">'+SET.map(([k,l])=>'<label><input type="checkbox" data-ictk="'+k+'"'+(ICTO[k]?" checked":"")+'> '+l+'</label>').join("")+'<label>SD count <select data-ictn>'+[1,2,3,4].map(n=>'<option'+(ICTO.sdn===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label><button type="button" class="btn sm" data-act="exdef">Defaults</button></div>':""):"");
-  const Z=pt==="ict"?"":tg("zones","Zones from your rules",EXLAY.zones,"Best zone on your side")+(EXLAY.zones?exOpRow("zones",chsOp("zones",1,.1),10):"")+(EXLAY.zones?tg("","All zones",EXWL,"Every zone, listed in Panels › Zones","exwl"):"");
+  const Z=pt==="ict"?"":tg("zones","Zones from your rules",EXLAY.zones,"Best zone on your side")+(EXLAY.zones?exOpRow("zones",chsOp("zones",1,.1),10):"")+(EXLAY.zones?tg("","All zones",EXWL,"Every zone, listed in Context › Zones","exwl"):"");
   const D=pt==="ict"||pt==="zn"?"":tg("drw","Drawings",!DRW.hide,"")+tg("pos","Positions",EXLAY.pos,"Long / short \u00b7 slider = fill")+(EXLAY.pos?exOpRow("posFill",chsOp("posFill",.2,0),0):"");
   return'<div class="exlayp" role="dialog" aria-label="'+(pt==="ict"?"ICT":pt==="zn"?"Zones":"Layers")+'">'+I+Z+D+'</div>'}
 
@@ -2085,6 +2121,57 @@ function exKeepRes(sym,D){const P=Object.values(DK.pos||{}).filter(p=>p.sym===sy
 /* MARKET DESK M10d (review fix): the Chart tab's asset and timeframe switches, shared by its own buttons and the Week / Journal 4H / 1H / 15m buttons */
 function exSetSym(a){if(a!==EX.sym){exRpStop();EX.rp=null;EX.rpPick=false;EX.fib=0;EX.fibA=null;EX.fibH=null;exFibHint();const H=DRW.hosts.ex;if(H){H.draft=null;H.drag=null;H.sel=null;drwTool(H,"");drwBar(H)}}if(a!==EX.sym&&EX.series){EX.series.setData([]);EX.bars=[];EX.dkey="";EX.chart.priceScale("right").applyOptions({autoScale:true})}EX.sym=a;S.exAs=false;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}
 function exSetTf(t){EX.tf=EX_TF[t]?t:"m15";try{localStorage.setItem("sfpExTf",EX.tf)}catch(x){}}
+/* MARKET DESK M11: right panel shell. Tabs: Context (the panel's existing content), Drawings (the asset's stored drawings, read only;
+   actions = the existing select / delete paths), Layers (exLayHtml, as the toolbar menu). Collapsed: the M6 strip + the tabs' short forms. */
+const EX_RT=[["ctx","Context"],["drw","Drawings"],["lay","Layers"]];
+const EXR_P={ctx:'<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r=".8" fill="currentColor"/>',drw:DT_ICB.trend,lay:EXT_P.layers};
+const exDrwRows=()=>Object.values(DK.drw||{}).filter(d=>d&&d.sym===EX.sym&&DT[d.type]);
+const exRsTip=(k,n)=>k==="drw"?"Drawings · "+n+" on "+EX.sym:k==="ctx"?"Context":"Layers";
+let EXDL="";
+function exDrwHtml(){const L=exDrwRows(),H=DRW.hosts.ex,sel=H&&H.sel,hid=DRW.hide;
+  if(!L.length)return'<p class="m exdlc">No drawings on '+esc(EX.sym)+'. Draw with the tools on the left of the chart.</p>';
+  return'<p class="m exdlc">'+L.length+' drawing'+(L.length>1?"s":"")+' on '+esc(EX.sym)+(hid?' · hidden on the chart':"")+'</p>'+
+    (hid?'<button type="button" class="exlr" role="switch" aria-checked="false" data-exlay="drw"><span>Drawings<small>Show them on the chart</small></span><i class="sw" aria-hidden="true"></i></button>':"")+
+    '<ul class="exdlu" aria-label="Drawings on '+esc(EX.sym)+'">'+L.map(d=>{const nm=DT[d.type][0],tx=String(d.text||"").trim(),on=!hid&&sel===d.id,
+      b='<i class="exdsw" style="background:'+esc(u4(d.color||DT_COL[d.type]||"#2962ff"))+'" aria-hidden="true"></i><span class="exdnm">'+esc(nm)+(tx?'<small>'+esc(tx)+'</small>':"")+'</span>';
+      return'<li class="exdr'+(on?" on":"")+'">'+(hid?'<span class="exds">'+b+'</span>':'<button type="button" class="exds" data-exdsel="'+esc(d.id)+'" aria-pressed="'+on+'" title="Show on the chart and select">'+b+'</button><button type="button" class="exdx" data-exddel="'+esc(d.id)+'" aria-label="Delete '+esc(nm+(tx?" "+tx:""))+'" title="Delete (⌘Z undoes)">'+drwIconB("trash")+'</button>')+'</li>'}).join("")+'</ul>'}
+function exRpHtml(ctx){const t=S.exRTab;let body;
+  if(t==="drw"){EXDL=exDrwHtml();body='<div id="exDrwL" class="exdl">'+EXDL+'</div>'}
+  else if(t==="lay")body=exLayHtml().replace('<div class="exlayp" role="dialog" aria-label="Layers">','<div class="exlayp exlayt" role="group" aria-label="Layers">');
+  else body=ctx;
+  return'<aside class="exside exrpn" aria-label="Right panel"><div class="exrt" role="tablist" aria-label="Right panel">'+EX_RT.map(([k,l])=>'<button type="button" role="tab" id="exrt-'+k+'" class="exrtb'+(t===k?" on":"")+'" aria-selected="'+(t===k)+'" aria-controls="exrpb" data-exrt="'+k+'">'+l+'</button>').join("")+
+    '<button type="button" class="exsx" data-act="exside" aria-expanded="true" aria-label="Collapse the right panel" title="Collapse the right panel (])">'+exIp("rc")+'</button></div>'+
+    '<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-'+t+'">'+body+'</div></aside>'}
+function exRsHtml(){const n=exDrwRows().length;
+  return'<aside class="exside exstrip" aria-label="Right panel (collapsed)"><button type="button" class="exsx" data-act="exside" aria-expanded="false" aria-label="Expand the right panel" title="Expand the right panel (])">'+exIp("rx")+'</button><i class="exrsd" aria-hidden="true"></i>'+
+    EX_RT.map(([k])=>'<button type="button" class="exrs" data-exrs="'+k+'" aria-label="'+exRsTip(k,n)+'" title="'+exRsTip(k,n)+'">'+exI(EXR_P[k],16)+(k==="drw"?'<span class="exrsn" data-exdn'+(n?"":" hidden")+'>'+n+'</span>':"")+'</button>').join("")+'</aside>'}
+function exRtSet(k,open){if(!EX_RT.some(x=>x[0]===k))return;S.exRTab=k;try{localStorage.setItem("sfpExRTab",k)}catch(x){}if(open&&!S.exSide){S.exSide=true;try{localStorage.setItem("sfpExSide","1")}catch(x){}}render()}
+function exDrwSel(id){const H=DRW.hosts.ex;if(!H||DRW.hide||!DK.drw[id]||DK.drw[id].sym!==EX.sym)return;drwSel(H,id);exDrwLive(true)}
+/* jump to a drawing (spec §5), view only. A drawing stores times and prices, no timeframe: the chart keeps its timeframe when that
+   timeframe's candles reach the drawing, else takes the nearest one whose candles do (exSetTf, as the timeframe buttons); then scrolls the
+   time scale to the drawing's span if it is out of view (its times placed by drwL, as the chart draws it) and selects it (drwSel) */
+const exDrwSpan=d=>{const T=[d.t1,d.t2].filter(v=>typeof v==="number"&&isFinite(v));return T.length?[Math.min(...T),Math.max(...T)]:null};
+function exDrwTf(sp){const D=DK.data[EX.sym];if(!sp||!D)return EX.tf;const K=Object.keys(EX_TF),i=K.indexOf(EX.tf),has=k=>{const r=exRows(D,k);return!!(r&&r.length&&sp[1]>=r[0][0])};
+  if(has(EX.tf))return EX.tf;for(let j=1;j<K.length;j++)for(const k of [K[i+j],K[i-j]])if(k&&has(k))return k;return EX.tf}
+function exDrwShow(sp){const ts=EX.chart.timeScale(),G={b:EX.bars,s:EX_TF[EX.tf][1],f:EX.fut||[]},l1=drwL(G,sp[0]),l2=drwL(G,sp[1]),r=ts.getVisibleLogicalRange();
+  if(!isFinite(l1)||!isFinite(l2)||r&&l1>=r.from&&l2<=r.to)return;const df=exDefRange(EX.bars.length),w=r?r.to-r.from:df.to-df.from,z=l2-l1;
+  if(z>w*.8){const p=Math.max(2,z*.1);ts.setVisibleLogicalRange({from:l1-p,to:l2+p})}else{const m=(l1+l2)/2;ts.setVisibleLogicalRange({from:m-w/2,to:m+w/2})}}
+let EXJ=0;
+function exDrwJump(id){const H=DRW.hosts.ex,d=DK.drw[id];if(!H||DRW.hide||!d||d.sym!==EX.sym)return;const sp=exDrwSpan(d);
+  if(!sp||EX.rp||EX.rpPick){exDrwSel(id);return}/* a horizontal line has no time; Replay keeps its view */
+  const tf=exDrwTf(sp),j=++EXJ,t0=Date.now();if(tf!==EX.tf){exSetTf(tf);render()}
+  const go=()=>{if(j!==EXJ||S.view!=="exec"||EX.sym!==d.sym)return;
+    if(!(EX.chart&&EX.bars.length&&EX.dkey.startsWith(EX.sym+"|"+EX.tf+"|"))){if(Date.now()-t0<4000){setTimeout(go,60);return}}else try{exDrwShow(sp)}catch(x){}
+    exDrwSel(id)};go()}
+function exDrwDel(id){const H=DRW.hosts.ex;if(!H||DRW.hide||!DK.drw[id]||DK.drw[id].sym!==EX.sym)return;drwSel(H,id);drwDelete(H);exDrwLive(true)}
+/* keeps the Drawings list and the strip's count in step with the drawings, the selection and the hide flag (checked each second, as M10's
+   workflow; rebuilt only when that signature changed, as mdFlowLive) */
+let EXDS="";
+function exDrwLive(force){if(S.view!=="exec")return;const H=DRW.hosts.ex,sig=[DRW.ver,H&&H.sel,DRW.hide,EX.sym,EX.tf].join("|");if(!force&&sig===EXDS)return;const n=exDrwRows().length;
+  document.querySelectorAll("#main [data-exdn]").forEach(e=>{if(e.textContent!==String(n))e.textContent=String(n);e.hidden=!n});
+  const sb=document.querySelector('#main [data-exrs="drw"]');if(sb){const t=exRsTip("drw",n);if(sb.title!==t){sb.title=t;sb.setAttribute("aria-label",t)}}
+  const box=document.getElementById("exDrwL");if(!box){EXDS=sig;return}if(!force&&(document.hidden||box.contains(document.activeElement)))return;EXDS=sig;const h=exDrwHtml();if(h===EXDL)return;EXDL=h;box.innerHTML=h}
+setInterval(()=>exDrwLive(false),1000);
 async function exMount(){const slot=$("exSlot");if(!slot)return;dkSubscribe();
   if(!EX.box){EX.box=document.createElement("div");EX.box.className="exbox";EX.box.innerHTML='<div class="exch"></div><svg class="exov"></svg><div class="exlg"></div><div class="extbl" hidden></div><div class="exrp" hidden></div><div class="exwl" hidden></div><div class="exhint" hidden></div><div class="excorner"></div><nav class="exrail" aria-label="Drawing tools"></nav><div class="exempty" role="status" hidden></div><button type="button" class="expsb" data-act="expsb" title="Price scale">Auto</button>';
     /* a drag on the price axis (or on the chart while Manual) turns autoscale off: keep that range as Manual; a double-click on the axis is Auto */
@@ -3025,7 +3112,7 @@ document.addEventListener("click",async e=>{
     if(k==="exec"&&o){EX.sym=o.sym;try{localStorage.setItem("sfpExSym",o.sym);localStorage.setItem("sfpView","exec")}catch(x){}S.view="exec";render();return}}}
   const stEl=e.target.closest("[data-star]");if(stEl){e.stopPropagation();const sa=stEl.dataset.star,sp=plans()[sa]||{};savePlan(sa,{star:!sp.star});render();toast(sp.star?sa+" removed from shortlist":sa+" shortlisted");return}
   const b=e.target.closest("button,[data-view]");if(!b)return;const d=b.dataset;
-  if(d.act==="exlay"){S.exLay=S.exLay===true?false:true;S.exSc=false;S.exMore=false;S.exAs=false;render();return}
+  if(d.act==="exlay"){S.exLay=false;S.exSc=false;S.exMore=false;S.exAs=false;exRtSet("lay",true);return}/* MARKET DESK M11: the right panel's Layers tab */
   if(d.act==="exict"){S.exLay=S.exLay==="ict"?false:"ict";S.exSc=false;S.exMore=false;S.exAs=false;render();return}
   if(d.act==="exzn"){S.exLay=S.exLay==="zn"?false:"zn";S.exSc=false;S.exMore=false;S.exAs=false;render();return}
   if(d.act==="exas"){S.exAs=!S.exAs;S.exLay=false;S.exSc=false;S.exMore=false;render();return}
@@ -3037,6 +3124,11 @@ document.addEventListener("click",async e=>{
   if(d.exlay){const k=d.exlay;if(k==="drw"){DRW.hide=!DRW.hide;drwSave();drwAll()}else{EXLAY[k]=!EXLAY[k];exLaySave()}EX.dk0="";exOverlay(true);render();return}
   if(d.act==="exfocus"){exFocus(!S.exFocus);return}
   if(d.act==="exside"){S.exSide=!S.exSide;try{localStorage.setItem("sfpExSide",S.exSide?"1":"")}catch(x){}render();return}
+  /* MARKET DESK M11: right panel tabs, strip items, Drawings rows */
+  if(d.exrt){exRtSet(d.exrt,false);return}
+  if(d.exrs){exRtSet(d.exrs,true);return}
+  if(d.exdsel){exDrwJump(d.exdsel);return}
+  if(d.exddel){exDrwDel(d.exddel);return}
   if(d.act==="exl"){S.exL=!S.exL;exSave("sfpExL",S.exL);render();return}
   if(d.act==="exb"){S.exB=!S.exB;exSave("sfpExB",S.exB);render();return}
   if(d.act==="excal"){S.exL=false;exSave("sfpExL",false);S.sideCal=true;try{localStorage.setItem("sfpSideCal","1")}catch(x){}render();return}

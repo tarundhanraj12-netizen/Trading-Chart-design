@@ -13,6 +13,8 @@
 // "retired" (not a FAIL) only when the candidate rendered no such view at all (no errors.json key either). Out-of-scope snapshots stay
 // byte-identical, except for the reviewed M10d text substitutions in M10D_SUBST, applied to the base side only: after them, A must equal B
 // byte for byte (MD_M10D=strict turns them off).
+// M11: exec.*.main.html may differ only inside the right panel element, whose base content must reappear as the Context tab, and in the
+// toolbar Layers icon's pop-up attributes (F0 §5 "Layers moved"; M11_TB, base side only; see m11() below).
 "use strict";
 const fs=require("fs"),path=require("path");const {JSDOM}=require("jsdom");
 const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^plan\..*main\.html$/.test(f);
@@ -35,6 +37,21 @@ const M10D_SUBST=[[/^review\./,"on the Chart desk or the Execution chart, then r
   [/^insights\./,"or draw them on the Chart desk: a position counts here","or draw them on the Chart tab: a position counts here","Insights' empty line no longer names the Chart desk"],
   [/^(week|review|insights|exec)\./,"data-godesk=","data-goex=","the Journal's 4H / 1H / 15m buttons open the Chart tab (data-goex) instead of the Chart desk"]];
 const m10d=(f,a)=>{if(process.env.MD_M10D==="strict")return{a,n:[]};const n=[];for(const [re,x,y,why] of M10D_SUBST)if(re.test(f)&&a.includes(x)){a=a.split(x).join(y);n.push(why)}return{a,n}};
+// M11 (F0 §5 M11): the Chart tab's right panel (<aside class="exside ...">) became a tabbed shell. For exec.*.main.html both sides are compared
+// with that one element cut out (the rest of the Chart tab must stay byte-identical), and the base panel's content (without its M6 collapse
+// button) must equal the candidate's Context tab byte for byte when that tab is shown; m11_right_panel.js checks the rest. MD_M11=strict turns it off.
+const ASIDE=/<aside class="exside[^"]*"[^>]*>[\s\S]*?<\/aside>/;
+const M11_TB=['<div class="exlayw tblay"><button type="button" class="tbi" data-act="exlay" aria-haspopup="dialog" aria-expanded="false" aria-label="Layers" title="Layers">',
+  '<div class="exlayw tblay"><button type="button" class="tbi" data-act="exlay" aria-label="Layers" title="Layers (right panel)">'];
+function m11(f,a,b){if(process.env.MD_M11==="strict"||!/^exec\./.test(f))return{ok:false,a,b};const ma=ASIDE.exec(a),mb=ASIDE.exec(b);if(!ma||!mb)return{ok:false,a,b,why:"no right panel found"};
+  // F0 §5 "Layers moved": the toolbar Layers icon is no longer a pop-up button (no aria-haspopup / aria-expanded; title names the right panel);
+  // that one reviewed change is applied to the base side (the icon, its wrapper and its place stay; m11_right_panel.js checks where it leads)
+  const tb=x=>x.split(M11_TB[0]).join(M11_TB[1]),ta=a.includes(M11_TB[0]);
+  const ca=tb(a).replace(ASIDE,"<aside/>"),cb=b.replace(ASIDE,"<aside/>");if(ca!==cb)return{ok:false,a:ca,b:cb,why:"differs outside the right panel"+(ta?" (after the toolbar Layers icon substitution)":"")};
+  const pa=/^<aside class="exside"[^>]*><button type="button" class="exsx"[^>]*>[\s\S]*?<\/button>([\s\S]*)<\/aside>$/.exec(ma[0]),pb=/<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-ctx">([\s\S]*)<\/div><\/aside>$/.exec(mb[0]);
+  if(!pa)return{ok:true,why:"right panel collapsed in the base (strip; checked by m11_right_panel.js)"};
+  if(!pb)return{ok:false,a:ma[0],b:mb[0],why:"no Context tab shown in the candidate"};
+  return pa[1]===pb[1]?{ok:true,why:"the base panel's content = the Context tab, byte for byte (M11)"+(ta?"; toolbar Layers icon: the reviewed pop-up attributes substitution":"")}:{ok:false,a:pa[1],b:pb[1],why:"Context tab differs from the base panel's content"}}
 const files=fs.readdirSync(A).filter(f=>f.endsWith(".html")).sort();
 const PH=process.env.MD_PLAN_BASE!=="main"&&fs.existsSync(PH_FILE)?JSON.parse(fs.readFileSync(PH_FILE,"utf8")):null;
 const CH=process.env.MD_CAL_BASE!=="strict"&&fs.existsSync(CH_FILE)?JSON.parse(fs.readFileSync(CH_FILE,"utf8")):null;
@@ -54,7 +71,8 @@ function msDiff(a,b){const lost=[],gained=[];for(const [k,n] of a){const m=b.get
 const eB0=JSON.parse(rd(B,"errors.json")||"{}");let retired=0;
 for(const f of files){const a=rd(A,f),b=rd(B,f);
   if(b===null){const v=f.split(".")[0];if(RETIRED[v]&&!(v in eB0)){retired++;console.log("  retired "+f+": "+RETIRED[v]);continue}F(f+": missing in B");continue}
-  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));else F(f+" differs (must be byte-identical) "+firstDiff(x.a,b))}continue}
+  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a),y=m11(f,x.a,b);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));
+    else if(y.ok)console.log("  ok    "+f+" byte-identical outside the right panel"+(x.n.length?" (after the reviewed M10d substitutions)":"")+"; "+y.why);else F(f+" differs (must be byte-identical"+(y.why?"; "+y.why:"")+") "+firstDiff(y.a,y.b))}continue}
   if(isCal(f)&&a!==b&&process.env.MD_CAL_BASE!=="main"){/* the Calendar against the base render, with the reviewed list of what it no longer shows */
     const l=calLost(a,b),ok=(CH&&CH.lost&&CH.lost[f])||{hooks:[],ctrls:[],text:[]},n0=fail+review;
     const un=(L,K)=>L.filter(x=>!(ok[K]||[]).includes(x)),gone=(L,K)=>(ok[K]||[]).filter(x=>!L.includes(x));

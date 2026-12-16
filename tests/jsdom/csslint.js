@@ -47,8 +47,19 @@ const isRoot=k=>/(^|,)\s*:root\b/.test(k.slice(k.indexOf(" || ")+4));
 const short=s=>s.length>160?s.slice(0,160)+"…":s;
 const lits=s=>(s.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g)||[]);
 console.log("CSS rules: old "+a.length+", new "+b.length+" | added "+added.length+", removed "+removed.length+", changed "+changed.length);
-for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
-for(const x of removed){console.log("  -     "+short(x.k)+" { "+short(x.from)+" }");if(isRoot(x.k))F(":root block removed/changed: "+x.k);else if(retired(x.k))nRet++;else if(!scoped(x.k))F("removed rule not scoped: "+short(x.k))}
+// M11 (right panel shell): an added rule is also allowed when it sits in the "MARKET DESK M11" block and every selector starts at the right
+// panel (.exw2 .exrpn, .exw2 .exside.exrpn; the class is not .exrp, the Replay bar's) or its strip (.exw2 .exside.exstrip); the block's every rule must be so rooted
+const M11ROOT=/^\.exw2 \.(exrpn|exside\.exrpn|exside\.exstrip)(?![\w-])/,m11Keys=new Set();
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M11"),j=NH.indexOf("/* END MARKET DESK M11 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){if(!r.stmt&&!r.bad&&r.sel.split(/,(?![^(]*\))/).every(x=>M11ROOT.test(x.trim())))m11Keys.add(key(r));else{bad++;F("M11 rule not rooted at the right panel: "+short(r.ctx+" "+r.sel))}}
+    console.log("M11 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the right panel / strip")}}
+for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
+// M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
+// only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
+const M11GONE=[".tblay .exlayp"],tbLine=(fs.readFileSync(NEW,"utf8").split("\n").find(l=>l.includes('class="exlayw tblay"'))||""),m11Gone=k=>M11GONE.includes(k.slice(k.indexOf(" || ")+4))&&!!tbLine&&!/exLayHtml\(/.test(tbLine);let nGone=0;
+for(const x of removed){console.log("  -     "+short(x.k)+" { "+short(x.from)+" }");if(isRoot(x.k))F(":root block removed/changed: "+x.k);else if(retired(x.k))nRet++;else if(m11Gone(x.k))nGone++;else if(!scoped(x.k))F("removed rule not scoped: "+short(x.k))}
+if(nGone)console.log("M11 removed "+nGone+" rule(s) of the old toolbar Layers pop-up (the icon opens the right panel's Layers tab; .tblay holds no pop-up)");
 if(removed.length&&RETIRED_CLS.some(c=>!DEAD.includes(c)))console.log("Charts-tab classes still used outside <style> (their rules may not go): "+RETIRED_CLS.filter(c=>!DEAD.includes(c)).join(" "));
 if(nRet)console.log("removed with the retired Charts tab (M10d, T-23): "+nRet+" rules, every selector starting at an unused Charts class ("+DEAD.join(" ")+")");
 for(const x of changed){console.log("  ~     "+short(x.k)+"\n          was { "+short(x.from)+" }\n          now { "+short(x.to)+" }");if(isRoot(x.k))F(":root block changed: "+x.k);else if(!scoped(x.k))F("changed rule not scoped: "+short(x.k))}

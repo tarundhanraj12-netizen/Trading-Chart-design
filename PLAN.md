@@ -22,7 +22,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (M10 `69d4c748…`, then M10b `136c608b…`: Charts axis dimmer grey + timer focus fix). T-21 delivery: PR into `main` by Tarun |
 | M10c | Calendar tab as one reading list, no chart (T-20) | **Built, awaiting review** on `claude/m10c-calendar` from `6f162a4` (`136c608b…` → `c6686b38…`, `design/build/m10c_calendar.py`). Checks jsdom only; browser checks not run here |
 | M10d | Remove the Chart desk and Charts tabs; Chart tab axis in the dimmer grey; desk-only workflow rows open Review (T-23) | **Built, awaiting review** on `claude/m10d-tabs` from `c15f984` (`c6686b38…` → `e3d1835b…` after review round 1, `design/build/m10d_tabs.py`). Checks jsdom only; browser checks not run here |
-| M11 | Right panel shell + tabs + strip | Not started |
+| M11 | Right panel shell + tabs + strip | **Built, awaiting review** on `claude/m11-right-panel` from `bb30643` (`e3d1835b…` → `ff0a7bc6…` after review round 1; first build `7de06c6c…`; `design/build/m11_right_panel.py`). Checks jsdom only; browser checks not run here |
 | M12 | Market Context + ICT Everything cards | Not started |
 | M13 | Sessions card + Today's Focus | Not started |
 | M14 | Bottom panel + R/$ summary | Not started |
@@ -250,6 +250,19 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
+
+## M11 Right panel shell + tabs (Context, Drawings, Layers) + collapsed strip; Panels toggle retired (F0 §5 M11)
+**Built 16 Dec, awaiting review.** Branch `claude/m11-right-panel` from `bb30643`; base `e3d1835b19d8b02c6abba59631f859825b24538bfdc1685a503b59d1e76ee045` → result `ff0a7bc6d8b126134bd799b072b2a28b9a588a79f0c3b535d5765c4713397688` (review round 1: panel class `exrp` → `exrpn`, Layers moved, jump-to, signature refresh; first build `7de06c6c…`), built by `design/build/m11_right_panel.py`. Details and checks: build log § M11; outputs `docs/market-desk/m11/`.
+**Delivers:**
+- tab bar Context · Drawings · Layers + collapse chevron (board-Desk-1440); tab remembered in `sfpExRTab`;
+- Context = the panel's existing content (Session rules, Be active this week, Zones list), byte-identical, until M12/M13 replace it (T-14);
+- Drawings = the asset's stored drawings (read only; swatch via U4, name, label); a row jumps to the drawing (timeframe via `exSetTf` only when the chart's timeframe has no candles at it, time scale scrolled only when it is out of view; view only) and selects it (`drwSel`); delete (`drwDelete`, ⌘Z);
+- Layers = `exLayHtml()` in the panel; the toolbar Layers icon opens the right panel at Layers (F0 §5 "Layers moved"; the pop-up copy is gone); toolbar ICT / Zones menus unchanged;
+- strip: expand, Context, Drawings (count), Layers, each opening that tab; Panels label / floating button retired (`]`, `sfpExSide` unchanged).
+**Acceptance:** Layers identical (controls, effects, stored values); Drawings list = stored drawings; R; collapse remembered; 8 states 0 errors; other tabs and the left column byte-identical; frozen SHAs.
+**Open for a browser/Mac check:** V ±4 (tab bar, strip), e2e 0.00 px, screenshots, §5a T1–T8 pixel parts, R regression.
+**Deferred, pending Tarun:** per-drawing show/hide in the Drawings tab (spec §5). It would need a new stored flag on a drawing (a schema change), so it is not built; the existing all-drawings switch (Layers / rail eye) stays the only hide.
+**Note for Tarun:** drawings store times and prices, no timeframe (they show on every timeframe). "Jump to the drawing's timeframe" is built as: keep the chart's timeframe when its candles reach the drawing, else the nearest timeframe whose candles do.
 
 ## M10d Remove the Chart desk and Charts tabs (T-23)
 Order: M10c → **M10d** → M11. Tarun's requests of 16 Dec in Claude Duet (quoted in DECISIONS T-23).
