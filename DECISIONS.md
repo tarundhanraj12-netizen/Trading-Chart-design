@@ -65,3 +65,10 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Decision (lead):** build it as its own milestone **M10c**, after the PR #2/#3 merge and M10 (whose candidate is already half built), before M11. It is outside F0 §5's M10–M16 list, but Tarun approved it, and it touches only `view "cal"`.
 - **Approved behaviour changes, and only these:** (1) USOIL shows Crude Oil Inventories even with Low off, tagged "Low"; (2) the "now" line wording; (3) past days of this week start folded to one line. Everything else must give rows and Be active windows identical to today's tab, for every asset and filter.
 - **Focus** may hide the Claude panel only while on the Calendar; it never changes the app-wide setting or persists across tabs or reloads.
+
+## T-21 — Claude Duet team takes over the build (16 Dec 2026)
+- **Source:** Tarun, via Claude Duet: asked the Claude Duet team to take over the Market Desk build; the Mac Claude Code session is stopped and handed over (docs/reviews/HANDOVER_2026-12-16.md).
+- **Decision:** the Claude Duet team (manager + coder, reviewer and tester agents) is now the only writer of `app/market-desk.html` (replaces T-19's editor). It works only from GitHub, starting at `setup/agent-team` `62ce258`. Order: PR #2/#3 merge → M10 (rebuilt from PLAN.md, since the Mac candidate never reached GitHub) → M10c → M11 onward. All non-negotiable rules in CLAUDE.md stay in force.
+- **Delivery:** each milestone goes to a `claude/*` branch and a pull request into `main`, which Tarun merges himself. Nobody pushes or force-pushes `main`. This replaces CLAUDE.md rule 9's "ask before any push" for those PR branches only.
+- **Evidence level:** the cloud environment has no real browser, so checks run in Node + jsdom on test data. This proves structure, state and values, not pixel placement. Checks that need a browser (V ±4, e2e 0.00 px, screenshots) are marked "not run here" and stay open for a Mac check; they are never reported as passed.
+- **Preview:** after each milestone the "Market Desk preview" page is updated with test data so Tarun can look at it.
