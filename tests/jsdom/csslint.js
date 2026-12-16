@@ -77,6 +77,19 @@ const M13MK=/^(\.mkl \.mkr(?![\w-])|\.side \.mkl$|\.side \.mdlc:has\(\.mkc\)(::-
     for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
       if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>M11ROOT.test(x)||M13MK.test(x))){m11Keys.add(key(r));if(sels.every(x=>M13MK.test(x)))mk++}else{bad++;F("M13 rule not rooted at the right panel or the MARKETS rows: "+short(r.ctx+" "+r.sel))}}
     console.log("M13 block: "+L.length+" rules, "+(bad?bad+" not rooted":(L.length-mk)+" rooted at the right panel, "+mk+" at the MARKETS rows (.mkl .mkr)"))}}
+// M14 (the Chart tab's bottom panel): the "MARKET DESK M14" block; each rule rooted at .exw2 .exbp (or .exw2.exbc .exbp when collapsed)
+const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M14"),j=NH.indexOf("/* END MARKET DESK M14 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>M14R.test(x)))m11Keys.add(key(r));else{bad++;F("M14 rule not rooted at the bottom panel: "+short(r.ctx+" "+r.sel))}}
+    console.log("M14 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the bottom panel (.exw2 .exbp)")}}
+// M15 (chart legend type): the "MARKET DESK M15" block; each rule rooted at .exw2 .exlg
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M15"),j=NH.indexOf("/* END MARKET DESK M15 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>/^\.exw2 \.exlg(?![\w-])/.test(x)))m11Keys.add(key(r));else{bad++;F("M15 rule not rooted at the chart legend: "+short(r.ctx+" "+r.sel))}}
+    console.log("M15 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the chart legend (.exw2 .exlg)")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
