@@ -20,7 +20,9 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M8 | Drawing rail as attached card | **Done, committed** `81c2972` (`c92f8c77`) |
 | M9 | 11-asset watchlist | **Done, committed** `8148289` (`ad02d55b`) |
 | M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (M10 `69d4c748…`, then M10b `136c608b…`: Charts axis dimmer grey + timer focus fix). T-21 delivery: PR into `main` by Tarun |
-| M11 | Right panel shell + tabs + strip | Not started |
+| M10c | Calendar tab as one reading list, no chart (T-20) | **Built, awaiting review** on `claude/m10c-calendar` from `6f162a4` (`136c608b…` → `c6686b38…`, `design/build/m10c_calendar.py`). Checks jsdom only; browser checks not run here |
+| M10d | Remove the Chart desk and Charts tabs; Chart tab axis in the dimmer grey; desk-only workflow rows open Review (T-23) | **Built, awaiting review** on `claude/m10d-tabs` from `c15f984` (`c6686b38…` → `e3d1835b…` after review round 1, `design/build/m10d_tabs.py`). Checks jsdom only; browser checks not run here |
+| M11 | Right panel shell + tabs + strip | **Built, awaiting review** on `claude/m11-right-panel` from `bb30643` (`e3d1835b…` → `ff0a7bc6…` after review round 1; first build `7de06c6c…`; `design/build/m11_right_panel.py`). Checks jsdom only; browser checks not run here |
 | M12 | Market Context + ICT Everything cards | Not started |
 | M13 | Sessions card + Today's Focus | Not started |
 | M14 | Bottom panel + R/$ summary | Not started |
@@ -249,8 +251,39 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
 
-## Queued: M10c Calendar tab (T-20)
+## M11 Right panel shell + tabs (Context, Drawings, Layers) + collapsed strip; Panels toggle retired (F0 §5 M11)
+**Built 16 Dec, awaiting review.** Branch `claude/m11-right-panel` from `bb30643`; base `e3d1835b19d8b02c6abba59631f859825b24538bfdc1685a503b59d1e76ee045` → result `ff0a7bc6d8b126134bd799b072b2a28b9a588a79f0c3b535d5765c4713397688` (review round 1: panel class `exrp` → `exrpn`, Layers moved, jump-to, signature refresh; first build `7de06c6c…`), built by `design/build/m11_right_panel.py`. Details and checks: build log § M11; outputs `docs/market-desk/m11/`.
+**Delivers:**
+- tab bar Context · Drawings · Layers + collapse chevron (board-Desk-1440); tab remembered in `sfpExRTab`;
+- Context = the panel's existing content (Session rules, Be active this week, Zones list), byte-identical, until M12/M13 replace it (T-14);
+- Drawings = the asset's stored drawings (read only; swatch via U4, name, label); a row jumps to the drawing (timeframe via `exSetTf` only when the chart's timeframe has no candles at it, time scale scrolled only when it is out of view; view only) and selects it (`drwSel`); delete (`drwDelete`, ⌘Z);
+- Layers = `exLayHtml()` in the panel; the toolbar Layers icon opens the right panel at Layers (F0 §5 "Layers moved"; the pop-up copy is gone); toolbar ICT / Zones menus unchanged;
+- strip: expand, Context, Drawings (count), Layers, each opening that tab; Panels label / floating button retired (`]`, `sfpExSide` unchanged).
+**Acceptance:** Layers identical (controls, effects, stored values); Drawings list = stored drawings; R; collapse remembered; 8 states 0 errors; other tabs and the left column byte-identical; frozen SHAs.
+**Open for a browser/Mac check:** V ±4 (tab bar, strip), e2e 0.00 px, screenshots, §5a T1–T8 pixel parts, R regression.
+**Deferred, pending Tarun:** per-drawing show/hide in the Drawings tab (spec §5). It would need a new stored flag on a drawing (a schema change), so it is not built; the existing all-drawings switch (Layers / rail eye) stays the only hide.
+**Note for Tarun:** drawings store times and prices, no timeframe (they show on every timeframe). "Jump to the drawing's timeframe" is built as: keep the chart's timeframe when its candles reach the drawing, else the nearest timeframe whose candles do.
+
+## M10d Remove the Chart desk and Charts tabs (T-23)
+Order: M10c → **M10d** → M11. Tarun's requests of 16 Dec in Claude Duet (quoted in DECISIONS T-23).
+**Built 16 Dec, awaiting review.** Branch `claude/m10d-tabs` from `c15f984`; base `c6686b38d3dabe501bc969dafcc9b81e72529aff00a881a5d12f4167b08ab848` → result `e3d1835b19d8b02c6abba59631f859825b24538bfdc1685a503b59d1e76ee045` (review round 1: closed positions counted after the Chart tab loads candles, `data-goex` switches like the Chart tab's own buttons, M10c Calendar follow-ups; first build `ea17609a…`), built by `design/build/m10d_tabs.py`. Details and checks: build log § M10d; outputs `docs/market-desk/m10d/`.
+**Delivers:**
+- top bar with 7 tabs (Week, Calendar, Studies, Chart, Journal, Review, Insights); no way left into `desk` or `charts` (top bar, Week / Journal 4H·1H·15m buttons → Chart tab, Review's "Chart desk" button removed, Chart-tab double-click jump removed);
+- saved `sfpView` `desk` / `charts` → Chart tab (`exec`), no error, keys left as stored;
+- Charts tab code and CSS removed (`chRes` kept for the Chart tab); Chart desk UI code kept, unreachable; all position / feed / backup data behaviour unchanged;
+- Chart tab axis text `--ink2` (#BBC4CE) instead of `--ink-chart`;
+- M10 workflow: Execution / Review rows open Review (this week) when the week's trades are desk-only.
+**Acceptance:** the four requests exactly; Week / Journal / Review / Insights totals with a closed desk trade identical to M10c; 7 views 0 errors; `run_all.sh` vs M10c only intended differences; `m10_workflow.js`, `week_timeline.js`, `calendar_list.js` pass; frozen SHAs unchanged.
+**Open for a browser/Mac check:** V ±4, e2e 0.00 px, screenshots of the top bar and the Chart tab axis (the rendered grey), R regression; the legacy Playwright scripts that open the Chart desk or the Charts tab (`tests/harness/s3b.py`, `s3c.py`, `smoke1.py` and `tests/test_draw.py`, all run by `reg.sh`, the R regression; `eur_s3c.py`, `tabs.py`, `snap3*.py`, `eur_snap3.py`, `eur_test_draw.py`, `old11.py`, `tests/prof.py desk`) are obsolete for those steps.
+**For the lead:** CLAUDE.md still says 9 tabs (code map `render()` line, rule 7, milestone loop step 3, lean mode "Tests").
+
+## M10c Calendar tab (T-20)
 Order: PR #2/#3 merge → M10 → **M10c** → M11.
+**Built 16 Dec, awaiting review.** Branch `claude/m10c-calendar` from `claude/m10-workflow` `6f162a4`; base `136c608b…` → result `c6686b38d3dabe501bc969dafcc9b81e72529aff00a881a5d12f4167b08ab848`, built by `design/build/m10c_calendar.py` (port of the approved round 3 reference build `1431b8e`, with the 14 review/test fixes and the M10 shell's 54 px top bar and 212 px left column read at run time). Details, checks and what was not run: build log § M10c; outputs `docs/market-desk/m10c/`.
+Open for a browser/Mac check: V ±4, e2e 0.00 px, shots at 1440 and 1920, real overflow, R regression.
+Choices made in the build (Tarun may change): Focus ends when the tab is left or the page reloads (T-20 read strictly); at 1440 with the Claude panel shown even one open side column leaves the list under 560 px, so a column opened by hand lays over the list instead of squeezing it.
+
+The brief as queued:
 **Delivers:** the Calendar tab (view `cal`) redesigned per the Claude Duet brief (approved by Tarun, 16 Dec): no chart; a header in the Week-tab style; the asset/error/sync notes; a pinned 7-day jump strip; one week table with pinned heads (Time · impact · Cur. · Event · Actual · Forecast · Previous; right-aligned tabular numbers; bond auctions read "4.69% · 2.4×"); collapsible day sections with today in blue, empty days as one line, and "Sun · evening"; a time rail grouped by time; earnings and holidays inside their day; one "now" line in today only; past days folded to a one-line summary; a left Markets column (All + 12 badges, same filter as the asset buttons) and a right Be active column (unchanged logic); both columns fold to strips; Focus; layout saved per tab; the table keeps at least ~560 px.
 **Acceptance:**
 - Rows and Be active windows identical to M10 for every asset × filter, except the three approved changes in T-20.

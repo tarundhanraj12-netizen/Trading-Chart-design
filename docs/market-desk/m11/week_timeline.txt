@@ -1,0 +1,107 @@
+== full folder access
+  ok   the tab root keeps class wk2
+  ok   Markets lists all 12 assets (12)
+  ok   every Markets row has its badge
+  ok   every Markets row shows a last price once prices load
+  ok   the primary lane is the selected asset (US100)
+  ok   the primary lane draws its price line
+  ok   the smaller lanes draw (XAUUSD,US500,EURUSD,US30,GBPUSD,AUDUSD,DXY)
+  ok   the other pick has the first smaller lane
+  ok   news diamonds are drawn (77)
+  ok   each window has its tooltip
+  ok   the now line is at 08:10 ET
+  ok   week high, low and 50% are on the primary lane
+  ok   the open position is marked on its lane
+  ok   this week's XAUUSD trade is marked with its R
+  ok   the 4H chart starts collapsed and undrawn
+  ok   no folder access button when access is granted
+  ok   no undefined / NaN / null text ()
+== collapse, column strips, Focus
+  ok   the timeline collapses to its header line
+  ok   collapse is saved in mdWeekUi
+  ok   it opens again and redraws
+  ok   back to the default leaves no entry
+  ok   opening the 4H chart draws its candles and is saved
+  ok   the Markets column collapses to a strip with 12 badges
+  ok   the strip state is saved
+  ok   the Markets column opens again
+  ok   Focus collapses both side columns and remembers them
+  ok   Focus shows as pressed
+  ok   Focus again restores the columns
+  ok   a right strip icon opens its section
+== asset switching and edits
+  ok   picking XAUUSD in Markets moves it to the main lane and the plan
+  ok   the Markets row shows it as selected
+  ok   a smaller lane's label switches the main lane
+  ok   the Markets bias chip cycles wait to long and saves the plan
+  ok   the daily pip cycles not read to yes and saves
+  ok   the star button stars XAUUSD
+  ok   the plan's bias control saves the selected asset
+  ok   the plan's daily control saves yes
+  ok   pressing yes again clears the daily read
+  ok   the weekly profile saves
+  ok   the plan notes save
+  ok   Star the picks stars only the picks
+  ok   Open in Chart and Open in Journal are in the plan
+  ok   the chart pack has its 4 images or placeholders
+  ok   still no undefined / NaN / null text
+== week switching
+  ok   the previous week opens
+  ok   a past week has no now line
+  ok   the past week's lanes draw
+  ok   This week comes back with now
+  ok   This week stays on the Week tab
+  ok   no page errors ()
+== layout persists after a reload
+  ok   the opened 4H chart is still open
+  ok   the right column is still open
+  ok   a damaged mdWeekUi keeps the good parts and drops the rest
+== folder access not granted yet
+  ok   Markets and grading work from the db
+  ok   the main lane shows Allow folder access instead of prices
+  ok   the news diamonds still show
+  ok   editing still saves
+  ok   no undefined / NaN / null text
+  ok   granting access draws the lanes
+  ok   no page errors ()
+== web app (no desktop folder)
+  ok   Markets lists all 12 assets
+  ok   the lanes say they draw in the installed app
+  ok   grading still saves
+  ok   no undefined / NaN / null text
+  ok   no page errors ()
+== review fixes
+  ok   M1: Today lists a position opened last week (US500)
+  ok   M1: its tooltip says when it opened
+  ok   M1: the lane marks it as open since Thu 10 Dec
+  ok   S4: no price file read twice on first open ()
+  ok   S1: the plan's week high and low are values on the lane
+  ok   no page errors ()
+  ok   M2: no 'last' label when the price is 10 minutes old
+  ok   M2: at 11:00 the dot stays at the 08:00 candle
+  ok   M2: the lane says last 08:00 ET
+  ok   M2: the 4H chart says last 08:00 ET too
+  ok   M3: US100 % today is the last price against the Mon close (−0.24%)
+  ok   M4: Tankan's Sunday window is under Mon, labelled Sun
+  ok   F2: collapsed timeline says next Tue 09:45 Flash PMI
+  ok   F1: Friday 17:30 the axis says week closed
+  ok   Today says Week closed, not Trade allowed
+  ok   no Star the picks button once the week has closed
+  ok   no page errors ()
+  ok   Saturday: the coming week's Today says Market closed, opens Sun 17:00 ET
+  ok   a past week has no Star the picks button
+  ok   S2: two weeks back (before the 15m file) draws from 4H closes
+  ok   S2: a week older than every file says where the history starts (The EURUSD price history starts Tue 6 Oct: older weeks have no lane.)
+  ok   no undefined / NaN text or page errors on old weeks ()
+  ok   N5: a trade at 9:05 is marked on the lane
+  ok   pack: no images before the pack is built
+  ok   pack: the next minute's check shows its 4 images (4)
+  ok   pack: redrawn images are swapped in within 5 minutes
+  ok   no page errors ()
+  ok   S5: a calendar sync keeps the focused plan notes
+  ok   S5: the edit then saves
+  ok   S5: without focus the same sync re-renders (the check above is live)
+  ok   no page errors ()
+  ok   N6: This week returns cleanly
+week_timeline: PASS (97/97)
+exit 0

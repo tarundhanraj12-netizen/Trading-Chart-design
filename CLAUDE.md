@@ -60,7 +60,7 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 7. Mockup boards: `docs/design-fidelity/*.png` and the artifact https://claude.ai/artifact/7qCWpkWxJQ8NSvRjYF4uia.
 
 ### Code map (inside the single HTML file)
-- `render()` switches on `S.view`: `plan` (Week), `charts`, `cal`, `study`, `exec` (Chart, the Market Desk), `desk` (Chart desk), `week` (Journal), `review`, `insights`.
+- `render()` switches on `S.view`: `plan` (Week), `cal`, `study`, `exec` (Chart, the Market Desk), `week` (Journal), `review`, `insights`. `charts` and `desk` were removed in M10d (T-23); a saved `sfpView` of either opens `exec`; the desk position code stays because the Chart tab shares it.
 - Globals: `S` state, `EX` Chart tab, `DK` data cache / Chart desk, `LV` live feed, `DRW` drawings, `CHS` chart settings, `CH` Charts tab, `EC` economic calendar.
 - Clicks use document-level delegation with `data-*` attributes (`data-view-go`, `data-act`, `data-exsym`, `data-extf` …).
 - Chart: Lightweight Charts **4.1.3**. The LWC workarounds (`lgX`, `mon*`, `sesL/sesT`, `drwL/drwTL/exX`) must not change. **No LWC v5 and no multi-pane** without separate approval.
@@ -76,7 +76,7 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 4. **This team runs on Tarun's Mac.** Stay inside this repo and a scratch test home. Never read or change `~/SFP Journal`, `~/TradingCharts`, `~/.sfp-openapi/`, LaunchAgents, or the Mac's live-feed program. The real local app also uses **port 8765**: check it isn't running before a test server starts, and never stop it.
 5. **Credentials:** never ask for, read or store cTrader / Open API credentials.
 6. **The repo is PUBLIC.** Never commit journal data, trades, price CSVs, live files, test homes or anything from `~/SFP Journal`. Check `git status` and the staged file list before every commit.
-7. **Preserve behaviour:** chart engine, drawing coordinates, ICT, Zones, session rules, Replay, price scale, opacity, live feed, data pipeline, positions, journal, all 9 tabs. No dead controls and no out-of-scope features (search, alerts, avatar, chart type, indicators, layout buttons, redo, Memory, Notes, manual Focus checkboxes).
+7. **Preserve behaviour:** chart engine, drawing coordinates, ICT, Zones, session rules, Replay, price scale, opacity, live feed, data pipeline, positions, journal, all 7 tabs (Chart desk and Charts removed by Tarun, T-23). No dead controls and no out-of-scope features (search, alerts, avatar, chart type, indicators, layout buttons, redo, Memory, Notes, manual Focus checkboxes).
 8. **One milestone = one patch script + one commit, then STOP.**
 9. **Git:** work on a branch. `main` is frozen at `77422482` until Tarun approves the next commit. Pushing to the public GitHub repo is publishing, so ask Tarun before any push.
 10. **Evidence levels.** Never report a result at a higher level than it reached:
@@ -93,7 +93,7 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 3. **Coder:**
    - writes `design/build/mN_<name>.py`, applied to the previous committed `app/market-desk.html`; it uses exact-count replacements and refuses to run twice;
    - runs the regression (R) plus the milestone checks (V, C, D, G, S as applicable);
-   - takes 1440×900 before/after screenshots (all 9 tabs if the shell changed);
+   - takes 1440×900 before/after screenshots (all 7 tabs if the shell changed);
    - updates the build log;
    - stages the commit but **does not push**;
    - returns a report.
@@ -116,7 +116,7 @@ If a cheaper path would drift from the vision or weaken a threshold, take the ex
 **Cut:**
 - **Models:** the coder and reviewer run on Sonnet.
 - **Briefs:** short and specific. Point to files rather than restating them.
-- **Tests:** run the regression set and the milestone's own checks only. No extra sweeps or exploratory measurements unless a check fails. Re-shoot only the tabs the milestone changes (all 9 only when the shell changes).
+- **Tests:** run the regression set and the milestone's own checks only. No extra sweeps or exploratory measurements unless a check fails. Re-shoot only the tabs the milestone changes (all 7 only when the shell changes).
 - **Review:** focused, with five items:
   1. frozen SHAs;
   2. diff scope against protected logic;

@@ -1,0 +1,104 @@
+{
+ "why": {
+  "aria-label=Asset": "the asset segment (role=group aria-label=Asset) became the Markets column (aside aria-label=Markets) with the same data-cx=asset data-a buttons",
+  "‹ ›": "the previous / next week buttons are chevron icons with aria-label Previous week / Next week (same data-cx=wk data-n hooks)",
+  "Dec ×8, 13, 19,": "dates read the 24-hour design's way: 13–19 Dec 2026 and Sun 13 Dec instead of Dec 13 – Dec 19, 2026",
+  "E": "the old earnings icon drew an E; earnings now have their own glyph (square), title Earnings",
+  "—": "an empty day strip shows an en dash; the old range used an em dash",
+  "12-hour times (8:30am …)": "times are 24-hour (08:30), as the brief requires",
+  "cal.main.html / cal.asset-EURUSD.main.html Be active words (active, 30, minutes, before, each, or, day names, windows, Now, Next, EUR, ·)": "at the harness's 1024 px both side columns are folded to strips, so Be active's windows are not in the page; cal.open-EURUSD.main.html (1920, columns open) keeps every one of them"
+ },
+ "lost": {
+  "cal.asset-EURUSD.main.html": {
+   "hooks": [
+    "aria-label=Asset"
+   ],
+   "ctrls": [],
+   "text": [
+    "‹",
+    "›",
+    "Dec ×8",
+    "13",
+    "19,",
+    "E",
+    "EUR",
+    "active",
+    "· ×5",
+    "30",
+    "minutes",
+    "before",
+    "each",
+    "or",
+    "Tue ×4",
+    "03:30–04:00",
+    "04:30–05:00 ×2",
+    "Now",
+    "09:15–09:45",
+    "Next",
+    "Wed ×3",
+    "13:30–14:30",
+    "Thu ×2",
+    "09:30–10:00",
+    "— ×2",
+    "8:30am ×5",
+    "4:00am",
+    "5:00am ×2",
+    "8:10am",
+    "9:45am",
+    "2:00pm",
+    "2:30pm",
+    "10:00am ×2"
+   ]
+  },
+  "cal.main.html": {
+   "hooks": [
+    "aria-label=Asset"
+   ],
+   "ctrls": [],
+   "text": [
+    "‹",
+    "›",
+    "Dec ×8",
+    "13",
+    "19,",
+    "E ×7",
+    "—",
+    "6:50pm",
+    "8:30am ×5",
+    "2:00am ×3",
+    "4:00am",
+    "4:30am",
+    "5:00am ×2",
+    "8:10am",
+    "9:45am",
+    "2:00pm",
+    "2:30pm",
+    "7:00am",
+    "10:00am ×2"
+   ]
+  },
+  "cal.open-EURUSD.main.html": {
+   "hooks": [
+    "aria-label=Asset"
+   ],
+   "ctrls": [],
+   "text": [
+    "‹",
+    "›",
+    "Dec ×8",
+    "13",
+    "19,",
+    "E",
+    "— ×2",
+    "8:30am ×5",
+    "4:00am",
+    "5:00am ×2",
+    "8:10am",
+    "9:45am",
+    "2:00pm",
+    "2:30pm",
+    "10:00am ×2"
+   ]
+  }
+ }
+}

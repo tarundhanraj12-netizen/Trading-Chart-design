@@ -7,7 +7,9 @@
 //  F  the calendar fold is remembered across re-render and reload, as before
 //  B  "Back up now" writes byte-identical files to the base app's
 //  G  wtCentreW() / wtHeights() give the base app's numbers, with and without the desk class
-//  C  CSS: only added rules, all on the new M10 classes, no colour literals (csslint output)
+//  C  CSS: M10's own rules (the MARKET DESK M10 block, to the end of the sheet) are all added against the base, all on the new M10 classes,
+//     no colour literals, no :root; no base rule in M10's scopes removed or changed. Later milestones' own CSS (the M10c Calendar block, the
+//     M10d Charts removal) is judged by csslint.js in run_all.sh, not here.
 "use strict";
 const fs=require("fs"),path=require("path"),cp=require("child_process");
 const {JSDOM,VirtualConsole}=require("jsdom");
@@ -178,7 +180,12 @@ const flowOf=(P,sel)=>P.$$(sel).map(b=>["done","cur","open"].find(c=>b.classList
   ok(P.$$('input[type="checkbox"],[role="checkbox"]').filter(x=>P.$("#side").contains(x)).length===0,"no checkboxes in the column (read-only workflow)");
   ok(P.claude.writes.length===wl,"no db writes from collapsing / expanding the column");
   P.close();
-  for(const v of ["plan","charts","cal","study","desk","week","review","insights"]){P=await open({view:v});ok(!P.$("#side .mdwf,#side .mdql,#side .mdfold,#side .lsfl"),v+": no M10 sections in its left column");ok(P.errs.length===0,v+": no page errors");P.close()}
+  // the other tabs of the top bar; a view the top bar no longer has (M10d: desk, charts) must open the Chart tab, with its left column, from a saved sfpView
+  const TABS=JSON.parse((/const MD_TABS=(\[\[[^;]*\]\]);/.exec(HTML)||[,"[]"])[1]).map(t=>t[0]);
+  for(const v of ["plan","charts","cal","study","desk","week","review","insights"]){P=await open({view:v});
+    if(TABS.includes(v))ok(!P.$("#side .mdwf,#side .mdql,#side .mdfold,#side .lsfl"),v+": no M10 sections in its left column");
+    else ok(P.$('.mdnav [aria-current="page"][data-view-go="exec"]')&&P.w.localStorage.getItem("sfpView")===v&&P.$("#side .mdwf")&&P.$("#side .mdql"),v+" (no longer a tab): a saved sfpView opens the Chart tab, with WORKFLOW and QUICK LINKS");
+    ok(P.errs.length===0,v+": no page errors");P.close()}
 
   console.log("== F: calendar fold, remembered as before");
   P=await open();
@@ -219,17 +226,29 @@ const flowOf=(P,sel)=>P.$$(sel).map(b=>["done","cur","open"].find(c=>b.classList
     ok(JSON.stringify(a.r)===JSON.stringify(b.r)&&a.e===0&&b.e===0,size.join("x")+": 8 cases identical (e.g. centre "+b.r[0][3]+", heights "+b.r[0][4]+" desk / "+b.r[1][4]+" no desk)");
   }
 
-  console.log("== C: CSS changes (csslint vs base)");
+  console.log("== C: CSS: M10's own rules (the MARKET DESK M10 block), csslint vs base");
   const lint=cp.spawnSync(process.execPath,[path.join(__dirname,"csslint.js"),BASE,APP],{encoding:"utf8"}).stdout;
   const head=(lint.match(/added (\d+), removed (\d+), changed (\d+)/)||[]).slice(1).map(Number);
-  ok(head.length===3&&head[1]===0&&head[2]===0,"no CSS rule removed or changed (added "+head[0]+")");
-  const added=lint.split("\n").filter(l=>/^  \+ /.test(l)).map(l=>l.replace(/^  \+\s+/,"").replace(/ \{.*$/,""));
+  // M10's rules as csslint prints them: lint an empty sheet against the M10 block alone (same parser, same printed form)
+  const i10=HTML.indexOf("/* MARKET DESK M10 */"),j10=HTML.indexOf("</style>",i10),blk=i10>=0&&j10>i10?HTML.slice(i10,j10):"";
+  const tmp=path.join(require("os").tmpdir(),"m10_css_"+process.pid);fs.mkdirSync(tmp,{recursive:true});
+  fs.writeFileSync(path.join(tmp,"empty.html"),"<style></style>");fs.writeFileSync(path.join(tmp,"m10.html"),"<style>"+blk+"</style>");
+  const own=cp.spawnSync(process.execPath,[path.join(__dirname,"csslint.js"),path.join(tmp,"empty.html"),path.join(tmp,"m10.html")],{encoding:"utf8"}).stdout;
+  fs.rmSync(tmp,{recursive:true,force:true});
+  const plus=t=>t.split("\n").filter(l=>/^  \+ /.test(l)),m10=plus(own),addedAll=plus(lint);
+  const pool=addedAll.slice(),missing=m10.filter(l=>{const k=pool.indexOf(l);if(k<0)return true;pool.splice(k,1);return false});
+  ok(blk&&m10.length>0&&missing.length===0,"every rule of M10's block is an added rule against the base, none replaces or changes one ("+m10.length+" rules"+(missing.length?"; not added: "+missing.slice(0,3).join(" | "):"")+")");
+  const SC=/(^|[\s,>+~])(\.side \.(md|sfoot\.mdft)|\.lstrip \.ls(dv|fl|ql|f|q)\b)/;
+  const gone=lint.split("\n").filter(l=>/^  [-~] /.test(l)&&SC.test(l.replace(/^  [-~]\s+/,"").replace(/ \{.*$/,"")));
+  ok(head.length===3&&gone.length===0,"no base rule in M10's scopes removed or changed (whole sheet: added "+head[0]+", removed "+head[1]+", changed "+head[2]+" by other milestones, judged by csslint)");
+  const added=m10.map(l=>l.replace(/^  \+\s+/,"").replace(/ \{.*$/,""));
   const sels=added.map(l=>l.slice(l.indexOf(" || ")+4)).flatMap(x=>x.split(/,(?![^(]*\))/).map(y=>y.trim()));
   const baseCss=BHTML;const isNew=c=>!new RegExp("\\."+c+"(?![\\w-])").test(baseCss);
-  ok(sels.length>0&&sels.every(x=>/^(\.side \.(md|sfoot\.mdft)|\.lstrip \.ls(dv|fl|ql|f|q)\b)/.test(x)),"every added selector starts at .side .md* / .side .sfoot.mdft / .lstrip .ls{dv,fl,ql,f,q} ("+sels.length+")");
+  ok(sels.length>0&&sels.every(x=>/^(\.side \.(md|sfoot\.mdft)|\.lstrip \.ls(dv|fl|ql|f|q)\b)/.test(x)),"every selector of M10's rules starts at .side .md* / .side .sfoot.mdft / .lstrip .ls{dv,fl,ql,f,q} ("+sels.length+")");
   const cls=[...new Set(sels.flatMap(x=>(x.match(/\.[\w-]+/g)||[]).map(c=>c.slice(1))).filter(c=>!["side","lstrip","sfoot","mkc","cur","done","open"].includes(c)))];
   ok(cls.every(isNew),"each class those rules introduce is new in this build ("+cls.join(" ")+")");
-  ok(/0 new colour literals/.test(lint),"0 new colour literals");
+  const lits=blk.replace(/\/\*[\s\S]*?\*\//g," ").match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g)||[];
+  ok(lits.length===0&&/0 new colour literals/.test(lint),"0 colour literals in M10's rules, 0 new in the whole sheet"+(lits.length?" ("+lits.join(" ")+")":""));
   ok(!/:root/.test(added.join("\n")),"no :root change");
 
   console.log((fails?"FAIL":"PASS")+" "+(n-fails)+"/"+n);process.exit(fails?1:0);

@@ -1,0 +1,231 @@
+== D: workflow states vs the Journal's ticks and the Week tab's trades (every asset, this week 2026-12-14)
+  ok   the Chart tab's left column has WORKFLOW with 5 rows
+  ok   header reads WORKFLOW · <asset> (WORKFLOW · EURUSD)
+  ok   step names as the spec
+  ok   EURUSD: the watchlist row switches the workflow asset
+  ok   EURUSD: the Week tab's trade list has the trades in the db (0)
+  ok   GBPUSD: the watchlist row switches the workflow asset
+  ok   GBPUSD: the Week tab's trade list has the trades in the db (0)
+  ok   USDJPY: the watchlist row switches the workflow asset
+  ok   USDJPY: the Week tab's trade list has the trades in the db (0)
+  ok   AUDUSD: the watchlist row switches the workflow asset
+  ok   AUDUSD: the Week tab's trade list has the trades in the db (0)
+  ok   USDCHF: the watchlist row switches the workflow asset
+  ok   USDCHF: the Week tab's trade list has the trades in the db (0)
+  ok   NZDUSD: the watchlist row switches the workflow asset
+  ok   NZDUSD: the Week tab's trade list has the trades in the db (0)
+  ok   XAUUSD: the watchlist row switches the workflow asset
+  ok   XAUUSD: the Week tab's trade list has the trades in the db (2)
+  ok   USOIL: the watchlist row switches the workflow asset
+  ok   USOIL: the Week tab's trade list has the trades in the db (0)
+  ok   US100: the watchlist row switches the workflow asset
+  ok   US100: the Week tab's trade list has the trades in the db (1)
+  ok   US500: the watchlist row switches the workflow asset
+  ok   US500: the Week tab's trade list has the trades in the db (0)
+  ok   US30: the watchlist row switches the workflow asset
+  ok   US30: the Week tab's trade list has the trades in the db (0)
+  ok   DXY: the watchlist row switches the workflow asset
+  ok   DXY: the Week tab's trade list has the trades in the db (0)
+  ok   EURUSD: chart asset from sfpExSym
+  ok   EURUSD: the row opens the Journal on this week with EURUSD selected
+  ok   EURUSD: the Journal shows the three process ticks
+  ok   EURUSD: workflow done,done,cur,open,open == Journal ticks ✓✓· + Week-tab trades 0
+  ok   EURUSD: bias sub-line is the stored plan bias (Long)
+  ok   EURUSD: profile sub-line is the Week tab's weekly profile (High formed)
+  ok   EURUSD: no undefined / NaN / null in the sub-lines
+  ok   EURUSD: no page errors
+  ok   GBPUSD: chart asset from sfpExSym
+  ok   GBPUSD: the row opens the Journal on this week with GBPUSD selected
+  ok   GBPUSD: the Journal shows the three process ticks
+  ok   GBPUSD: workflow cur,open,done,open,open == Journal ticks ··✓ + Week-tab trades 0
+  ok   GBPUSD: bias sub-line is the stored plan bias (Short)
+  ok   GBPUSD: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   GBPUSD: no undefined / NaN / null in the sub-lines
+  ok   GBPUSD: no page errors
+  ok   USDJPY: chart asset from sfpExSym
+  ok   USDJPY: the row opens the Journal on this week with USDJPY selected
+  ok   USDJPY: the Journal shows the three process ticks
+  ok   USDJPY: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   USDJPY: bias sub-line is the stored plan bias (Wait)
+  ok   USDJPY: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   USDJPY: no undefined / NaN / null in the sub-lines
+  ok   USDJPY: no page errors
+  ok   AUDUSD: chart asset from sfpExSym
+  ok   AUDUSD: the row opens the Journal on this week with AUDUSD selected
+  ok   AUDUSD: the Journal shows the three process ticks
+  ok   AUDUSD: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   AUDUSD: bias sub-line is the stored plan bias (Long)
+  ok   AUDUSD: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   AUDUSD: no undefined / NaN / null in the sub-lines
+  ok   AUDUSD: no page errors
+  ok   USDCHF: chart asset from sfpExSym
+  ok   USDCHF: the row opens the Journal on this week with USDCHF selected
+  ok   USDCHF: the Journal shows the three process ticks
+  ok   USDCHF: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   USDCHF: bias sub-line is the stored plan bias (Bias not set)
+  ok   USDCHF: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   USDCHF: no undefined / NaN / null in the sub-lines
+  ok   USDCHF: no page errors
+  ok   NZDUSD: chart asset from sfpExSym
+  ok   NZDUSD: the row opens the Journal on this week with NZDUSD selected
+  ok   NZDUSD: the Journal shows the three process ticks
+  ok   NZDUSD: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   NZDUSD: bias sub-line is the stored plan bias (Bias not set)
+  ok   NZDUSD: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   NZDUSD: no undefined / NaN / null in the sub-lines
+  ok   NZDUSD: no page errors
+  ok   XAUUSD: chart asset from sfpExSym
+  ok   XAUUSD: the row opens the Journal on this week with XAUUSD selected
+  ok   XAUUSD: the Journal shows the three process ticks
+  ok   XAUUSD: workflow done,cur,open,done,open == Journal ticks ✓·· + Week-tab trades 2 (grades -B)
+  ok   XAUUSD: bias sub-line is the stored plan bias (Short)
+  ok   XAUUSD: profile sub-line is the Week tab's weekly profile (High formed)
+  ok   XAUUSD: no undefined / NaN / null in the sub-lines
+  ok   XAUUSD: no page errors
+  ok   USOIL: chart asset from sfpExSym
+  ok   USOIL: the row opens the Journal on this week with USOIL selected
+  ok   USOIL: the Journal shows the three process ticks
+  ok   USOIL: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   USOIL: bias sub-line is the stored plan bias (Wait)
+  ok   USOIL: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   USOIL: no undefined / NaN / null in the sub-lines
+  ok   USOIL: no page errors
+  ok   US100: chart asset from sfpExSym
+  ok   US100: the row opens the Journal on this week with US100 selected
+  ok   US100: the Journal shows the three process ticks
+  ok   US100: workflow done,done,done,done,done == Journal ticks ✓✓✓ + Week-tab trades 1 (grades A)
+  ok   US100: bias sub-line is the stored plan bias (Long)
+  ok   US100: profile sub-line is the Week tab's weekly profile (Low formed)
+  ok   US100: no undefined / NaN / null in the sub-lines
+  ok   US100: no page errors
+  ok   US500: chart asset from sfpExSym
+  ok   US500: the row opens the Journal on this week with US500 selected
+  ok   US500: the Journal shows the three process ticks
+  ok   US500: workflow cur,done,open,open,open == Journal ticks ·✓· + Week-tab trades 0
+  ok   US500: bias sub-line is the stored plan bias (Long)
+  ok   US500: profile sub-line is the Week tab's weekly profile (Low formed)
+  ok   US500: no undefined / NaN / null in the sub-lines
+  ok   US500: no page errors
+  ok   US30: chart asset from sfpExSym
+  ok   US30: the row opens the Journal on this week with US30 selected
+  ok   US30: the Journal shows the three process ticks
+  ok   US30: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   US30: bias sub-line is the stored plan bias (Short)
+  ok   US30: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   US30: no undefined / NaN / null in the sub-lines
+  ok   US30: no page errors
+  ok   DXY: chart asset from sfpExSym
+  ok   DXY: the row opens the Journal on this week with DXY selected
+  ok   DXY: the Journal shows the three process ticks
+  ok   DXY: workflow cur,open,open,open,open == Journal ticks ··· + Week-tab trades 0
+  ok   DXY: bias sub-line is the stored plan bias (Short)
+  ok   DXY: profile sub-line is the Week tab's weekly profile (High / low not formed yet)
+  ok   DXY: no undefined / NaN / null in the sub-lines
+  ok   DXY: no page errors
+== D: a tick set in the Journal reaches the workflow; positions arriving while the Chart tab is open refresh it in place
+  ok   ticking bias in the Journal saves the plan
+  ok   GBPUSD: step 1 goes from current to done, step 2 becomes current (cur,open,done,open,open -> done,cur,done,open,open)
+  ok   a closed desk position arriving on the Chart tab marks Execution done within 1.5 s (done,cur,done,done,open)
+  ok   only the workflow rows were rebuilt (MARKETS still there)
+  ok   no page errors
+== L: quick links and rows reach the same place as the top bar
+  ok   Weekly plan carries data-view-go=plan
+  ok   Weekly plan (expanded): same state ({"view":"plan","tab":"plan","week":"Week of 14–18 Dec","sel":"","form":false,"exsym":null})
+  ok   Weekly plan (expanded): same rendered page (116482 b)
+  ok   Weekly plan (expanded): no page errors
+  ok   Weekly plan (strip): same state ({"view":"plan","tab":"plan","week":"Week of 14–18 Dec","sel":"","form":false,"exsym":null})
+  ok   Weekly plan (strip): same rendered page (116482 b)
+  ok   Weekly plan (strip): no page errors
+  ok   News calendar carries data-view-go=cal
+  ok   News calendar (expanded): same state ({"view":"cal","tab":"cal","week":"Calendar","sel":"","form":false,"exsym":null})
+  ok   News calendar (expanded): same rendered page (43207 b)
+  ok   News calendar (expanded): no page errors
+  ok   News calendar (strip): same state ({"view":"cal","tab":"cal","week":"Calendar","sel":"","form":false,"exsym":null})
+  ok   News calendar (strip): same rendered page (43207 b)
+  ok   News calendar (strip): no page errors
+  ok   Study library carries data-view-go=study
+  ok   Study library (expanded): same state ({"view":"study","tab":"study","week":"","sel":"","form":false,"exsym":null})
+  ok   Study library (expanded): same rendered page (0 b)
+  ok   Study library (expanded): no page errors
+  ok   Study library (strip): same state ({"view":"study","tab":"study","week":"","sel":"","form":false,"exsym":null})
+  ok   Study library (strip): same rendered page (0 b)
+  ok   Study library (strip): no page errors
+  ok   New journal entry: same state ({"view":"week","tab":"week","week":"Week of 14–18 Dec 2026","sel":"EURUSD","form":true,"exsym":null})
+  ok   New journal entry: same rendered page (24124 b)
+  ok   New journal entry: no page errors
+  ok   New journal entry (strip): same state ({"view":"week","tab":"week","week":"Week of 14–18 Dec 2026","sel":"EURUSD","form":true,"exsym":null})
+  ok   New journal entry (strip): same rendered page (24124 b)
+  ok   New journal entry (strip): no page errors
+  ok   Workflow row 1: same state ({"view":"week","tab":"week","week":"Week of 14–18 Dec 2026","sel":"EURUSD","form":false,"exsym":null})
+  ok   Workflow row 1: same rendered page (22323 b)
+  ok   Workflow row 1: no page errors
+  ok   Workflow row 3: same state ({"view":"week","tab":"week","week":"Week of 14–18 Dec 2026","sel":"EURUSD","form":false,"exsym":null})
+  ok   Workflow row 3: same rendered page (22323 b)
+  ok   Workflow row 3: no page errors
+  ok   Workflow row 5: same state ({"view":"week","tab":"week","week":"Week of 14–18 Dec 2026","sel":"EURUSD","form":false,"exsym":null})
+  ok   Workflow row 5: same rendered page (22323 b)
+  ok   Workflow row 5: no page errors
+  ok   FLOW circle 4 (strip): same state ({"view":"week","tab":"week","week":"Week of 14–18 Dec 2026","sel":"EURUSD","form":false,"exsym":null})
+  ok   FLOW circle 4 (strip): same rendered page (22323 b)
+  ok   FLOW circle 4 (strip): no page errors
+  ok   New journal entry opens the Journal on this week with the trade form for the chart's asset (EURUSD)
+  ok   no db writes from navigating (0; 4 during load, as the base)
+== S: strip FLOW / LINKS only when collapsed; no dead controls
+  ok   expanded: no strip groups; WORKFLOW and QUICK LINKS shown
+  ok   collapsed: FLOW has 5 circles, LINKS has 4 icons, the card sections are gone
+  ok   strip captions MARKETS, FLOW, LINKS
+  ok   strip circles have the card's states (done,done,cur,open,open)
+  ok   done circles show a check, the others their number
+  ok   every strip button has a tooltip and a label
+  ok   strip order: expand, MARKETS, FLOW, LINKS, filler, calendar, Back up now (lsb,lslab,lsmk,lsdv,lslab,lsfl,lsdv,lslab,lsql,lfill,lsb,lsb)
+  ok   collapsed: every button in the column has a handler attribute
+  ok   expanded: every button in the column has a handler attribute (62)
+  ok   the only other control is the fold's summary
+  ok   no checkboxes in the column (read-only workflow)
+  ok   no db writes from collapsing / expanding the column
+  ok   plan: no M10 sections in its left column
+  ok   plan: no page errors
+  ok   charts (no longer a tab): a saved sfpView opens the Chart tab, with WORKFLOW and QUICK LINKS
+  ok   charts: no page errors
+  ok   cal: no M10 sections in its left column
+  ok   cal: no page errors
+  ok   study: no M10 sections in its left column
+  ok   study: no page errors
+  ok   desk (no longer a tab): a saved sfpView opens the Chart tab, with WORKFLOW and QUICK LINKS
+  ok   desk: no page errors
+  ok   week: no M10 sections in its left column
+  ok   week: no page errors
+  ok   review: no M10 sections in its left column
+  ok   review: no page errors
+  ok   insights: no M10 sections in its left column
+  ok   insights: no page errors
+== F: calendar fold, remembered as before
+  ok   folded by default (first launch)
+  ok   the fold holds the month calendar, month stats and the green / red note
+  ok   footer outside the fold: Charts folder and Back up now
+  ok   opening it saves sfpSideCal=1
+  ok   still open after a re-render
+  ok   still open after switching the asset
+  ok   still open after a reload
+  ok   closing saves it folded
+  ok   month navigation inside the fold works
+  ok   the strip's calendar button opens the column with the fold open (as M6)
+  ok   a day click in the fold opens that day in the Journal, same page as the base app
+== B: Back up now writes the same bytes as the base app
+  ok   base: the backup wrote mkdir + json + csv (backups, sfp-journal-2026-12-15.json, sfp-journal-trades-2026-12-15.csv)
+  ok   candidate wrote byte-identical files to the same paths (3414 b, 386 b)
+  ok   only the in-memory test folder was written
+  ok   the footer shows the new last-backup date (Charts: ~/SFP JournalBack up now · last 2026-12-15)
+== G: wtCentreW / wtHeights equal the base app's (with and without the desk class)
+  ok   1440x900: 8 cases identical (e.g. centre 656, heights {"H":270,"hPk":57,"hOth":38,"AH":34} desk / {"H":298,"hPk":57,"hOth":38,"AH":34} no desk)
+  ok   1920x1080: 8 cases identical (e.g. centre 1044, heights {"H":431,"hPk":66,"hOth":44,"AH":39} desk / {"H":459,"hPk":66,"hOth":44,"AH":39} no desk)
+  ok   1280x800: 8 cases identical (e.g. centre 500.79999999999995, heights {"H":260,"hPk":57,"hOth":38,"AH":34} desk / {"H":260,"hPk":57,"hOth":38,"AH":34} no desk)
+== C: CSS: M10's own rules (the MARKET DESK M10 block), csslint vs base
+  ok   every rule of M10's block is an added rule against the base, none replaces or changes one (44 rules)
+  ok   no base rule in M10's scopes removed or changed (whole sheet: added 289, removed 92, changed 0 by other milestones, judged by csslint)
+  ok   every selector of M10's rules starts at .side .md* / .side .sfoot.mdft / .lstrip .ls{dv,fl,ql,f,q} (54)
+  ok   each class those rules introduce is new in this build (mdlc mdwf mdql mdwh mdwl mdwr mdwt mdwm mdqx mdqr mdfold mdsum mdnote mdft lsf lsq lsdv lsfl lsql)
+  ok   0 colour literals in M10's rules, 0 new in the whole sheet
+  ok   no :root change
+PASS 221/221
+exit 0

@@ -1,6 +1,8 @@
 // csslint.js <old.html> <new.html>: diff the CSS of all <style> blocks; FAIL any added/changed/removed rule not scoped under
 // .wk2 / .chw / .chg / .ec / #studyEl (also inside @media/@container/@supports), any :root change, any new @font-face/@keyframes.
 // Reports hex/rgb/hsl colour literals in added or changed rules. Exit code 1 on FAIL.
+// M10d (T-23): a removed rule is also allowed when each of its selectors starts at a class of the retired Charts tab (RETIRED_CLS) that the
+// new file no longer uses outside its <style> blocks (checked here, so a class still in use is never let through).
 "use strict";
 const fs=require("fs");
 const [OLD,NEW]=process.argv.slice(2);if(!OLD||!NEW){console.error("usage: node csslint.js <old.html> <new.html>");process.exit(2)}
@@ -34,16 +36,38 @@ for(const [k,bodies] of gb){const old=(ga.get(k)||[]).slice();const nb=[];for(co
   else{nb.forEach(x=>added.push({k,to:x}));old.forEach(x=>removed.push({k,from:x}))}}
 for(const [k,bodies] of ga)if(!gb.has(k))bodies.forEach(x=>removed.push({k,from:x}));
 let fail=0;const F=m=>{fail++;console.log("  FAIL  "+m)};
+const RETIRED_CLS=["chw","chg","chh","chst","chc","chct","chps","chp","chpc","chpl","chpv","chstar"]; // the Charts tab, removed in M10d (T-23)
+const NEWBODY=fs.readFileSync(NEW,"utf8").replace(/<style[^>]*>[\s\S]*?<\/style>/gi,"");
+const DEAD=RETIRED_CLS.filter(c=>!new RegExp("(^|[^\\w-])"+c+"(?![\\w-])").test(NEWBODY));
+const retired=k=>{const sel=k.slice(k.indexOf(" || ")+4);return!/^@/.test(sel)&&sel.split(/,(?![^(]*\))/).every(x=>{const m=/^\.([\w-]+)/.exec(x.trim());return!!m&&DEAD.includes(m[1])})};
+let nRet=0;
 function scoped(k){const sel=k.slice(k.indexOf(" || ")+4);if(/^@/.test(sel))return false;
   return sel.split(/,(?![^(]*\))/).map(s=>s.trim()).every(s=>ROOT.test(s))}
 const isRoot=k=>/(^|,)\s*:root\b/.test(k.slice(k.indexOf(" || ")+4));
 const short=s=>s.length>160?s.slice(0,160)+"…":s;
 const lits=s=>(s.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g)||[]);
 console.log("CSS rules: old "+a.length+", new "+b.length+" | added "+added.length+", removed "+removed.length+", changed "+changed.length);
-for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
-for(const x of removed){console.log("  -     "+short(x.k)+" { "+short(x.from)+" }");if(isRoot(x.k))F(":root block removed/changed: "+x.k);else if(!scoped(x.k))F("removed rule not scoped: "+short(x.k))}
+// M11 (right panel shell): an added rule is also allowed when it sits in the "MARKET DESK M11" block and every selector starts at the right
+// panel (.exw2 .exrpn, .exw2 .exside.exrpn; the class is not .exrp, the Replay bar's) or its strip (.exw2 .exside.exstrip); the block's every rule must be so rooted
+const M11ROOT=/^\.exw2 \.(exrpn|exside\.exrpn|exside\.exstrip)(?![\w-])/,m11Keys=new Set();
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M11"),j=NH.indexOf("/* END MARKET DESK M11 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){if(!r.stmt&&!r.bad&&r.sel.split(/,(?![^(]*\))/).every(x=>M11ROOT.test(x.trim())))m11Keys.add(key(r));else{bad++;F("M11 rule not rooted at the right panel: "+short(r.ctx+" "+r.sel))}}
+    console.log("M11 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the right panel / strip")}}
+for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
+// M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
+// only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
+const M11GONE=[".tblay .exlayp"],tbLine=(fs.readFileSync(NEW,"utf8").split("\n").find(l=>l.includes('class="exlayw tblay"'))||""),m11Gone=k=>M11GONE.includes(k.slice(k.indexOf(" || ")+4))&&!!tbLine&&!/exLayHtml\(/.test(tbLine);let nGone=0;
+for(const x of removed){console.log("  -     "+short(x.k)+" { "+short(x.from)+" }");if(isRoot(x.k))F(":root block removed/changed: "+x.k);else if(retired(x.k))nRet++;else if(m11Gone(x.k))nGone++;else if(!scoped(x.k))F("removed rule not scoped: "+short(x.k))}
+if(nGone)console.log("M11 removed "+nGone+" rule(s) of the old toolbar Layers pop-up (the icon opens the right panel's Layers tab; .tblay holds no pop-up)");
+if(removed.length&&RETIRED_CLS.some(c=>!DEAD.includes(c)))console.log("Charts-tab classes still used outside <style> (their rules may not go): "+RETIRED_CLS.filter(c=>!DEAD.includes(c)).join(" "));
+if(nRet)console.log("removed with the retired Charts tab (M10d, T-23): "+nRet+" rules, every selector starting at an unused Charts class ("+DEAD.join(" ")+")");
 for(const x of changed){console.log("  ~     "+short(x.k)+"\n          was { "+short(x.from)+" }\n          now { "+short(x.to)+" }");if(isRoot(x.k))F(":root block changed: "+x.k);else if(!scoped(x.k))F("changed rule not scoped: "+short(x.k))}
+// the Calendar list block (M10c): every rule in it is rooted at .ec (the Calendar tab's root), not just at one of the allowed roots
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK CALENDAR LIST"),j=NH.indexOf("/* END MARKET DESK CALENDAR LIST */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;for(const r of L)if(r.stmt||r.bad||!r.sel.split(/,(?![^(]*\))/).every(x=>/^\.ec(?![\w-])/.test(x.trim()))){bad++;F("CALENDAR LIST rule not rooted at .ec: "+short(r.sel))}
+    console.log("CALENDAR LIST block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at .ec")}}
 const newLit=[];for(const x of added.concat(changed)){const before=new Set(lits(x.from||""));for(const l of lits(x.to))if(!before.has(l))newLit.push([x.k,l])}
 for(const [k,l] of newLit)console.log("  "+(ALLOWED_LITERALS.has(l.toLowerCase())?"info ":"WARN ")+" colour literal "+l+" in "+short(k)+(ALLOWED_LITERALS.has(l.toLowerCase())?" (Chart-tab candle colour, allowed)":" (use a var(--token))"));
 console.log("csslint: "+(fail?"FAIL":"PASS")+" ("+fail+" fail, "+newLit.filter(([k,l])=>!ALLOWED_LITERALS.has(l.toLowerCase())).length+" new colour literals)");
-process.exit(fail?1:0);
+process.exitCode=fail?1:0; // not process.exit(): with stdout on a pipe it can cut the last lines

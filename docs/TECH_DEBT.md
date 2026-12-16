@@ -24,3 +24,5 @@ Severity:
 | 13 | Tests used **synthetic data**: fake feed candles, flat weekend bars, test drawings and positions. | M | Known | No L0 result counts as a real-data pass. |
 | 14 | **Insights/Review with real positions data** not re-checked since the drawing engine landed. | M | Open | A7. |
 | 15 | UX: the toolbar wraps to 2 rows under about 1000 px of chart area; legend notes truncate. | L | Accepted | Product Finish milestone. |
+| 16 | **Calendar (M10c): `.el-main` sets `container-type:inline-size; container-name:elc`, but no `@container elc` rule uses it.** Unused containment on the Calendar's centre column. | L | Open | Found in the M10c review; logged in M10d (16 Dec). Remove, or use it, in a later Calendar pass; no visible effect today. |
+| 17 | **Calendar (M10c): 35 unscoped `.ec-*` rules at the top of the stylesheet** (`.ec-top` … `.ec-tb`, 28 classes) belong to the Calendar before M10c; the reading list renders none of these classes, so they are dead CSS. | L | Open | Found in the M10c review; logged in M10d (16 Dec). Removing them is a CSS-only cleanup for a later pass (`csslint.js` would need to allow it). |

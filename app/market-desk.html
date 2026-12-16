@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:var(--page);color:var(--ink)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ec{display:flex;flex-direction:column;gap:12px}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:var(--page);color:var(--ink)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 .ec-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ec-h{margin:0;font-size:20px;color:var(--ink)}
 .ec-wk{display:flex;align-items:center;gap:6px}.ec-wk b{margin-left:6px;font-size:14px;color:var(--ink)}
@@ -233,16 +233,7 @@ textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);outline-off
 .exw2.focus .extb,.exw2.focus .exside{display:none}.exw2.focus .exbox{border:0;border-radius:0}
 .exw2.focus .exlg,.exw2.focus .excorner,.exw2.focus .exrail,.exw2.focus .extbl,.exw2.focus .drwbar{display:none!important}
 @media (prefers-reduced-motion:reduce){.exlr .sw::after{transition:none}}
-/* Charts (14 Dec 2026): the chart pack as live charts */
-.chw{padding:14px 16px;display:flex;flex-direction:column;gap:12px}.chh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.chh h2{margin:0;font-size:18px}
-.chst{margin-left:auto;font-size:12.5px;color:var(--ink2)}.chst.on{color:var(--up)}
-.chg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.chg.one{grid-template-columns:minmax(0,1fr)}
-.chc{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;background:var(--card)}
-.chct{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font-size:13px}.chct .btn{margin-left:auto;min-width:32px}
-.chps{display:flex;min-height:0}.chp{flex:1 1 0;min-width:0;position:relative;height:max(320px,calc((var(--mdh) - 300px)/2))}.chp+.chp{border-left:1px solid var(--line)}
-.chg.one .chp{height:max(480px,calc(var(--mdh) - 260px))}
-.chpc{position:absolute;inset:0}.chpl{position:absolute;left:8px;top:6px;z-index:3;font-size:12px;font-weight:600;pointer-events:none}.chpv{position:absolute;left:8px;top:22px;z-index:3;font-size:12px;pointer-events:none}.chpv i{font-style:normal}
-@media(max-width:900px){.chg{grid-template-columns:minmax(0,1fr)}}
+/* Charts tab: removed in M10d (T-23) */
 /* Week (14 Dec 2026): plan and run the coming week */
 .navg{font-size:11px;font-weight:600;color:var(--ink2);padding:10px 12px 2px;letter-spacing:0}
 .wk2{display:flex;flex-direction:column;gap:16px;max-width:1400px}
@@ -555,7 +546,6 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exasr .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line2);margin:0;flex:none}.exasr .dot.ny{background:var(--red)}.exasr .dot.ld{background:var(--teal)}
 .exasr .exst{font-style:normal;color:var(--star);font-size:12px}
 .exbt2{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px}.exbt2.lg{background:var(--accs);color:var(--acc)}.exbt2.sh{background:var(--loss);color:var(--los)}
-.tblay .exlayp{left:auto;right:0}
 @container (max-width:1180px){.tbb .tbl.tbx{display:none}}
 /* MARKET DESK M8 */
 /* ---------- MARKET DESK M8: drawing rail as an attached card (board-Desk-1440 rail) ---------- */
@@ -610,82 +600,16 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .wk2 .tag.short,.chw .exa .tag.sh{background:var(--loss);color:var(--los)}
 .wk2 .tag.wait{background:var(--soft);color:var(--mut)}
 /* Week (plan): replaced by the MARKET DESK WEEK TIMELINE block at the end of this sheet */
-/* Charts */
-.chw.card{background:transparent;border:0;border-radius:0;padding:0;gap:10px}
-.chw .chh{align-items:center;gap:12px;min-height:32px}
-.chw .chh h2{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
-.chw .chh>.m{font-size:12px}
-.chw .chst{height:24px;display:inline-flex;align-items:center;padding:0 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
-.chw .chst.on{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent)}
-.chw .chst:empty{display:none}
-.chw .exa{gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.chw .exa button{height:28px;padding:0 10px;gap:6px;border:0;border-radius:6px;background:transparent;font-size:13px;font-weight:600;color:var(--ink2)}
-.chw .exa button:hover{background:var(--soft);color:var(--ink)}
-.chw .exa button.on{background:var(--accs);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc)}
-.chw .exa .chstar{color:var(--star)}
-.chw .chg{gap:10px}
-.chw .chc{border-color:var(--line);border-radius:10px;background:var(--card)}
-.chw .chct{height:40px;padding:0 6px 0 12px;border-bottom-color:var(--line)}
-.chw .chct b{font-size:14px;font-weight:600;color:var(--ink)}
-.chw .chct .btn{width:28px;min-width:28px;height:28px;padding:0;font-size:14px;color:var(--ink2)}
-.chw .chp{height:max(280px,calc((var(--mdh) - 280px)/2));background:var(--plot)}
-.chw .chp+.chp{border-left-color:var(--line)}
-.chw .chg.one .chp{height:max(420px,calc(var(--mdh) - 220px))}
-.chw .chpl{left:10px;top:8px;font-size:12px;font-weight:600;color:var(--ink)}
-.chw .chpv{left:10px;top:24px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
-/* Calendar */
-.ec{gap:12px}
-.ec .ec-top{gap:10px 12px}
-.ec .ec-h{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
-.ec .ec-wk{gap:4px}.ec .ec-wk .btn[aria-label]{width:32px;padding:0}
-.ec .ec-wk b{margin-left:8px;font-size:14px;font-weight:600}
-.ec .ec-sub{font-size:12px}
-.ec .ec-fl{gap:8px 10px}
-.ec .ec-ts{gap:4px}
-.ec .ec-t{height:32px;min-height:32px;padding:0 10px 0 8px;gap:6px;border:1px solid var(--line2);border-radius:8px;background:var(--soft);font-size:12.5px;font-weight:500;color:var(--mut);opacity:1}
-.ec .ec-t:not(.on) svg{opacity:.4}
-.ec .ec-t.on{background:var(--accs);border-color:transparent;color:var(--ink);box-shadow:none}
-.ec .ec-as{gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.ec .ec-as button{height:28px;min-height:28px;padding:0 10px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--ink2)}
-.ec .ec-as button.on{background:var(--accf);color:var(--ink);box-shadow:none;font-weight:600}
-.ec .ec-note{font-size:12px}
-.ec .ec-strip{gap:6px}
-.ec .ec-day{padding:8px 10px;gap:2px;border-radius:8px;border-color:var(--line);background:var(--card)}
-.ec .ec-day b{font-size:13px;font-weight:600}.ec .ec-day>span{font-size:12px}
-.ec .ec-day.we{background:var(--tint)}
-.ec .ec-day:hover{border-color:var(--line2)}
-.ec .ec-day.td{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-.ec .ec-dots{gap:8px;font-size:11.5px;color:var(--ink2)}
-.ec .ec-tw{border-radius:10px;border-color:var(--line);background:var(--card)}
-.ec .ec-tb{font-size:13px}
-.ec .ec-tb thead th{height:34px;padding:0 10px;background:var(--card);font-size:12px;font-weight:500;color:var(--mut);border-bottom-color:var(--line2)}
-.ec .ec-r td{height:32px;padding:5px 10px}  /* .ec-r only: .ec-now (height 0) and .ec-none rows keep their own rules */
-.ec .ec-dh th{height:30px;padding:0 10px;background:var(--soft);font-size:12.5px;font-weight:600;color:var(--ink);border-top-color:var(--line)}
-.ec .ec-dh.td th{color:var(--acc)}
-.ec .ec-tm{color:var(--ink2)}.ec .ec-cc{color:var(--ink)}
-.ec .ec-ix,.ec .ec-tag{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--mut)}
-.ec .ec-dh.td .ec-tag{background:var(--accs);color:var(--acc)}
-.ec .ec-none td{font-style:normal;font-size:12.5px;color:var(--mut)}
-.ec .ec-now td b{background:var(--accf);color:var(--ink);font-size:10.5px}
-/* Be active (asset chosen) */
-.ec .bact{padding:12px;gap:6px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.ec .bact>span{font-size:14px;font-weight:600;color:var(--ink)}
-.ec .bact>span em{font-size:12px;font-weight:400}
-.ec .bact>p{margin:0;font-size:12.5px}
-.ec .bact ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px}
-.ec .bact li{padding:6px 10px;border-color:var(--line);border-radius:8px;background:var(--soft);font-size:12.5px}
-.ec .bact li small{font-size:12px}
-.ec .bact li.now{border-color:var(--chk);background:color-mix(in srgb,var(--chk) 8%,var(--soft))}
-.ec .bact .tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--card);color:var(--ink2)}
-.ec .bact .tag.now{background:var(--chk);color:var(--bg)}
+/* Charts: removed with the Charts tab (M10d) */
+/* Calendar: its rules moved to the MARKET DESK CALENDAR LIST block (M10c) */
 /* Studies frame */
 #studyEl{display:flex;flex-direction:column;padding-left:6px;padding-right:6px;padding-bottom:6px;background:var(--bg)}
 #studyEl iframe{flex:1 1 0;min-height:0;height:auto;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 /* 1920x1080: larger type and rows (last, so it overrides the rules above) */
 @media (min-width:1800px){
- .wk2 .wkt,.ec .ec-tb{font-size:14px}
- .wk2 .wkt th,.wk2 .wkt td,.ec .ec-r td{height:40px}
- .wk2 h2,.chw .chct b,.ec .bact>span{font-size:16px}
+ .wk2 .wkt{font-size:14px}
+ .wk2 .wkt th,.wk2 .wkt td{height:40px}
+ .wk2 h2,.chw .chct b{font-size:16px}
 }
 /* END MARKET DESK M2W */
 /* MARKET DESK WEEK TIMELINE (15 Dec 2026): the Week tab (view plan), design C round 3b. Every rule is rooted at .wk2; colours are the :root tokens (the badge sprite in the markup keeps its own muted flag colours). */
@@ -985,6 +909,234 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
  .wk2 .wt-plb{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
 }
 /* END MARKET DESK WEEK TIMELINE */
+/* MARKET DESK CALENDAR LIST (M10c, 16 Dec 2026): the Calendar tab (view cal) as a reading list, round 3 design. Every rule is rooted at .ec; colours are the :root tokens
+   (the badge sprites in the markup keep their own muted flag colours). Text floor: 11 px at the 13 px base, 12.7 px at 15 px. It sits in the M3+M4 shell's main area:
+   heights come from --mdh, and at 860 px and narrower (the page scrolls under the pinned top bar) the pinned day strip and heads sit below --mdtop. */
+.ec.el{--ef:13px;--e11:calc(var(--ef)*.846);--e12:calc(var(--ef)*.923);--e15:calc(var(--ef)*1.154);
+  --egap:6px;--epad:12px;--er:10px;--er2:8px;--er3:6px;--elc:236px;--erc:256px;--elcs:56px;--ercs:40px;--elcw:var(--elc);--ercw:var(--erc);
+  display:grid;grid-template-columns:var(--elcw) minmax(0,1fr) var(--ercw);gap:var(--egap);align-items:start;max-width:none;font-size:var(--ef);line-height:1.38;color:var(--ink);font-variant-numeric:tabular-nums}
+.ec.el.el-lc-off{--elcw:var(--elcs)}
+.ec.el.el-rc-off{--ercw:var(--ercs)}
+.ec .el-sprite,.ec .wt-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ec .el-bt{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;border-radius:0}
+.ec .el-bt:focus-visible,.ec.el .btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ec.el .m{color:var(--mut)}
+.ec.el .btn{height:28px;padding:0 12px;border-radius:var(--er2);background:var(--soft);border:1px solid var(--line2);color:var(--ink);font-size:var(--ef);font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:none}
+.ec.el .btn.sm{height:24px;padding:0 8px;font-size:var(--e12)}
+.ec.el .btn svg{width:14px;height:14px;flex:none}
+.ec.el .btn[aria-pressed="true"]{background:var(--accs);border-color:var(--accf);color:var(--ink)}
+/* columns: the sides stay in view while the list scrolls */
+.ec .el-side{position:sticky;top:0;max-height:calc(var(--mdh) - 32px);min-width:0;display:flex;flex-direction:column;gap:var(--egap)}
+.ec .el-full{display:flex;flex-direction:column;gap:var(--egap);min-height:0;flex:1;overflow:auto}
+.ec .el-main{display:flex;flex-direction:column;gap:var(--egap);min-width:0;container-type:inline-size;container-name:elc}
+/* a reopened column that lays over the list (elLayout): the track keeps the strip's width, the column keeps its own */
+.ec.el.el-lc-ovl{--elcw:var(--elcs)}
+.ec.el.el-rc-ovl{--ercw:var(--ercs)}
+.ec .el-side.el-ovl{z-index:4}
+.ec .el-lc.el-ovl{width:var(--elc);margin-right:calc(var(--elcs) - var(--elc))}
+.ec .el-rc.el-ovl{width:var(--erc);margin-left:calc(var(--ercs) - var(--erc))}
+.ec .el-side.el-ovl .el-sec{border-color:var(--line2);box-shadow:var(--sh)}
+/* sections (Markets, Be active): a header line with a chevron that folds the section to that line */
+.ec .el-sec{background:var(--card);border:1px solid var(--line);border-radius:var(--er);min-width:0}
+.ec .el-sh{display:flex;align-items:center;gap:8px;min-height:calc(var(--ef)*2.3);padding:0 var(--epad) 0 4px;min-width:0}
+.ec .el-shd{margin:0;font:inherit;display:flex;min-width:0;flex:none;letter-spacing:0}
+.ec .el-st{display:flex;align-items:center;gap:6px;min-height:calc(var(--ef)*2.3);padding:0 6px;border-radius:var(--er3);font-weight:600;white-space:nowrap;min-width:0}
+.ec .el-st:hover{background:var(--soft)}
+.ec .wt-chev{width:12px;height:12px;flex:none;color:var(--mut);transition:transform .15s}
+.ec .el-sec.off>.el-sh .wt-chev{transform:rotate(-90deg)}
+.ec .el-sec>.el-sb{border-top:1px solid var(--line)}
+.ec .el-sec.off>.el-sb{display:none}
+.ec .el-sm{color:var(--mut);font-size:var(--e12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:flex;align-items:center;gap:4px}
+.ec .el-sec.off>.el-sh .el-sm{display:none}
+.ec .el-ss{display:none;color:var(--ink2);font-size:var(--e12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ec .el-sec.off>.el-sh .el-ss{display:block}
+.ec .el-sx{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
+.ec .el-colx{width:24px;height:24px;border-radius:var(--er3);display:grid;place-items:center;color:var(--mut);flex:none}
+.ec .el-colx:hover{background:var(--soft);color:var(--ink)}
+/* badges (the Week tab's sprite) */
+.ec .wt-bdg{display:inline-block;flex:none;vertical-align:-4px}
+.ec .wt-ring{fill:var(--ebg,var(--card))}
+.ec .wt-bdg0{fill:var(--line2)}
+.ec .wt-bdgt{font-weight:700;fill:var(--ink2)}
+.ec .el-cb{display:inline-block;flex:none;margin-right:6px;vertical-align:-3px}
+.ec .el-glb circle{fill:none;stroke:var(--ink2);stroke-width:1.1}
+.ec .el-glb circle.o{fill:var(--soft);stroke:var(--line2);stroke-width:1}
+.ec .el-glb path{fill:none;stroke:var(--ink2);stroke-width:1}
+/* impact glyphs: the next release is blue, a past one muted */
+.ec .el-gly{flex:none}
+.ec .el-gly .gh{fill:var(--ink)}
+.ec .el-gly .gm,.ec .el-gly .ge{fill:var(--card);stroke:var(--ink2);stroke-width:1.3}
+.ec .el-gly .ge.big{fill:var(--ink);stroke:var(--ink)}
+.ec .el-gly .gl,.ec .el-gly .gd{fill:var(--mut)}
+.ec .el-gly.past .gh{fill:var(--mut)}
+.ec .el-gly.past .gm,.ec .el-gly.past .ge{stroke:var(--mut)}
+.ec .el-gly.past .ge.big{fill:var(--mut);stroke:var(--mut)}
+.ec .el-gly.nx .gh,.ec .el-gly.nx .gl{fill:var(--acc)}
+.ec .el-gly.nx .gm,.ec .el-gly.nx .ge{stroke:var(--acc)}
+.ec .el-gly.nx .ge.big{fill:var(--acc);stroke:var(--acc)}
+/* header: one row when it fits the list's width (elHeadW); otherwise (.two) the impact toggles take a second row */
+.ec .el-ch{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-height:36px;padding:0 4px}
+.ec .el-ch h1{margin:0;font-size:var(--e15);font-weight:700;letter-spacing:-.01em;white-space:nowrap;line-height:1.2}
+.ec .el-sw{display:inline-flex;align-items:center;height:28px;border:1px solid var(--line2);border-radius:var(--er2);background:var(--soft);overflow:hidden}
+.ec .el-icb{width:26px;height:26px;display:grid;place-items:center;color:var(--ink2);text-align:center;flex:none}
+.ec .el-icb:hover{background:var(--card);color:var(--ink)}
+.ec .el-tw{padding:0 6px;font-weight:500;border-left:1px solid var(--line2);border-right:1px solid var(--line2);line-height:26px;white-space:nowrap}
+.ec .el-tw:hover{color:var(--acc)}
+.ec .el-tw[aria-pressed="true"]{color:var(--ink);cursor:default}
+.ec .el-wkl{font-weight:600;white-space:nowrap}
+.ec .el-wkl small{font-weight:500;color:var(--mut);margin-left:4px;font-size:var(--e12)}
+.ec .el-rf{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 6px;border-radius:var(--er3);color:var(--ink2);white-space:nowrap;font-size:var(--e12)}
+.ec .el-rf:hover{background:var(--soft);color:var(--ink)}
+.ec .el-rf svg{flex:none}
+.ec .el-rf.busy{color:var(--ink)}
+.ec .el-imps{display:flex;gap:2px;align-items:center;margin-left:auto;flex-wrap:nowrap}
+.ec .el-imp{height:26px;padding:0 7px 0 5px;border-radius:var(--er2);border:1px solid transparent;display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-weight:500;white-space:nowrap;font-size:var(--e12)}
+.ec .el-imp:hover{background:var(--soft)}
+.ec .el-imp[aria-pressed="true"]{color:var(--ink);border-color:var(--line2);background:var(--soft)}
+.ec .el-imp[aria-pressed="false"] svg{opacity:.45}
+.ec .el-fx{flex:none}
+.ec .el-ch.two .el-imps{order:5;flex-basis:100%;margin-left:0}
+.ec .el-ch.two .el-fx{margin-left:auto}
+/* the app's notes under the header */
+.ec .el-notes{display:flex;flex-direction:column;gap:2px;padding:0 4px;margin-top:-2px}
+.ec .el-notes p{margin:0;font-size:var(--e12);line-height:1.4;color:var(--mut)}
+.ec .el-notes p.el-ne{color:var(--dn);font-weight:500}
+.ec .el-notes p.el-ns{color:var(--ink2)}
+.ec .el-notes p.el-ns::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:7px;vertical-align:1px}
+/* Markets: the asset filter as the Week tab's watchlist */
+.ec .el-wl{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:6px;align-items:center;width:100%;min-height:calc(var(--ef)*2.3);padding:0 var(--epad) 0 calc(var(--epad) - 4px);position:relative;--ebg:var(--card)}
+.ec .el-wl+.el-wl{border-top:1px solid var(--line)}
+.ec .el-wl.grp{border-top-color:var(--line2)}
+.ec .el-wl:hover{background:var(--soft);--ebg:var(--soft)}
+.ec .el-wl.sel{background:var(--sel);box-shadow:inset 2px 0 0 var(--acc);--ebg:var(--sel)}
+.ec .el-s1{display:flex;align-items:center;gap:5px;min-width:0;line-height:18px}
+.ec .el-sym{font-weight:500;color:var(--ink2);white-space:nowrap}
+.ec .el-wl.sel .el-sym{font-weight:700;color:var(--ink)}
+.ec .el-allg{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;color:var(--ink2);flex:none}
+.ec .el-star{display:inline-flex;color:var(--line2);flex:none}
+.ec .el-star svg{width:12px;height:12px}
+.ec .el-star.on{color:var(--ink)}
+.ec .el-bm{flex:none}
+.ec .el-bm .u{fill:var(--up)}
+.ec .el-bm .d{fill:var(--dn)}
+/* Be active */
+.ec .el-st2{padding:4px var(--epad) 10px}
+.ec .el-bah{margin:0 0 6px;color:var(--mut);font-size:var(--e11)}
+.ec .el-evr{margin:0;color:var(--ink2);font-size:var(--e12)}
+.ec .el-bal{list-style:none;margin:0;padding:0}
+.ec .el-bal li{padding:5px 0;border-top:1px solid var(--line)}
+.ec .el-bal li:first-child{border-top:0}
+.ec .el-w1{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.ec .el-w1 .d{width:calc(var(--ef)*2.2);color:var(--ink2)}
+.ec .el-tg2{font-size:var(--e11);font-weight:600;padding:0 6px;border-radius:8px;line-height:16px;border:1px solid var(--line2);color:var(--ink2)}
+.ec .el-tg2.now{background:var(--accf);border-color:var(--accf);color:var(--ink)}
+.ec .el-bal small{display:block;color:var(--mut);font-size:var(--e11);line-height:1.4;padding-left:calc(var(--ef)*2.2);margin-left:6px}
+.ec .el-bal small i{display:inline-block;width:6px;height:6px;margin-right:4px;transform:rotate(45deg);vertical-align:1px}
+.ec .el-bal small i.hi{background:var(--ink)}
+.ec .el-bal small i.md{border:1.2px solid var(--ink2)}
+.ec .el-bal li.past .el-w1,.ec .el-bal li.past .el-w1 .d{color:var(--mut)}
+.ec .el-bal li.live{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+/* the folded columns: icon strips */
+.ec .el-rail{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--er);overflow:auto;min-height:0;max-height:calc(var(--mdh) - 32px)}
+.ec .el-rx{width:calc(100% - 8px);height:28px;border-radius:var(--er3);border:1px solid var(--line2);background:var(--soft);display:grid;place-items:center;color:var(--ink2);flex:none;margin-bottom:4px}
+.ec .el-rx:hover{color:var(--ink)}
+.ec .el-rh{font-size:var(--e11);color:var(--mut);margin:4px 0 2px}
+.ec .el-ra{width:calc(100% - 8px);min-height:calc(var(--ef)*2.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--er3);position:relative;font-size:var(--e11);font-weight:600;color:var(--ink2);flex:none;--ebg:var(--card);text-align:center;padding:3px 0}
+.ec .el-ra:hover{background:var(--soft);--ebg:var(--soft);color:var(--ink)}
+.ec .el-ra.sel{background:var(--sel);box-shadow:inset 2px 0 0 var(--acc);--ebg:var(--sel);color:var(--ink)}
+.ec .el-ra small{font-size:var(--e11);font-weight:500;color:var(--mut)}
+.ec .el-v{writing-mode:vertical-rl;transform:rotate(180deg);font-size:var(--e11);white-space:nowrap;padding:4px 0}
+.ec .el-v.acc{color:var(--acc)}
+/* the week: one table, so the columns line up across every day */
+.ec .el-lsec{--djh:calc(var(--ef)*3.2);background:var(--card);border:1px solid var(--line);border-radius:var(--er);min-width:0}
+.ec .el-lsec.tall{--djh:calc(var(--ef)*4.5)}
+.ec .el-dj{position:sticky;top:0;z-index:3;box-sizing:border-box;background:var(--card);border-radius:var(--er) var(--er) 0 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:var(--djh);padding:4px 4px 0;gap:2px;border-bottom:1px solid var(--line)}
+.ec .el-djb{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:4px 6px 6px;border-radius:var(--er3) var(--er3) 0 0;white-space:nowrap;overflow:hidden;box-shadow:inset 0 -2px 0 transparent}
+.ec .el-djb:hover{background:var(--soft)}
+.ec .el-dn{font-size:var(--e12);font-weight:600;color:var(--ink2);line-height:1.35}
+.ec .el-dn small{font-size:var(--e12);font-weight:500;color:var(--mut);margin-left:4px}
+.ec .el-djb.past .el-dn,.ec .el-djb.past .el-dn small{color:var(--mut)}
+.ec .el-djb.td{box-shadow:inset 0 -2px 0 var(--acc)}
+.ec .el-djb.td .el-dn{color:var(--ink)}
+.ec .el-djb.td .el-dn small{color:var(--acc)}
+.ec .el-dc{display:flex;gap:7px;font-size:var(--e11);color:var(--ink2);align-items:center;line-height:1.3;min-height:calc(var(--ef)*1.1)}
+.ec .el-lsec.tall .el-dc{flex-wrap:wrap;row-gap:0;align-content:flex-start}
+.ec .el-dc>span{display:inline-flex;align-items:center;gap:3px}
+.ec .el-djb.past .el-dc,.ec .el-djb.empty .el-dc{color:var(--mut)}
+.ec table.el-et{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--ef)}
+.ec .el-et thead th{position:sticky;top:var(--djh);z-index:2;background:var(--card);border-bottom:1px solid var(--line2);font-size:var(--e11);font-weight:600;color:var(--mut);text-align:left;padding:5px 6px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec .el-et th.n,.ec .el-et td.n{text-align:right}
+.ec .el-et thead th.tm{padding-left:var(--epad)}
+.ec .el-et thead th.pv{padding-right:var(--epad)}
+.ec .el-et th.sp,.ec .el-et td.sp,.ec .el-et th.im{padding:0}
+/* day header: the whole line folds the day */
+.ec .el-et .el-dh>th{padding:0;text-align:left;font-weight:400;border-bottom:0}
+.ec .el-dhb{display:flex;align-items:center;gap:8px;width:100%;min-height:calc(var(--ef)*2.8);padding:10px var(--epad) 6px 4px;min-width:0}
+.ec .el-dhb:hover .el-dd{color:var(--ink)}
+.ec .el-dhb .wt-chev{margin:0 2px}
+.ec .el-day.fold .el-dhb .wt-chev{transform:rotate(-90deg)}
+.ec .el-dd{font-size:var(--e15);font-weight:700;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;flex:none}
+.ec .el-dd small{font-size:var(--e15);font-weight:500;color:var(--ink2);margin-left:5px;letter-spacing:0}
+.ec .el-tdt{font-size:var(--e11);font-weight:600;color:var(--acc);letter-spacing:.06em;text-transform:uppercase;flex:none}
+.ec .el-ds{color:var(--ink2);font-size:var(--e12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 0}
+.ec .el-de{font-size:var(--e12);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ec .el-day.past .el-dd,.ec .el-day.past .el-dd small{color:var(--mut)}
+.ec .el-day.td .el-dd{color:var(--ink)}
+.ec .el-day.flash .el-dd{color:var(--acc)}
+.ec .el-day.none .el-dhb{min-height:calc(var(--ef)*2.3);padding-top:6px;padding-bottom:4px;cursor:default}
+.ec .el-day.none .el-dd,.ec .el-day.none .el-dd small{font-size:var(--ef);font-weight:600;color:var(--mut)}
+.ec .el-day.none .wt-chev{visibility:hidden}
+.ec .el-day+.el-day>.el-dh>th{border-top:1px solid var(--line2)}
+.ec .el-day.fold>.el-r,.ec .el-day.fold>.el-nowr{display:none}
+.ec .el-day.fold .el-dhb{padding-bottom:10px}
+/* release rows: grouped by time, a hairline only between groups */
+.ec .el-et td{padding:0 6px;height:calc(var(--ef)*2);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:0}
+.ec .el-et tr.g0>td{border-top:1px solid var(--line)}
+.ec .el-dh+.el-r>td,.ec .el-dh+.el-nowr>td{border-top:0}
+.ec .el-et td.tm{vertical-align:top;padding:6px 4px 0 var(--epad);font-weight:600;color:var(--ink);line-height:1.15;white-space:normal}
+.ec .el-tw2{display:block;font-size:var(--e11);font-weight:500;color:var(--ink2);line-height:1.2}
+.ec .el-et td.tm.nx,.ec .el-et td.tm.nx .el-tw2{color:var(--acc)}
+.ec .el-et td.im{padding:0;text-align:center}
+.ec .el-et td.im .el-gly{vertical-align:-1px}
+.ec .el-et td.cc{font-weight:600;color:var(--ink2);padding-left:4px}
+.ec .el-tk{color:var(--ink);font-weight:700}
+.ec .el-et td.ev{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-top:4px;padding-bottom:4px;color:var(--ink)}
+.ec .el-r.hi td.ev{font-weight:600}
+.ec .el-r.lo td.ev,.ec .el-r.hol td.ev{color:var(--ink2)}
+.ec .el-ix{color:var(--mut);font-weight:400;font-size:var(--e12);margin-left:6px;white-space:nowrap}
+.ec .el-tag{display:inline-block;font-size:var(--e11);font-weight:500;color:var(--mut);border:1px solid var(--line2);border-radius:9px;padding:0 6px;line-height:16px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+.ec .el-tag.el-wtag{border-style:dashed;color:var(--ink2)}
+.ec .el-et td.ac{font-weight:700;color:var(--ink)}
+.ec .el-et td.fc{color:var(--ink2)}
+.ec .el-et td.pv{color:var(--mut);padding-right:var(--epad)}
+.ec .el-et td.el-cap{color:var(--mut);padding-right:var(--epad);text-align:right}
+.ec .el-cap b{color:var(--ink2);font-weight:600;margin-left:4px}
+.ec .el-cap.big b{color:var(--ink)}
+.ec .el-auc{white-space:nowrap}
+.ec .el-auc i{font-style:normal;color:var(--mut);margin:0 3px}
+.ec .el-auc small{font-size:inherit;color:inherit}
+.ec .el-et.stk .el-auc{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15;vertical-align:middle}
+.ec .el-et.stk .el-auc i{display:none}
+.ec .el-et.stk .el-auc small{font-size:var(--e11);color:var(--mut)}
+/* past rows keep their numbers readable: the actual stays bright, the rest step down one token */
+.ec .el-r.past td.tm,.ec .el-r.past td.ev,.ec .el-r.past td.cc,.ec .el-r.past td.fc,.ec .el-r.past .el-tk,.ec .el-r.past .el-tw2{color:var(--mut)}
+.ec .el-r.past td.ac{color:var(--ink2)}
+.ec .el-r:hover>td:not(.tm){background:var(--soft)}
+/* now: one line in today's list */
+.ec .el-et .el-nowr>td{padding:0;height:calc(var(--ef)*2.2);border-top:0}
+.ec .el-nwl{display:flex;align-items:flex-start;gap:10px;padding:4px var(--epad) 4px calc(var(--epad) - 4px);position:relative;min-width:0}
+.ec .el-nwl::before{content:"";position:absolute;left:0;right:0;top:14px;border-top:1.5px solid var(--acc);z-index:0}
+.ec .el-nwl>*{position:relative;z-index:1}
+.ec .el-np{background:var(--accf);color:var(--ink);font-size:var(--e12);font-weight:700;padding:0 8px;border-radius:9px;line-height:20px;white-space:nowrap;flex:none}
+.ec .el-nt{background:var(--card);padding:0 8px;font-size:var(--e12);line-height:20px;color:var(--ink2);white-space:normal;overflow-wrap:break-word;min-width:0}
+.ec .el-nt b{color:var(--acc);font-weight:600}
+.ec .el-nt em{font-style:normal;color:var(--ink);font-weight:600}
+.ec .el-lmsg{padding:14px var(--epad);color:var(--mut);font-size:var(--e12);margin:0}
+/* narrow windows: one column, the list first, both side columns open below it */
+@media (max-width:900px){.ec.el{grid-template-columns:minmax(0,1fr)}.ec .el-side{position:static;max-height:none}.ec .el-main{order:1}.ec .el-lc{order:2}.ec .el-rc{order:3}}
+@media (max-width:860px){.ec .el-dj{top:var(--mdtop)}.ec .el-et thead th{top:calc(var(--mdtop) + var(--djh))}}
+@media (min-width:1800px){.ec.el{--ef:15px;--egap:8px;--epad:16px;--er:12px;--elc:280px;--erc:300px;--ercs:48px}}
+/* END MARKET DESK CALENDAR LIST */
 /* MARKET DESK M10 */
 /* ---------- MARKET DESK M10: workflow, quick links, calendar fold, footer (board-Desk-1440, board-U11-left) ---------- */
 .side .mdlc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto}
@@ -1031,6 +1183,41 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .lstrip .lsf.open i{border:1.5px solid color-mix(in srgb,var(--mut) 70%,var(--card));color:var(--mut)}
 @media(max-width:860px){.lstrip .lsfl,.lstrip .lsql{flex-direction:row}.lstrip .lsdv{display:none}}
 </style>
+<style>
+/* MARKET DESK M11: right panel shell (Context / Drawings / Layers tabs) and its collapsed strip (board-Desk-1440, spec §5 and §7) */
+.exw2 .exside.exrpn{padding:0;gap:0;overflow:hidden}
+.exw2 .exrpn .exrt{flex:none;display:flex;align-items:flex-end;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--line)}
+.exw2 .exrpn .exrtb{position:relative;flex:none;height:34px;padding:0 12px;border:0;border-radius:7px 7px 0 0;background:transparent;color:var(--ink2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.exw2 .exrpn .exrtb:hover{color:var(--ink)}
+.exw2 .exrpn .exrtb.on{background:var(--accs);color:var(--acc);font-weight:600}
+.exw2 .exrpn .exrtb.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
+.exw2 .exrpn .exrtb:focus-visible,.exw2 .exrpn .exds:focus-visible,.exw2 .exrpn .exdx:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.exw2 .exrpn .exrt .exsx{position:static;align-self:center;flex:none;width:26px;height:26px;margin:0 0 4px auto;z-index:auto}
+.exw2 .exrpn .exrpb{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.exw2 .exrpn .exlayt{position:static;width:auto;max-height:none;overflow:visible;border:0;border-radius:0;box-shadow:none;background:none;padding:0;z-index:auto}
+.exw2 .exrpn .exdlc{margin:0 0 2px;font-size:12px}
+.exw2 .exrpn .exdlu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.exw2 .exrpn .exdr{display:flex;align-items:center;gap:2px;border-radius:8px}
+.exw2 .exrpn .exdr.on{background:var(--sel)}
+.exw2 .exrpn .exds{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:12.5px;text-align:left}
+.exw2 .exrpn button.exds{cursor:pointer}
+.exw2 .exrpn button.exds:hover{background:var(--soft)}
+.exw2 .exrpn .exdr.on button.exds:hover{background:none}
+.exw2 .exrpn .exdsw{flex:none;width:10px;height:10px;border-radius:3px}
+.exw2 .exrpn .exdnm{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.exw2 .exrpn .exdnm small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exw2 .exrpn .exdx{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer}
+.exw2 .exrpn .exdx:hover{background:var(--soft);color:var(--dn)}
+.exw2 .exrpn .exdx svg{display:block}
+.exw2 .exside.exstrip .exrsd{display:block;flex:none;width:22px;height:1px;margin:4px 0;background:var(--line)}
+.exw2 .exside.exstrip .exrs{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;font:inherit}
+.exw2 .exside.exstrip .exrs:hover{background:var(--accs);color:var(--ink)}
+.exw2 .exside.exstrip .exrs:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.exw2 .exside.exstrip .exrs svg{display:block}
+.exw2 .exside.exstrip .exrsn{position:absolute;right:-3px;top:-2px;min-width:14px;height:13px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:var(--accf);color:var(--onacc);font-size:10px;font-weight:700;line-height:13px;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.exw2 .exside.exstrip .exrsd{width:1px;height:22px;margin:0 4px}}
+/* END MARKET DESK M11 */
+</style>
 </head>
 <body>
 <div class="drag"></div>
@@ -1057,7 +1244,7 @@ const cls=x=>x>0?"p":x<0?"l":"";
 let db=null,desk=null,sample=null,canImg=false,fsOn=false;let INST="unavailable";
 const S={view:"week",ws:weekOf(nyToday()),sel:"",month:"",day:"",unit:"usd",weeks:{},trades:[],settings:null,loaded:false,
   form:null,target:null,delAsk:"",assetEdit:null,lightbox:null,err:"",range:"3m",fasset:"",chat:[],busy:false,att:[],aiOpen:false,showCal:false};
-try{S.evText=!!localStorage.getItem("sfpEvText");S.aiHide=!!localStorage.getItem("sfpAiHide");const u=localStorage.getItem("sfpUnit");if(u==="r"||u==="usd")S.unit=u;const v=localStorage.getItem("sfpView");if(v==="plan"||v==="charts"||v==="week"||v==="insights"||v==="desk"||v==="cal"||v==="exec"||v==="study"||v==="review")S.view=v}catch(e){}
+try{S.evText=!!localStorage.getItem("sfpEvText");S.aiHide=!!localStorage.getItem("sfpAiHide");const u=localStorage.getItem("sfpUnit");if(u==="r"||u==="usd")S.unit=u;const v=localStorage.getItem("sfpView");if(v==="plan"||v==="week"||v==="insights"||v==="cal"||v==="exec"||v==="study"||v==="review")S.view=v;else if(v==="desk"||v==="charts")S.view="exec"/* MARKET DESK M10d: the removed Chart desk / Charts tabs open the Chart tab */}catch(e){}
 const IMG={},IMGWAIT={};
 const folder=()=>(S.settings&&S.settings.folder)||"~/SFP Journal";
 const assets=()=>(S.settings&&Array.isArray(S.settings.assets)&&S.settings.assets.length?S.settings.assets:DEFAULT_ASSETS);
@@ -1222,6 +1409,8 @@ const DN3=d=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt(d).getUTCDay()];
    only the place on screen changed: compact toolbar, large chart, collapsible right sidebar (closed by default), Layers menu, Focus Mode. */
 const EXL0={ict:true,zones:true,pos:true};let EXLAY=Object.assign({},EXL0);try{Object.assign(EXLAY,JSON.parse(localStorage.getItem("sfpExLay")||"{}"))}catch(e){}
 try{S.exSide=localStorage.getItem("sfpExSide")!==""}catch(e){}
+/* MARKET DESK M11: the right panel's tab (Context / Drawings / Layers), its own key */
+try{S.exRTab=localStorage.getItem("sfpExRTab")}catch(e){}if(S.exRTab!=="drw"&&S.exRTab!=="lay")S.exRTab="ctx";
 /* MARKET DESK M6: independent collapse (left / right / bottom); each remembered under its own key, all open on first launch */
 try{S.exL=localStorage.getItem("sfpExL")==="1";S.exB=localStorage.getItem("sfpExB")==="1"}catch(e){}
 const exI=(p,z)=>'<svg width="'+(z||14)+'" height="'+(z||14)+'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -1299,13 +1488,14 @@ function mdFlow(a){const wk=weekOf(nyToday()),p=plans(wk)[a]||{},c=p.chk||{},
     ["News trigger",!!c.news,mdNewsSub(a,wk)],
     ["Execution",T.length>0,T.length?T.length+(T.length===1?" trade":" trades")+" this week":"No trade yet this week"],
     ["Review",T.length>0&&g.length===T.length,!T.length?"After the trade":g.length===T.length?"Graded "+g.map(t=>t.process).join(", "):g.length+" of "+T.length+" graded"]];
-  const cur=L.findIndex(x=>!x[1]);return L.map((x,i)=>({n:i+1,t:x[0],st:x[1]?"done":i===cur?"cur":"open",sub:x[2]}))}
+  /* MARKET DESK M10d: desk-only week (every trade from deskTrades(), none in the Journal) -> Execution and Review open the Review tab */const dOnly=T.length>0&&T.every(t=>t.desk===true);
+  const cur=L.findIndex(x=>!x[1]);return L.map((x,i)=>({n:i+1,t:x[0],st:x[1]?"done":i===cur?"cur":"open",sub:x[2],go:i>=3&&dOnly?"review":"week"}))}
 const MD_ST={done:"done",cur:"next step",open:"open"};
-const mdFlowTip=(a,x)=>x.n+" \u00b7 "+x.t+": "+MD_ST[x.st]+" \u00b7 "+x.sub+" \u00b7 opens "+a+" in the Journal (this week)";
-const mdFlowSig=(a,L)=>a+"|"+L.map(x=>x.st+":"+x.sub).join("|");let MDFS="";
-function mdFlowRows(a,L){return L.map(x=>'<button type="button" class="mdwr '+x.st+'" data-mdgo="week" data-mda="'+esc(a)+'" data-mdstep="'+x.n+'" title="'+esc(mdFlowTip(a,x))+'" aria-label="'+esc(mdFlowTip(a,x))+'"'+(x.st==="cur"?' aria-current="step"':"")+'>'+
+const mdFlowTip=(a,x)=>x.n+" \u00b7 "+x.t+": "+MD_ST[x.st]+" \u00b7 "+x.sub+" \u00b7 "+(x.go==="review"?"opens the Review tab (this week)":"opens "+a+" in the Journal (this week)");
+const mdFlowSig=(a,L)=>a+"|"+L.map(x=>x.st+":"+x.sub+":"+x.go).join("|");let MDFS="";
+function mdFlowRows(a,L){return L.map(x=>'<button type="button" class="mdwr '+x.st+'" data-mdgo="'+x.go+'" data-mda="'+esc(a)+'" data-mdstep="'+x.n+'" title="'+esc(mdFlowTip(a,x))+'" aria-label="'+esc(mdFlowTip(a,x))+'"'+(x.st==="cur"?' aria-current="step"':"")+'>'+
   '<span class="mdwt"><b>'+esc(x.t)+'</b><small>'+esc(x.sub)+'</small></span><span class="mdwm" aria-hidden="true">'+(x.st==="done"?mdLi("check",12,2.4):"")+'</span></button>').join("")}
-function mdFlowStripRows(a,L){return L.map(x=>'<button type="button" class="lsf '+x.st+'" data-mdgo="week" data-mda="'+esc(a)+'" data-mdstep="'+x.n+'" title="'+esc(mdFlowTip(a,x))+'" aria-label="'+esc(mdFlowTip(a,x))+'"'+(x.st==="cur"?' aria-current="step"':"")+'>'+
+function mdFlowStripRows(a,L){return L.map(x=>'<button type="button" class="lsf '+x.st+'" data-mdgo="'+x.go+'" data-mda="'+esc(a)+'" data-mdstep="'+x.n+'" title="'+esc(mdFlowTip(a,x))+'" aria-label="'+esc(mdFlowTip(a,x))+'"'+(x.st==="cur"?' aria-current="step"':"")+'>'+
   '<i aria-hidden="true">'+(x.st==="done"?mdLi("check",12,2.4):x.n)+'</i></button>').join("")}
 function mdFlowCard(){const a=EX.sym||"",L=mdFlow(a);MDFS=mdFlowSig(a,L);
   return'<section class="mdwf" aria-label="Workflow"><div class="mdwh"><span>WORKFLOW \u00b7 '+esc(a)+'</span></div><div class="mdwl" data-mdflow="card">'+mdFlowRows(a,L)+'</div></section>'}
@@ -1353,7 +1543,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
     '<button type="button" class="tbb'+(EX.rp||EX.rpPick?" on":"")+'" data-act="exreplay" title="Bar replay (Shift+←/→ steps)" aria-label="Replay">'+exIt("replay",15)+'<span class="tbl tbx">Replay</span></button>'+
     '<div class="exlayw"><button type="button" class="tbb'+(S.exLay==="ict"?" on":"")+'" data-act="exict" aria-haspopup="dialog" aria-expanded="'+(S.exLay==="ict")+'" aria-label="ICT" title="ICT levels">'+exIt("ict",15,"var(--acc)")+'<span class="tbl tbx">ICT</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exLay==="ict"?exLayHtml("ict"):"")+'</div>'+
     '<div class="exlayw"><button type="button" class="tbb'+(S.exLay==="zn"?" on":"")+'" data-act="exzn" aria-haspopup="dialog" aria-expanded="'+(S.exLay==="zn")+'" aria-label="Zones" title="Zones">'+exIt("zones",15,"var(--dn)")+'<span class="tbl tbx">Zones</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exLay==="zn"?exLayHtml("zn"):"")+'</div>'+
-    '<div class="exlayw tblay"><button type="button" class="tbi'+(S.exLay===true?" on":"")+'" data-act="exlay" aria-haspopup="dialog" aria-expanded="'+(S.exLay===true)+'" aria-label="Layers" title="Layers">'+exIt("layers",16)+'</button>'+(S.exLay===true?exLayHtml():"")+'</div>'+
+    '<div class="exlayw tblay"><button type="button" class="tbi'+(S.exSide&&S.exRTab==="lay"?" on":"")+'" data-act="exlay" aria-label="Layers" title="Layers (right panel)">'+exIt("layers",16)+'</button></div>'+
     '<span class="exnote">'+(cur&&cur.D&&EX.tf==="m1"&&!((DK.data[cur.a]||{}).m1||[]).length?"No 1-minute prices yet: they come from the cTrader live feed on your Mac":cur&&cur.D===null?"Loading prices…":cur&&cur.D===false?"No cTrader prices for "+esc(cur.a):(wd===0||wd===6)?"Weekend: rules read for the next trading day":"")+'</span>'+
     '<div class="exslots" data-slots="compare memory" aria-hidden="true"></div>'+
     '<button type="button" class="tbi tbr" data-act="exrefresh" title="Reload the latest cTrader prices and calendar" aria-label="Refresh chart">'+exIt("refresh",16)+'</button>'+
@@ -1363,11 +1553,11 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
   EX.tfHide=EX_TF[EX.tf][1]>1860;
   /* sidebar: Session (the Rules panel), Be active this week, Zones (the All zones list) */
   let sd="";if(S.exSide){const op=k=>(S.exSec||{})[k]!==false;
-    sd='<aside class="exside" aria-label="Panels"><button type="button" class="exsx" data-act="exside" aria-expanded="true" aria-label="Collapse the right panel" title="Collapse the right panel (])">'+exIp("rc")+'</button><details data-exsec="ses"'+(op("ses")?" open":"")+'><summary>Session · '+esc(EX.sym)+'</summary>'+(cur&&cur.R?'<div class="exrules"><div class="m" style="font-size:12px;margin-bottom:4px">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</div>'+cur.R.map(r=>'<div class="exr"><i class="'+r[0]+'">'+(r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓")+'</i><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>').join("")+'<div class="m" style="font-size:11.5px;margin-top:4px">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</div></div>':'<p class="m">Reading the rules…</p>')+'</details>'+
+    sd='<details data-exsec="ses"'+(op("ses")?" open":"")+'><summary>Session · '+esc(EX.sym)+'</summary>'+(cur&&cur.R?'<div class="exrules"><div class="m" style="font-size:12px;margin-bottom:4px">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</div>'+cur.R.map(r=>'<div class="exr"><i class="'+r[0]+'">'+(r[0]==="h"?"✗":r[0]==="w"?"!":r[0]==="n"?"–":"✓")+'</i><span>'+esc(r[1])+'</span><span>'+esc(r[2])+'</span></div>').join("")+'<div class="m" style="font-size:11.5px;margin-top:4px">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</div></div>':'<p class="m">Reading the rules…</p>')+'</details>'+
       '<details data-exsec="ba"'+(op("ba")?" open":"")+'><summary>Be active this week</summary>'+slActiveHtml(wk).replace('<section class="card bact slact ba2"','<section class="bact slact ba2 exba"')+'</details>'+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
-      (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>')+'</aside>'}
-  else sd='<aside class="exside exstrip" aria-label="Panels (collapsed)"><button type="button" class="exsx" data-act="exside" aria-expanded="false" aria-label="Expand the right panel" title="Expand the right panel (])">'+exIp("rx")+'</button></aside>';
+      (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>');sd=exRpHtml(sd)/* MARKET DESK M11: that content is the Context tab */}
+  else sd=exRsHtml();
   h+='<div class="exmain"><div id="exSlot" class="exslot"></div>'+sd+'<section class="exbp" aria-label="Bottom panel"><button type="button" class="exbx" data-act="exb" aria-expanded="'+!S.exB+'" aria-label="'+(S.exB?"Expand":"Collapse")+' the bottom panel" title="'+(S.exB?"Expand":"Collapse")+' the bottom panel">'+exIp(S.exB?"bx":"bc")+'</button></section></div>';
   return h+'</section>'}
 /* Market Desk stage 2: price scale. Auto = the library's own autoscale. Manual = a fixed price range for this asset and timeframe that stays
@@ -1414,12 +1604,12 @@ function exAskFibClr(){const H=DRW.hosts.ex;if(!H)return;const sym=H.a.sym(),n=O
   el.onclick=e=>{const b=e.target.closest("[data-dq]");if(!b)return;el.hidden=true;if(b.dataset.dq==="yes")drwClear(H,"fib")}}
 function exOpRow(k,v,min){return'<div class="exlop"><input type="range" min="'+min+'" max="100" step="1" value="'+Math.round(v*100)+'" data-exop="'+k+'" aria-label="'+(k==="ict"?"ICT Everything":k==="zones"?"Zones":"Positions fill")+' strength"><span data-exopv="'+k+'">'+Math.round(v*100)+'%</span></div>'}
 document.addEventListener("input",e=>{const t=e.target;if(!t.matches||!t.matches("[data-exop]"))return;if(!CHS||typeof CHS!=="object")CHS={};const k=t.dataset.exop,v=Math.max(k==="posFill"?0:.1,Math.min(1,+t.value/100));CHS[k]=+v.toFixed(2);
-  const sp=document.querySelector('[data-exopv="'+k+'"]');if(sp)sp.textContent=Math.round(v*100)+"%";EX.dk0="";DRW.ver++;try{exOverlay(true)}catch(x){}});
+  document.querySelectorAll('[data-exopv="'+k+'"]').forEach(sp=>{sp.textContent=Math.round(v*100)+"%"});EX.dk0="";DRW.ver++;try{exOverlay(true)}catch(x){}});
 document.addEventListener("change",e=>{const t=e.target;if(t.matches&&t.matches("[data-exop]"))chsSave()});
 function exLayHtml(pt){const SET=[["fill","Session highlighting"],["asia2","Asia session 20:00–00:00"],["lop","London open 03:00 line"],["eop","Equities 09:30 line"],["nyopp","08:30 opening price"],["eopp","09:30 opening price"],["aftpp","13:30 opening price"],["wo","Weekly open"],["mo","Monthly open"],["cbdr","CBDR box"],["asia","ASIA box"],["flout","FLOUT box"],["sd","SD lines"],["tbl","Range table (FX)"],["dow","Day of week"]];
   const tg=(k,t,on,sub,act)=>'<button type="button" class="exlr'+(act==="exwl"?" sub":"")+'" role="switch" aria-checked="'+!!on+'" '+(act?'data-act="'+act+'"':'data-exlay="'+k+'"')+'><span>'+t+(sub?'<small>'+sub+'</small>':"")+'</span><i class="sw" aria-hidden="true"></i></button>';
   const I=pt==="zn"?"":tg("ict","ICT Everything",EXLAY.ict,EX_TF[EX.tf][1]>1860?"Shown on 30 min and below":"")+(EXLAY.ict?exOpRow("ict",chsOp("ict",1,.1),10):"")+(EXLAY.ict?'<button type="button" class="exlsub" data-act="exset" aria-expanded="'+!!S.exSet+'">'+(S.exSet?"Hide":"ICT")+' settings ⚙</button>'+(S.exSet?'<div class="exset">'+SET.map(([k,l])=>'<label><input type="checkbox" data-ictk="'+k+'"'+(ICTO[k]?" checked":"")+'> '+l+'</label>').join("")+'<label>SD count <select data-ictn>'+[1,2,3,4].map(n=>'<option'+(ICTO.sdn===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label><button type="button" class="btn sm" data-act="exdef">Defaults</button></div>':""):"");
-  const Z=pt==="ict"?"":tg("zones","Zones from your rules",EXLAY.zones,"Best zone on your side")+(EXLAY.zones?exOpRow("zones",chsOp("zones",1,.1),10):"")+(EXLAY.zones?tg("","All zones",EXWL,"Every zone, listed in Panels › Zones","exwl"):"");
+  const Z=pt==="ict"?"":tg("zones","Zones from your rules",EXLAY.zones,"Best zone on your side")+(EXLAY.zones?exOpRow("zones",chsOp("zones",1,.1),10):"")+(EXLAY.zones?tg("","All zones",EXWL,"Every zone, listed in Context › Zones","exwl"):"");
   const D=pt==="ict"||pt==="zn"?"":tg("drw","Drawings",!DRW.hide,"")+tg("pos","Positions",EXLAY.pos,"Long / short \u00b7 slider = fill")+(EXLAY.pos?exOpRow("posFill",chsOp("posFill",.2,0),0):"");
   return'<div class="exlayp" role="dialog" aria-label="'+(pt==="ict"?"ICT":pt==="zn"?"Zones":"Layers")+'">'+I+Z+D+'</div>'}
 
@@ -1482,7 +1672,7 @@ function exAtr(){const a=EX.bars.slice(-40);return a.length?a.reduce((s,b)=>s+b.
 function exPosNew(pr){const s=EX.sym,p=EX.series.coordinateToPrice(pr.point.y);if(p==null)return;const dir=EXP.tool==="long"?1:-1,r=1.5*exAtr(),t0=pr.time,id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   dkSnap(id);dkPut({id,sym:s,dir,t:t0,week:dkWeekOf(t0),entry:dkRd(s,p),sl:dkRd(s,p-dir*r),tp:dkRd(s,p+dir*2*r),rp:"",exitMode:"auto",exitPrice:"",setup:"",grade:"",mist:[],note:"",made:Date.now()});
   EXP.sel=id;EXP.justSel=true;exPosTool("");dkKeepRes(DK.pos[id])}
-function exPosDel(){const o=DK.pos[EXP.sel];if(!o)return;dkSnap(o.id);dkDrop(o);EXP.sel=null;exOverlay(true);toast("Position deleted (undo in the Chart desk with \u2318Z)")}
+function exPosDel(){const o=DK.pos[EXP.sel];if(!o)return;dkSnap(o.id);dkDrop(o);EXP.sel=null;exOverlay(true);toast("Position deleted \u00b7 \u2318Z undoes")}
 function exPosSvg(C){if(C.tfSec>86400)return"";let s="";const INK=getComputedStyle(document.body).color,BG=getComputedStyle(EX.box).backgroundColor||"#fff",sym=C.sym;
   const pt=(o,k,x,y,c)=>'<circle class="pt" data-pid="'+o.id+'" data-k="'+k+'" cx="'+x+'" cy="'+y+'" r="5" fill="'+BG+'" stroke="'+c+'" stroke-width="2"/>';
   for(const t of Object.values(DK.pos)){if(t.sym!==sym)continue;const o=dkOutcome(t),x1=C.X(t.t),xe=o.t!=null?C.X(o.t):null,ye=C.Y(t.entry),ys=C.Y(t.sl),yt=C.Y(t.tp);if([x1,ye,ys,yt].some(v=>v==null))continue;
@@ -1504,7 +1694,6 @@ function exPMove(e){const g=EXP.drag;if(!g)return;const [x,y]=exLocal(e),p=EX.se
     if(g.k==="move"&&EX.bars.length){const ts=EX.chart.timeScale(),l0=ts.coordinateToLogical(g.x0),l=ts.coordinateToLogical(x);let i0=EX.bars.findIndex(b=>b.time>=c.t);if(i0<0)i0=EX.bars.length-1;if(l0!=null&&l!=null){d.t=EX.bars[Math.max(0,Math.min(EX.bars.length-1,i0+Math.round(l-l0)))].time;d.week=dkWeekOf(d.t)}}}
   exOverlay(true)}
 function exPUp(){const g=EXP.drag;if(!g)return;EXP.drag=null;EX.chart.applyOptions({handleScroll:true,handleScale:true});if(!g.moved){DK.hist.pop();return}const d=g.d;d.res=null;dkPut(d);dkKeepRes(d);exOverlay(true)}
-function exPDbl(e){const el=e.target.closest("[data-pid]");if(!el)return;const id=el.dataset.pid;DK.sym=EX.sym;try{localStorage.setItem("sfpDeskSym",EX.sym);localStorage.setItem("sfpView","desk")}catch(x){}S.view="desk";render();setTimeout(()=>{try{dkSelect(id)}catch(x){}},700)}
 /* Where to look (rough, 10 Dec 2026): entry zones in the bias direction, from the candles shown (replay-safe) */
 let EXWL=false,EXWLX=false;try{EXWL=localStorage.getItem("sfpExWl2")==="1"}catch(e){}
 function wlSvg(C,bias){C.wl="";C.zones=[];if(C.tfSec>1860||(bias!=="long"&&bias!=="short"))return"";const b=C.bars;if(b.length<20)return"";
@@ -1884,7 +2073,7 @@ document.addEventListener("keydown",e=>{if(S.view==="exec"&&e.altKey&&!e.metaKey
 function exAttachDrw(){if(DRW.hosts.ex)return;const H=drwAttach("ex",{
     ok:()=>!!(EX.chart&&EX.series&&EX.bars.length&&EX.w),sym:()=>EX.sym,bars:()=>EX.bars,fut:()=>EX.fut||[],step:()=>EX_TF[EX.tf][1],ts:()=>EX.chart.timeScale(),series:()=>EX.series,
     lock:on=>EX.chart&&EX.chart.applyOptions({handleScroll:!on,handleScale:!on}),toast:(m,u)=>toast(m+(u?" \u00b7 \u2318Z undoes":"")),
-    onTool:t=>{if(t&&EX.rpPick){EX.rpPick=false;exRpUi()}const b=document.querySelector('[data-act="exfib"]');if(b)b.classList.toggle("on",t==="fib")},dbl:id=>{if(DK.pos[id])exPDbl({target:{closest:()=>({dataset:{pid:id}})}})}
+    onTool:t=>{if(t&&EX.rpPick){EX.rpPick=false;exRpUi()}const b=document.querySelector('[data-act="exfib"]');if(b)b.classList.toggle("on",t==="fib")}
   },EX.box,60,28,EX.box.querySelector(".exrail"));return H}
 /* Bar replay (as on TradingView): pick a candle, then play or step forward; levels are drawn from the candles shown */
 function exRpUi(){const el=EX.box&&EX.box.querySelector(".exrp");if(!el)return;const rp=EX.rp,dec=(DK.data[EX.sym]||{}).dec||2;
@@ -1906,7 +2095,7 @@ function exEmptyUi(){const el=EX.box&&EX.box.querySelector(".exempty");if(!el)re
     else if(EX.tf==="m1"&&!(D.m1||[]).length)m="<b>No 1-minute prices yet</b><span>1-minute candles come from the cTrader live feed program on your Mac (about the last 24 hours). Other timeframes work as usual.</span>";
     else if(!EX.bars.length&&!EX.rp)m="<b>No candles for this timeframe yet</b>"}
   if(el.innerHTML!==m)el.innerHTML=m;el.hidden=!m;if(!EX.bars.length){const ce=EX.box.querySelector(".excorner");if(ce&&ce.innerHTML)ce.innerHTML=""}}
-function exSetData(){const D=DK.data[EX.sym];if(!D||!EX.series){if(EX.series&&!EX.bars.length){exLegend();exOverlay(true)}exEmptyUi();return}EX.no5=EX.tf==="m5"&&!D.m5;const rows=exRows(D,EX.tf),dk=EX.sym+"|"+EX.tf+"|"+rows.length+"|"+(rows.length?rows[rows.length-1].join(","):"");if(dk===EX.dkey)return;
+function exSetData(){const D=DK.data[EX.sym];if(!D||!EX.series){if(EX.series&&!EX.bars.length){exLegend();exOverlay(true)}exEmptyUi();return}exKeepRes(EX.sym,D);EX.no5=EX.tf==="m5"&&!D.m5;const rows=exRows(D,EX.tf),dk=EX.sym+"|"+EX.tf+"|"+rows.length+"|"+(rows.length?rows[rows.length-1].join(","):"");if(dk===EX.dkey)return;
   const fresh=!EX.dkey.startsWith(EX.sym+"|"+EX.tf+"|");EX.dkey=dk;if(fresh){EX.series.setData([]);exPsApply()}EX.all=rows.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]}));exApply();
   try{EX.series.applyOptions({priceFormat:{type:"price",precision:D.dec||2,minMove:Math.pow(10,-(D.dec||2))}})}catch(e){}
   if(fresh)EX.chart.timeScale().setVisibleLogicalRange(exDefRange(EX.bars.length));exEmptyUi();exLegend();exOverlay(true);exEmptyUi()}
@@ -1926,6 +2115,63 @@ function exLegend(p){const el=EX.lgEl||(EX.box&&(EX.lgEl=EX.box.querySelector(".
   const lh='<b>'+esc(EX.sym)+' \u00b7 '+EX_TF[EX.tf][0]+'</b><span>O<i style="color:'+c+'">'+f(b.open)+'</i></span><span>H<i style="color:'+c+'">'+f(b.high)+'</i></span><span>L<i style="color:'+c+'">'+f(b.low)+'</i></span><span>C<i style="color:'+c+'">'+f(b.close)+'</i></span><i style="color:'+c+'">'+(ch>=0?"+":"")+f(ch)+' ('+(pv?(ch/pv*100).toFixed(2):"0.00")+'%)</i>'+(EX.tfHide||EX.no5?'<span class="exlgn">'+[EX.tfHide?"ICT Everything shows on 30 min and below":"",EX.no5?"No 5m file yet: showing 15m (rebuild the JournalExporter cBot)":""].filter(Boolean).join(" \u00b7 ")+'</span>':"");if(lh!==EX.lgH){EX.lgH=lh;el.innerHTML=lh}exLiveUi()}
 function exLiveUi(){const el=document.getElementById("exLive");if(!el)return;let c="",t="",ti="";if(EX.rp){c="rp";t="Replay";ti="Replay: live prices paused"}else if(LV.first===1){if(LV.on){c="on";t="\u25cf Live";ti="Live prices, every second"}else{c="off";t=lvOffTxt().replace("Feed offline","Offline");ti="No new prices for 15 seconds. Check the live feed (cTrader Open API) on your Mac."}}
   if(el.textContent!==t){el.textContent=t;el.className="exlive "+c;el.title=ti}}
+/* MARKET DESK M10d (review fix): what the removed Chart desk's dkLoad() did after loading a symbol's candles: store each of its positions' result
+   (dkKeepRes, unchanged), so deskTrades() and Week, Journal, Review, Insights and the workflow count them. Once per load, and again when the count changes. */
+function exKeepRes(sym,D){const P=Object.values(DK.pos||{}).filter(p=>p.sym===sym),k=sym+"|"+D.at+"|"+P.length;if(EX.krk===k)return;EX.krk=k;P.forEach(dkKeepRes)}
+/* MARKET DESK M10d (review fix): the Chart tab's asset and timeframe switches, shared by its own buttons and the Week / Journal 4H / 1H / 15m buttons */
+function exSetSym(a){if(a!==EX.sym){exRpStop();EX.rp=null;EX.rpPick=false;EX.fib=0;EX.fibA=null;EX.fibH=null;exFibHint();const H=DRW.hosts.ex;if(H){H.draft=null;H.drag=null;H.sel=null;drwTool(H,"");drwBar(H)}}if(a!==EX.sym&&EX.series){EX.series.setData([]);EX.bars=[];EX.dkey="";EX.chart.priceScale("right").applyOptions({autoScale:true})}EX.sym=a;S.exAs=false;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}
+function exSetTf(t){EX.tf=EX_TF[t]?t:"m15";try{localStorage.setItem("sfpExTf",EX.tf)}catch(x){}}
+/* MARKET DESK M11: right panel shell. Tabs: Context (the panel's existing content), Drawings (the asset's stored drawings, read only;
+   actions = the existing select / delete paths), Layers (exLayHtml, as the toolbar menu). Collapsed: the M6 strip + the tabs' short forms. */
+const EX_RT=[["ctx","Context"],["drw","Drawings"],["lay","Layers"]];
+const EXR_P={ctx:'<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r=".8" fill="currentColor"/>',drw:DT_ICB.trend,lay:EXT_P.layers};
+const exDrwRows=()=>Object.values(DK.drw||{}).filter(d=>d&&d.sym===EX.sym&&DT[d.type]);
+const exRsTip=(k,n)=>k==="drw"?"Drawings · "+n+" on "+EX.sym:k==="ctx"?"Context":"Layers";
+let EXDL="";
+function exDrwHtml(){const L=exDrwRows(),H=DRW.hosts.ex,sel=H&&H.sel,hid=DRW.hide;
+  if(!L.length)return'<p class="m exdlc">No drawings on '+esc(EX.sym)+'. Draw with the tools on the left of the chart.</p>';
+  return'<p class="m exdlc">'+L.length+' drawing'+(L.length>1?"s":"")+' on '+esc(EX.sym)+(hid?' · hidden on the chart':"")+'</p>'+
+    (hid?'<button type="button" class="exlr" role="switch" aria-checked="false" data-exlay="drw"><span>Drawings<small>Show them on the chart</small></span><i class="sw" aria-hidden="true"></i></button>':"")+
+    '<ul class="exdlu" aria-label="Drawings on '+esc(EX.sym)+'">'+L.map(d=>{const nm=DT[d.type][0],tx=String(d.text||"").trim(),on=!hid&&sel===d.id,
+      b='<i class="exdsw" style="background:'+esc(u4(d.color||DT_COL[d.type]||"#2962ff"))+'" aria-hidden="true"></i><span class="exdnm">'+esc(nm)+(tx?'<small>'+esc(tx)+'</small>':"")+'</span>';
+      return'<li class="exdr'+(on?" on":"")+'">'+(hid?'<span class="exds">'+b+'</span>':'<button type="button" class="exds" data-exdsel="'+esc(d.id)+'" aria-pressed="'+on+'" title="Show on the chart and select">'+b+'</button><button type="button" class="exdx" data-exddel="'+esc(d.id)+'" aria-label="Delete '+esc(nm+(tx?" "+tx:""))+'" title="Delete (⌘Z undoes)">'+drwIconB("trash")+'</button>')+'</li>'}).join("")+'</ul>'}
+function exRpHtml(ctx){const t=S.exRTab;let body;
+  if(t==="drw"){EXDL=exDrwHtml();body='<div id="exDrwL" class="exdl">'+EXDL+'</div>'}
+  else if(t==="lay")body=exLayHtml().replace('<div class="exlayp" role="dialog" aria-label="Layers">','<div class="exlayp exlayt" role="group" aria-label="Layers">');
+  else body=ctx;
+  return'<aside class="exside exrpn" aria-label="Right panel"><div class="exrt" role="tablist" aria-label="Right panel">'+EX_RT.map(([k,l])=>'<button type="button" role="tab" id="exrt-'+k+'" class="exrtb'+(t===k?" on":"")+'" aria-selected="'+(t===k)+'" aria-controls="exrpb" data-exrt="'+k+'">'+l+'</button>').join("")+
+    '<button type="button" class="exsx" data-act="exside" aria-expanded="true" aria-label="Collapse the right panel" title="Collapse the right panel (])">'+exIp("rc")+'</button></div>'+
+    '<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-'+t+'">'+body+'</div></aside>'}
+function exRsHtml(){const n=exDrwRows().length;
+  return'<aside class="exside exstrip" aria-label="Right panel (collapsed)"><button type="button" class="exsx" data-act="exside" aria-expanded="false" aria-label="Expand the right panel" title="Expand the right panel (])">'+exIp("rx")+'</button><i class="exrsd" aria-hidden="true"></i>'+
+    EX_RT.map(([k])=>'<button type="button" class="exrs" data-exrs="'+k+'" aria-label="'+exRsTip(k,n)+'" title="'+exRsTip(k,n)+'">'+exI(EXR_P[k],16)+(k==="drw"?'<span class="exrsn" data-exdn'+(n?"":" hidden")+'>'+n+'</span>':"")+'</button>').join("")+'</aside>'}
+function exRtSet(k,open){if(!EX_RT.some(x=>x[0]===k))return;S.exRTab=k;try{localStorage.setItem("sfpExRTab",k)}catch(x){}if(open&&!S.exSide){S.exSide=true;try{localStorage.setItem("sfpExSide","1")}catch(x){}}render()}
+function exDrwSel(id){const H=DRW.hosts.ex;if(!H||DRW.hide||!DK.drw[id]||DK.drw[id].sym!==EX.sym)return;drwSel(H,id);exDrwLive(true)}
+/* jump to a drawing (spec §5), view only. A drawing stores times and prices, no timeframe: the chart keeps its timeframe when that
+   timeframe's candles reach the drawing, else takes the nearest one whose candles do (exSetTf, as the timeframe buttons); then scrolls the
+   time scale to the drawing's span if it is out of view (its times placed by drwL, as the chart draws it) and selects it (drwSel) */
+const exDrwSpan=d=>{const T=[d.t1,d.t2].filter(v=>typeof v==="number"&&isFinite(v));return T.length?[Math.min(...T),Math.max(...T)]:null};
+function exDrwTf(sp){const D=DK.data[EX.sym];if(!sp||!D)return EX.tf;const K=Object.keys(EX_TF),i=K.indexOf(EX.tf),has=k=>{const r=exRows(D,k);return!!(r&&r.length&&sp[1]>=r[0][0])};
+  if(has(EX.tf))return EX.tf;for(let j=1;j<K.length;j++)for(const k of [K[i+j],K[i-j]])if(k&&has(k))return k;return EX.tf}
+function exDrwShow(sp){const ts=EX.chart.timeScale(),G={b:EX.bars,s:EX_TF[EX.tf][1],f:EX.fut||[]},l1=drwL(G,sp[0]),l2=drwL(G,sp[1]),r=ts.getVisibleLogicalRange();
+  if(!isFinite(l1)||!isFinite(l2)||r&&l1>=r.from&&l2<=r.to)return;const df=exDefRange(EX.bars.length),w=r?r.to-r.from:df.to-df.from,z=l2-l1;
+  if(z>w*.8){const p=Math.max(2,z*.1);ts.setVisibleLogicalRange({from:l1-p,to:l2+p})}else{const m=(l1+l2)/2;ts.setVisibleLogicalRange({from:m-w/2,to:m+w/2})}}
+let EXJ=0;
+function exDrwJump(id){const H=DRW.hosts.ex,d=DK.drw[id];if(!H||DRW.hide||!d||d.sym!==EX.sym)return;const sp=exDrwSpan(d);
+  if(!sp||EX.rp||EX.rpPick){exDrwSel(id);return}/* a horizontal line has no time; Replay keeps its view */
+  const tf=exDrwTf(sp),j=++EXJ,t0=Date.now();if(tf!==EX.tf){exSetTf(tf);render()}
+  const go=()=>{if(j!==EXJ||S.view!=="exec"||EX.sym!==d.sym)return;
+    if(!(EX.chart&&EX.bars.length&&EX.dkey.startsWith(EX.sym+"|"+EX.tf+"|"))){if(Date.now()-t0<4000){setTimeout(go,60);return}}else try{exDrwShow(sp)}catch(x){}
+    exDrwSel(id)};go()}
+function exDrwDel(id){const H=DRW.hosts.ex;if(!H||DRW.hide||!DK.drw[id]||DK.drw[id].sym!==EX.sym)return;drwSel(H,id);drwDelete(H);exDrwLive(true)}
+/* keeps the Drawings list and the strip's count in step with the drawings, the selection and the hide flag (checked each second, as M10's
+   workflow; rebuilt only when that signature changed, as mdFlowLive) */
+let EXDS="";
+function exDrwLive(force){if(S.view!=="exec")return;const H=DRW.hosts.ex,sig=[DRW.ver,H&&H.sel,DRW.hide,EX.sym,EX.tf].join("|");if(!force&&sig===EXDS)return;const n=exDrwRows().length;
+  document.querySelectorAll("#main [data-exdn]").forEach(e=>{if(e.textContent!==String(n))e.textContent=String(n);e.hidden=!n});
+  const sb=document.querySelector('#main [data-exrs="drw"]');if(sb){const t=exRsTip("drw",n);if(sb.title!==t){sb.title=t;sb.setAttribute("aria-label",t)}}
+  const box=document.getElementById("exDrwL");if(!box){EXDS=sig;return}if(!force&&(document.hidden||box.contains(document.activeElement)))return;EXDS=sig;const h=exDrwHtml();if(h===EXDL)return;EXDL=h;box.innerHTML=h}
+setInterval(()=>exDrwLive(false),1000);
 async function exMount(){const slot=$("exSlot");if(!slot)return;dkSubscribe();
   if(!EX.box){EX.box=document.createElement("div");EX.box.className="exbox";EX.box.innerHTML='<div class="exch"></div><svg class="exov"></svg><div class="exlg"></div><div class="extbl" hidden></div><div class="exrp" hidden></div><div class="exwl" hidden></div><div class="exhint" hidden></div><div class="excorner"></div><nav class="exrail" aria-label="Drawing tools"></nav><div class="exempty" role="status" hidden></div><button type="button" class="expsb" data-act="expsb" title="Price scale">Auto</button>';
     /* a drag on the price axis (or on the chart while Manual) turns autoscale off: keep that range as Manual; a double-click on the axis is Auto */
@@ -1935,7 +2181,7 @@ async function exMount(){const slot=$("exSlot");if(!slot)return;dkSubscribe();
     exAttachDrw();new ResizeObserver(()=>{EX.w=EX.box.clientWidth-60;EX.h=EX.box.clientHeight-28;EX.vk0=""}).observe(EX.box)}
   slot.appendChild(EX.box);exEmptyUi();exLiveUi();if(!(desk&&desk.fs))return;
   try{await dkLib()}catch(e){slot.insertAdjacentHTML("beforeend",'<p class="m">Couldn’t load the chart library.</p>');return}
-  if(!EX.chart){const bg=MC("--plot"),fg=MC("--ink-chart");
+  if(!EX.chart){/* MARKET DESK M10d: Chart tab axis text = --ink2 (Tarun: the dimmer grey) */const bg=MC("--plot"),fg=MC("--ink2");
     EX.chart=LightweightCharts.createChart(EX.box.querySelector(".exch"),{autoSize:true,layout:{background:{color:bg},textColor:fg,fontSize:12,fontFamily:"-apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,Ubuntu,sans-serif"},grid:{vertLines:{color:MC("--grid")},horzLines:{color:MC("--grid")}},
       rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:0}});
     EX.series=EX.chart.addCandlestickSeries({upColor:"#089981",downColor:"#f23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#f23645"});
@@ -1973,7 +2219,7 @@ function quickCheck(a,L,lv){const D=lv.D,f=v=>v.toFixed(lv.dec),px=lv.last,ok=b=
     out.push(['4H',ok(up?L:dn?!L:null),'Last three 4H closes '+(up?"rising":dn?"falling":"mixed")])}
   const eq=(lv.hi+lv.lo)/2,inz=L?px<=eq:px>=eq;out.push(['1H',ok(inz),'Price '+f(px)+' is in '+(px<=eq?"discount":"premium")+' of the week (50% '+f(eq)+')'+(inz?": entry zone":": wait for "+(L?"discount":"premium"))]);
   return '<div class="qc"><b>Today: quick check</b>'+out.map(o=>'<div class="qr">'+o[1]+'<span class="qt">'+o[0]+'</span><span>'+esc(o[2])+'</span></div>').join("")+
-    '<div class="qb"><button type="button" class="btn sm" data-qa="'+esc(a)+'">Weekly + daily chart</button><button type="button" class="btn sm" data-godesk="'+esc(a)+'" data-tf="h4">4H</button><button type="button" class="btn sm" data-godesk="'+esc(a)+'" data-tf="h1">1H</button><button type="button" class="btn sm" data-godesk="'+esc(a)+'" data-tf="m15">15m</button></div></div>'}
+    '<div class="qb"><button type="button" class="btn sm" data-qa="'+esc(a)+'">Weekly + daily chart</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h4">4H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h1">1H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="m15">15m</button></div></div>'}
 function filterHtml(){const P=plans(),mon=S.ws,DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],res=[],outs=[];let loaded=true;
   for(const a of assets()){const p=P[a]||{},b=p.bias;
     if(b!=="long"&&b!=="short"){outs.push([a,b==="wait"?"bias on wait":"no bias set"]);continue}
@@ -2080,7 +2326,7 @@ function reviewHtml(){dkSubscribe();const ws=S.ws,P=plans(ws),all=Object.values(
     '<div class="card rvbox"><div class="sec"><h2>Lessons and rules to fix</h2></div><textarea data-wf="focus" rows="7" placeholder="What will you do differently next week?">'+esc(week(ws).focus||"")+'</textarea><span class="m" style="font-size:12px">Saved with the week · shows on the Week page too</span></div></section>';
   /* trades by day */
   const F=S.rvF?fin.filter(([t])=>rvMist(t).includes(S.rvF)):fin;
-  if(!T.length)h+='<div class="empty">No positions for this week. Draw them with the long/short tools on the Chart desk or the Execution chart, then review them here.</div>';
+  if(!T.length)h+='<div class="empty">No positions for this week. Draw them with the long/short tools on the Chart tab, then review them here.</div>';
   else{const days=[...new Set(F.map(([t])=>rvDay(t.t)))];
     if(S.rvF)h+='<p class="m" style="margin:0">Showing trades tagged \u201c'+esc(S.rvF)+'\u201d \u00b7 <button type="button" class="link" data-rv="filter" data-m="'+esc(S.rvF)+'">show all</button></p>';
     for(const d of days){h+='<div class="rvday"><h3>'+esc(dayl(d))+'</h3>';
@@ -2092,7 +2338,7 @@ function reviewHtml(){dkSubscribe();const ws=S.ws,P=plans(ws),all=Object.values(
           '<div class="lab">Mistakes</div><div class="rvchips">'+RV_MIST.map(m=>'<button type="button" class="rvchip'+(M.includes(m)?" on":"")+'" data-rv="mist" data-id="'+t.id+'" data-m="'+esc(m)+'" aria-pressed="'+M.includes(m)+'">'+esc(m)+'</button>').join("")+'</div>'+
           '<div class="rvrow"><span class="lab">Grade</span>'+["A","B","C"].map(g=>'<button type="button" class="rvg'+(t.grade===g?" on":"")+'" data-rv="grade" data-id="'+t.id+'" data-g="'+g+'" aria-pressed="'+(t.grade===g)+'">'+g+'</button>').join("")+
           '<select data-rv-setup="'+t.id+'" aria-label="Setup"><option value="">Setup\u2026</option>'+DK_SETUPS.map(x=>'<option'+(t.setup===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select>'+
-          '<button type="button" class="btn sm" data-rv="desk" data-id="'+t.id+'">Chart desk</button><button type="button" class="btn sm" data-rv="exec" data-id="'+t.id+'">Execution</button></div></div></div></article>'}
+          '<button type="button" class="btn sm" data-rv="exec" data-id="'+t.id+'">Execution</button></div></div></div></article>'}
       h+='</div>'}}
   return h}
 function dl2(w){const d=dt(w);return d.getUTCDate()+" "+MON[d.getUTCMonth()]}
@@ -2101,12 +2347,11 @@ function studyMount(){const el=$("studyEl");if(el.firstChild)return;window.__sfp
 function render(){
   if(!S.loaded)return;
   const keep=keepFocus();
-  shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("exl",S.view==="exec"&&!!S.exL);shell.classList.toggle("aihide",!!S.aiHide);side.classList.toggle("showcal",S.showCal);
+  shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("exl",S.view==="exec"&&!!S.exL);elFocusLeave();shell.classList.toggle("aihide",elAiHidden());side.classList.toggle("showcal",S.showCal);
   $("mdtop").innerHTML=mdTopHtml();side.innerHTML=sideHtml();
-  const dkOn=S.view==="desk",stOn=S.view==="study";main.hidden=dkOn||stOn;dkEl.hidden=!dkOn;$("studyEl").hidden=!stOn;if(stOn)studyMount();if(DK.ai==null){try{DK.ai=!!localStorage.getItem("sfpDeskAi")}catch(x){DK.ai=false}}shell.classList.toggle("dkwide",(dkOn&&!DK.ai)||S.view==="exec"||S.view==="plan"||S.view==="charts"||stOn);
-  main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():dkOn||stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():S.view==="charts"?chHtml():weekHtml());
-  if(dkOn)dkShow();
-  if(S.view==="cal")ecLoad(false);if(S.view==="exec")exMount();if(S.view==="charts")chMount();if(S.view==="plan")wtMount();
+  /* MARKET DESK M10d: no Chart desk (#dk stays hidden) and no Charts tab */const stOn=S.view==="study";main.hidden=stOn;$("studyEl").hidden=!stOn;if(stOn)studyMount();shell.classList.toggle("dkwide",S.view==="exec"||S.view==="plan"||stOn);
+  main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():weekHtml());
+  if(S.view==="cal"){ecLoad(false);elMount()}if(S.view==="exec")exMount();if(S.view==="plan")wtMount();
   if(!aiEl.dataset.built)buildAi();
   restoreFocus(keep);
   if(S.view==="insights"){dkSubscribe();drawEquity()}
@@ -2121,22 +2366,20 @@ function lightbox(){layer.querySelector(".lb")?.remove();if(!S.lightbox)return;c
 
 /* ---------- MARKET DESK M3: top bar (replaces the sidebar navigation) ---------- */
 const MD_IC={week:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3M5 9.5h6"/>',
- charts:'<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
  calendar:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/><path d="M5 9.2h.01M8 9.2h.01M11 9.2h.01M5 11.5h.01M8 11.5h.01" stroke-width="2"/>',
  studies:'<path d="M8 4.2C6.6 3.2 4.6 2.8 2.5 2.8v9.7c2.1 0 4.1.4 5.5 1.4 1.4-1 3.4-1.4 5.5-1.4V2.8c-2.1 0-4.1.4-5.5 1.4zM8 4.2v9.7"/>',
  chart:'<path d="M2.5 2.5v11h11"/><path d="M4.8 10.2l2.7-3 2 1.8 3.8-4.6"/>',
- desk:'<rect x="1.8" y="2.5" width="12.4" height="8.5" rx="1.3"/><path d="M6 14h4M8 11v3M4.3 8.6l2.3-2.4 1.9 1.4 3.2-3.2"/>',
  journal:'<rect x="3" y="2" width="9.5" height="12" rx="1.3"/><path d="M5.5 5h4.5M5.5 7.8h4.5M5.5 10.6h2.6"/>',
  review:'<path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8"/><path d="M13.3 2.3v2.6h-2.6"/>',
  insights:'<path d="M3 13.5V9.5M6.5 13.5V5.5M10 13.5V8M13.5 13.5V3"/>',
  clock:'<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.3 1.5"/>'};
 const mdIc=(n,sz)=>'<svg width="'+(sz||15)+'" height="'+(sz||15)+'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+MD_IC[n]+'</svg>';
-const MD_TABS=[["plan","week","Week"],["charts","charts","Charts"],["cal","calendar","Calendar"],["study","studies","Studies"],["exec","chart","Chart"],["desk","desk","Chart desk"],["week","journal","Journal"],["review","review","Review"],["insights","insights","Insights"]];
+const MD_TABS=[["plan","week","Week"],["cal","calendar","Calendar"],["study","studies","Studies"],["exec","chart","Chart"],["week","journal","Journal"],["review","review","Review"],["insights","insights","Insights"]];
 function mdNyTime(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date())}catch(e){return""}}
 /* status pill: a read-only view of the existing live-feed state (LV). The feed is only read while a chart tab is open. */
-function mdFeed(){const charts=S.view==="exec"||S.view==="desk"||S.view==="charts";
+function mdFeed(){const charts=S.view==="exec";
   if(S.view==="exec"&&EX.rp)return{c:"rp",t:"Replay",ti:"Replay: live prices paused"};
-  if(!charts||LV.first!==1)return{c:"idle",t:"Feed",ti:"Live prices are read while a chart tab is open"};
+  if(!charts||LV.first!==1)return{c:"idle",t:"Feed",ti:"Live prices are read while the Chart tab is open"};
   return LV.on?{c:"on",t:"Live \u00b7 cTrader",ti:"Live prices, every second"}:{c:"off",t:lvOffTxt().replace("Feed offline","Offline"),ti:"No new prices for 15 seconds. Check the live feed on your Mac."}}
 function mdTopHtml(){const f=mdFeed();
   return '<div class="mdbrand"><svg class="mdlogo" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="mdlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3AA8FF"/><stop offset="1" stop-color="#1663D6"/></linearGradient></defs><path d="M3 24L9.5 6h5L8 24zM12 24L18.5 6h5L17 24z" fill="url(#mdlg)"/><path d="M21 24l4.5-12.5L28 24z" fill="#229AFA" opacity=".55"/></svg>'+
@@ -2577,7 +2820,7 @@ function wtPlan(C){const g=C.BY[C.sel];if(!g)return"";const a=g.a,p=g.p,b=g.b,Lg
       return '<div class="'+(day===C.today?"td":"")+'"><h4>'+WT_DN[d]+" "+(+day.slice(8))+'</h4>'+(ws.length?ws.map(w=>{const st=wtState(w,C.nowM);return '<p class="'+(st==="live"?"live":st==="past"?"past":"")+'" title="'+esc(wtWinTip(a,w,C.nowM))+'"><svg width="9" height="9" viewBox="-4.5 -4.5 9 9" aria-hidden="true">'+wtDia(0,0,3.6,w.hi,st==="past"?"next":st)+'</svg>'+(w.d!==day?WT_DN[dt(w.d).getUTCDay()]+" ":"")+w.a+"\u2013"+w.b+'</p>'}).join(""):'<span class="wt-none">None</span>')+'</div>'}).join("")+'</div>'
       :'<div class="wt-hint">'+(W==null?(desk&&desk.fs?"Loading the calendar\u2026":"Open the SFP Journal app on your Mac once to load this week\u2019s calendar."):esc(g.n.txt)+": no "+esc(a)+" trades this week.")+'</div>')+'</div>'});
   let qc="";if(lv&&b){try{qc=quickCheck(a,Lg,lv)}catch(e){qc=""}}
-  const jumps='<div class="qb"><button type="button" class="btn sm" data-qa="'+esc(a)+'">Weekly + daily chart</button><button type="button" class="btn sm" data-godesk="'+esc(a)+'" data-tf="h4">4H</button><button type="button" class="btn sm" data-godesk="'+esc(a)+'" data-tf="h1">1H</button><button type="button" class="btn sm" data-godesk="'+esc(a)+'" data-tf="m15">15m</button></div>';
+  const jumps='<div class="qb"><button type="button" class="btn sm" data-qa="'+esc(a)+'">Weekly + daily chart</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h4">4H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h1">1H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="m15">15m</button></div>';
   const lvl=hi!=null?'<div class="wt-lv"><span><i>Week high so far</i> '+f(hi)+'</span><span><i>Week low so far</i> '+f(lo)+'</span><span><i>Last</i> '+f(last)+'</span></div>':"";
   const qcS=wtSec("qc",{sub:true,title:"Quick check",meta:b?"today, against the "+b+" bias":"needs a long or short bias",metaHide:true,sum:esc(qc?"today against the "+b+" bias":b?"waiting for prices":"needs a bias"),
     body:'<div class="wt-c wt-qc">'+lvl+(qc||('<div class="wt-hint">'+(!b?"Runs once a long or short bias is set.":!(desk&&desk.fs)?"Reads your cTrader prices in the installed SFP Journal app.":!fsOn?"Allow folder access to read the prices.":"Reading prices\u2026")+'</div>'+jumps))+'</div>'});
@@ -2660,48 +2903,11 @@ function wtMount(){const el=$("wtTl"),ch=$("wtChart");wtScrollBack();
   if(!WT.ro&&typeof ResizeObserver!=="undefined"){WT.ro=new ResizeObserver(en=>{if(S.view!=="plan")return;const w=Math.round(en[0].contentRect.width);if(w&&w!==WT.roW){const first=!WT.roW;WT.roW=w;if(first)return;clearTimeout(WT.rz);WT.rz=setTimeout(wtDraw,40)}});WT.ro.observe(main)}}
 window.addEventListener("resize",()=>{if(S.view!=="plan")return;clearTimeout(WT.rz);WT.rz=setTimeout(wtDraw,80)});
 
-/* ---------- Charts (14 Dec 2026): the chart pack as live charts, same layout: Monthly · Bias (weekly + daily) · Execution 1H + 15m · Execution 4H + 15m ----------
-   Candles from your cTrader files, moved by the live feed; weekly and monthly are built from the daily candles (17:00/18:00 ET session days). */
-const CH_PACK=[["Monthly",[["mo","Monthly",24]]],["Bias · weekly + daily",[["wk","Weekly",52],["d1","Daily",90]]],["Execution · 1H + 15m",[["h1","1H",120],["m15","15m",200]]],["Execution · 4H + 15m",[["h4","4H",90],["m15","15m",200]]]];
-const CH={sym:"",box:null,panes:[],key:"",timer:0,big:-1};
-try{CH.sym=localStorage.getItem("sfpChSym")||""}catch(e){}
+/* MARKET DESK M10d: the Charts tab is removed (T-23). chRes stays: the Chart tab (exRows) builds its weekly and monthly candles with it. */
 /* weekly bars start on the Monday trading day, monthly on the 1st (both from the daily candles, which are labelled by trading day) */
 function chRes(d1,k){const out=[];let cur=null;for(const r of d1){const day=Math.floor(r[0]/86400);let key;
     if(k==="wk"){const dow=(day+4)%7;key=(day-((dow+6)%7))*86400}else{const d=new Date(r[0]*1000);key=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/1000}
     if(!cur||cur[0]!==key){cur=[key,r[1],r[2],r[3],r[4]];out.push(cur)}else{cur[2]=Math.max(cur[2],r[2]);cur[3]=Math.min(cur[3],r[3]);cur[4]=r[4]}}return out}
-const chRows=(D,k)=>k==="wk"||k==="mo"?chRes(D.d1||[],k):(D[k]||[]);
-function chHtml(){const today=nyToday(),P=plans(weekOf(today)),A=assets(),starred=A.filter(a=>P[a]&&P[a].star),list=starred.concat(A.filter(a=>starred.indexOf(a)<0));
-  if(list.indexOf(CH.sym)<0)CH.sym=list[0];
-  let h='<section class="card chw" aria-label="Charts"><div class="chh"><h2>Charts</h2><span class="m">Live · New York time · your chart pack as charts you can move</span><span class="chst" id="chLive"></span></div>';
-  if(!(desk&&desk.fs))return h+'<p class="m" style="margin:0">The charts read your cTrader prices, so they work in the installed SFP Journal app.</p></section>';
-  h+='<div class="exa" role="tablist">'+list.map(a=>{const b=(P[a]||{}).bias;return'<button type="button" role="tab" aria-selected="'+(a===CH.sym)+'" class="'+(a===CH.sym?"on":"")+'" data-chsym="'+esc(a)+'">'+(P[a]&&P[a].star?'<span class="chstar">★</span> ':"")+esc(a)+(b==="long"||b==="short"?' <em class="tag '+(b==="long"?"lg":"sh")+'">'+b.toUpperCase()+'</em>':"")+'</button>'}).join("")+'</div>';
-  return h+'<div id="chSlot"></div></section>'}
-function chBuild(){if(CH.box)return;CH.box=document.createElement("div");CH.box.className="chg";
-  CH.box.innerHTML=CH_PACK.map(([t,P],i)=>'<div class="chc" data-chc="'+i+'"><div class="chct"><b>'+t+'</b><button type="button" class="btn sm" data-chbig="'+i+'" aria-label="Enlarge '+esc(t)+'">⤢</button></div><div class="chps">'+P.map(([k,n])=>'<div class="chp"><span class="chpl">'+n+'</span><span class="chpv" data-chv="'+k+'"></span><div class="chpc" data-chk="'+k+'"></div></div>').join("")+'</div></div>').join("");
-  CH.box.addEventListener("click",e=>{const b=e.target.closest("[data-chbig]");if(!b)return;const i=+b.dataset.chbig;CH.big=CH.big===i?-1:i;CH.box.classList.toggle("one",CH.big>=0);CH.box.querySelectorAll(".chc").forEach((c,j)=>{c.hidden=CH.big>=0&&j!==CH.big});CH.box.querySelector('[data-chbig="'+i+'"]').textContent=CH.big===i?"⤡":"⤢"})}
-async function chMount(){const slot=$("chSlot");if(!slot)return;chBuild();slot.appendChild(CH.box);if(!(desk&&desk.fs))return;
-  try{await dkLib()}catch(e){slot.insertAdjacentHTML("beforeend",'<p class="m">Couldn’t load the chart library.</p>');return}
-  if(!CH.panes.length){/* MARKET DESK M10b: Charts axis text = --ink2 (Tarun: dimmer grey) */const fg=MC("--ink2"),bg=MC("--plot");
-    CH.box.querySelectorAll(".chpc").forEach(el=>{const k=el.dataset.chk,c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:bg},textColor:fg,fontSize:11.5,fontFamily:"Inter,system-ui,sans-serif"},grid:{vertLines:{color:MC("--grid")},horzLines:{color:MC("--grid")}},
-        rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:k!=="d1"&&k!=="wk"&&k!=="mo",secondsVisible:false,rightOffset:4},crosshair:{mode:0}});
-      const s=c.addCandlestickSeries({upColor:"#089981",downColor:"#f23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#f23645"});
-      const n=(CH_PACK.find(p=>p[1].some(q=>q[0]===k))[1].find(q=>q[0]===k)||[])[2]||100;CH.panes.push({k,c,s,el,n,last:null,cnt:0,vEl:el.parentNode.querySelector(".chpv")})});
-    CH.timer=setInterval(()=>{if(S.view!=="charts"||!CH.sym||document.hidden)return;dkLoadData(CH.sym,true).then(()=>chSet(false)).catch(()=>{})},60000)}
-  const sym=CH.sym,D0=DK.data[sym];try{await dkLoadData(sym,!D0||Date.now()-(D0.at||0)>60000)}catch(e){slot.insertAdjacentHTML("beforeend",'<p class="m">No cTrader candles for '+esc(sym)+' yet.</p>');return}if(sym===CH.sym)chSet(CH.key!==sym)}
-/* fresh = new asset: fit each pane to its usual window; otherwise keep where you have scrolled */
-function chSet(fresh){const D=DK.data[CH.sym];if(!D)return;CH.key=CH.sym;const dec=D.dec||2;
-  for(const p of CH.panes){const R=chRows(D,p.k),bars=R.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]}));p.s.setData(bars);p.cnt=bars.length;p.last=bars[bars.length-1]||null;
-    try{p.s.applyOptions({priceFormat:{type:"price",precision:dec,minMove:Math.pow(10,-dec)}})}catch(e){}
-    if(fresh&&bars.length)p.c.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-p.n),to:bars.length+3});chVal(p,dec)}}
-function chVal(p,dec){if(!p.vEl||!p.last)return;const b=p.last,c=b.close>=b.open?"#089981":"#f23645";p.vEl.innerHTML='<i style="color:'+c+'">'+b.close.toFixed(dec)+'</i>'}
-/* live: move the last candle of every pane (weekly and monthly are rebuilt from the daily candles) */
-function chLiveDraw(){const D=DK.data[CH.sym];if(!D||!CH.panes.length||CH.key!==CH.sym)return;const dec=D.dec||2;
-  for(const p of CH.panes){const R=chRows(D,p.k);if(!R.length)continue;if(R.length<p.cnt||R.length>p.cnt+1){chSet(false);return}
-    const mk=x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]}),L=mk(R[R.length-1]);
-    if(R.length===p.cnt+1&&R.length>1)p.s.update(mk(R[R.length-2]));
-    if(!p.last||p.last.time!==L.time||p.last.close!==L.close||p.last.high!==L.high||p.last.low!==L.low||p.last.open!==L.open){p.s.update(L);p.last=L;chVal(p,dec)}p.cnt=R.length}
-}
-function chTag(){const el=$("chLive");if(!el)return;const t=LV.on?"\u25cf Live":LV.first===1?lvOffTxt():"";if(el.textContent!==t){el.textContent=t;el.className="chst"+(LV.on?" on":"")}}
 
 function weekHtml(){
   packScan(S.ws);const ex=weekTrades(),st=stats(ex),P=plans(),W=week();
@@ -2786,7 +2992,7 @@ function insightsHtml(){
     '<select data-fasset style="width:auto;min-width:150px" aria-label="Asset"><option value="">All assets</option>'+assets().map(a=>'<option'+(S.fasset===a?" selected":"")+'>'+esc(a)+'</option>').join("")+'</select>'+
     '<button type="button" class="btn sm ghost" data-ask="insights" style="margin-left:auto">'+ico("spark")+' Ask Claude about this</button></div>';
   h+='<section class="kpis">'+[["Net",'<span class="'+cls(st.net)+'">'+fmt(st.net)+'</span>'],["Trades",st.n],["Win rate",st.wr],["Avg win",'<span class="p">'+fmt(st.aw)+'</span>'],["Avg loss",'<span class="l">'+fmt(st.al)+'</span>'],["Profit factor",st.pf],["Expectancy",'<span class="'+cls(st.avg)+'">'+fmt(st.avg)+'</span>']].map(x=>'<div class="card stat"><div class="k">'+x[0]+'</div><div class="v mono">'+x[1]+'</div></div>').join("")+'</section>';
-  if(!L.length)return h+'<div class="empty">No trades in this period yet. Log trades on the Week page, or draw them on the Chart desk: a position counts here once it hits its target or stop, or you set a manual exit.</div>';
+  if(!L.length)return h+'<div class="empty">No trades in this period yet. Log trades on the Week page, or draw them on the Chart tab: a position counts here once it hits its target or stop, or you set a manual exit.</div>';
   h+='<section class="card panel"><div class="h">Equity curve</div><div class="fig" id="eqfig"><svg id="eq" role="img" aria-label="Running total of results"></svg></div></section>';
   const H=t=>{const m=String(t.time||"").match(/^(\d{1,2})/);if(!m)return"";const x=+m[1];return x<2||x>=18?"Asia (18–02)":x<8?"London (02–08)":x<12?"NY AM (08–12)":"NY PM (12–17)"};
   const wd=t=>WD[dt(t.date).getUTCDay()];
@@ -2903,11 +3109,10 @@ document.addEventListener("click",async e=>{
     if(k==="grade"&&o){o.grade=o.grade===r.dataset.g?"":r.dataset.g;dkPut(o);render();return}
     if(k==="filter"){S.rvF=S.rvF===r.dataset.m?"":r.dataset.m;render();return}
     if(k==="wk"){S.ws=r.dataset.w;render();return}
-    if(k==="desk"&&o){DK.sym=o.sym;try{localStorage.setItem("sfpDeskSym",o.sym);localStorage.setItem("sfpView","desk")}catch(x){}S.view="desk";render();setTimeout(()=>{try{dkSelect(id)}catch(x){}},700);return}
     if(k==="exec"&&o){EX.sym=o.sym;try{localStorage.setItem("sfpExSym",o.sym);localStorage.setItem("sfpView","exec")}catch(x){}S.view="exec";render();return}}}
   const stEl=e.target.closest("[data-star]");if(stEl){e.stopPropagation();const sa=stEl.dataset.star,sp=plans()[sa]||{};savePlan(sa,{star:!sp.star});render();toast(sp.star?sa+" removed from shortlist":sa+" shortlisted");return}
   const b=e.target.closest("button,[data-view]");if(!b)return;const d=b.dataset;
-  if(d.act==="exlay"){S.exLay=S.exLay===true?false:true;S.exSc=false;S.exMore=false;S.exAs=false;render();return}
+  if(d.act==="exlay"){S.exLay=false;S.exSc=false;S.exMore=false;S.exAs=false;exRtSet("lay",true);return}/* MARKET DESK M11: the right panel's Layers tab */
   if(d.act==="exict"){S.exLay=S.exLay==="ict"?false:"ict";S.exSc=false;S.exMore=false;S.exAs=false;render();return}
   if(d.act==="exzn"){S.exLay=S.exLay==="zn"?false:"zn";S.exSc=false;S.exMore=false;S.exAs=false;render();return}
   if(d.act==="exas"){S.exAs=!S.exAs;S.exLay=false;S.exSc=false;S.exMore=false;render();return}
@@ -2919,11 +3124,15 @@ document.addEventListener("click",async e=>{
   if(d.exlay){const k=d.exlay;if(k==="drw"){DRW.hide=!DRW.hide;drwSave();drwAll()}else{EXLAY[k]=!EXLAY[k];exLaySave()}EX.dk0="";exOverlay(true);render();return}
   if(d.act==="exfocus"){exFocus(!S.exFocus);return}
   if(d.act==="exside"){S.exSide=!S.exSide;try{localStorage.setItem("sfpExSide",S.exSide?"1":"")}catch(x){}render();return}
+  /* MARKET DESK M11: right panel tabs, strip items, Drawings rows */
+  if(d.exrt){exRtSet(d.exrt,false);return}
+  if(d.exrs){exRtSet(d.exrs,true);return}
+  if(d.exdsel){exDrwJump(d.exdsel);return}
+  if(d.exddel){exDrwDel(d.exddel);return}
   if(d.act==="exl"){S.exL=!S.exL;exSave("sfpExL",S.exL);render();return}
   if(d.act==="exb"){S.exB=!S.exB;exSave("sfpExB",S.exB);render();return}
   if(d.act==="excal"){S.exL=false;exSave("sfpExL",false);S.sideCal=true;try{localStorage.setItem("sfpSideCal","1")}catch(x){}render();return}
   if(d.wgo){if(d.wgo==="exec"){EX.sym=d.exsym;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}S.view=d.wgo==="journal"?"week":d.wgo;try{localStorage.setItem("sfpView",S.view)}catch(x){}main.scrollTop=0;render();return}
-  if(d.chsym){if(d.chsym!==CH.sym){CH.sym=d.chsym;CH.key="";try{localStorage.setItem("sfpChSym",CH.sym)}catch(x){}}render();return}
   if(d.wtog){wtToggle(d.wtog);render();return}
   if(d.wcol){const U=WT.ui,k=d.wcol==="rc"?"rc":"lc";U[k]=!U[k];if(U[k]&&U.focus){U.focus=false;U.pre=null}wtSave();render();return}
   if(d.wfocus){const U=WT.ui;if(U.focus){const p=U.pre||{lc:true,rc:true};U.lc=p.lc;U.rc=p.rc;U.focus=false;U.pre=null}else{U.pre={lc:U.lc,rc:U.rc};U.lc=false;U.rc=false;U.focus=true}wtSave();render();return}
@@ -2938,7 +3147,7 @@ document.addEventListener("click",async e=>{
   if(d.rmshot){e.stopPropagation();const rel=d.rel;if(d.rmshot==="cal")saveWeek({calendar:""});else if(d.rmshot==="plan"){const p=plans()[S.sel]||{};savePlan(S.sel,{charts:(p.charts||[]).filter(x=>x!==rel)})}else if(S.form)S.form.charts=(S.form.charts||[]).filter(x=>x!==rel);render();toast("Removed from the journal. The file stays in your folder.");return}
   if(d.view){S.lightbox=d.view;render();return}
   if(d.cx){ecClick(b);return}
-  if(d.godesk){DK.sym=d.godesk;if(DK_TF[d.tf])DK.tf=d.tf;try{localStorage.setItem("sfpDeskSym",d.godesk);localStorage.setItem("sfpDeskTf",DK.tf);localStorage.setItem("sfpView","desk")}catch(x){}S.view="desk";main.scrollTop=0;render();return}
+  if(d.goex){/* MARKET DESK M10d: the Chart tab on this asset and timeframe (was the Chart desk), switched as the Chart tab's own buttons do */exSetSym(d.goex);if(EX_TF[d.tf])exSetTf(d.tf);try{localStorage.setItem("sfpView","exec")}catch(x){}S.view="exec";main.scrollTop=0;render();return}
   if(d.qa){S.sel=d.qa;S.form=null;S.target="plan";render();setTimeout(()=>{const el=document.querySelector(".shots");el&&el.scrollIntoView({behavior:"smooth",block:"start"})},80);return}
   if(d.act==="exba"){S.exBa=!S.exBa;try{localStorage.setItem("sfpExBa",S.exBa?"1":"")}catch(x){}render();return}
   if(d.act==="exrules"){S.exRules=!S.exRules;render();return}
@@ -2952,8 +3161,9 @@ document.addEventListener("click",async e=>{
   if(d.act==="exrefresh"){toast("Refreshing\u2026");for(const k in DK.data)if(k!==EX.sym)DK.data[k].at=0;Promise.all([dkLoadData(EX.sym,true),ecLoad(true)]).then(()=>{EX.dkey="";exSetData();render();toast("Chart refreshed")}).catch(()=>toast("Couldn\u2019t read the cTrader files"));return}
   if(d.act==="exset"){S.exSet=!S.exSet;render();return}
   if(d.act==="exdef"){ICTO=Object.assign({},ICT_DEF);ICTV=JSON.stringify(ICTO);try{localStorage.setItem("sfpIct","{}")}catch(x){}render();exOverlay(true);return}
-  if(d.exsym){if(d.exsym!==EX.sym){exRpStop();EX.rp=null;EX.rpPick=false;EX.fib=0;EX.fibA=null;EX.fibH=null;exFibHint();const H=DRW.hosts.ex;if(H){H.draft=null;H.drag=null;H.sel=null;drwTool(H,"");drwBar(H)}}if(d.exsym!==EX.sym&&EX.series){EX.series.setData([]);EX.bars=[];EX.dkey="";EX.chart.priceScale("right").applyOptions({autoScale:true})}EX.sym=d.exsym;S.exAs=false;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}render();return}
-  if(d.extf){EX.tf=EX_TF[d.extf]?d.extf:"m15";try{localStorage.setItem("sfpExTf",EX.tf)}catch(x){}render();return}
+  if(d.exsym){exSetSym(d.exsym);render();return}
+  if(d.extf){exSetTf(d.extf);render();return}
+  if(d.mdgo==="review"){S.ws=weekOf(nyToday());S.rvF="";S.view="review";try{localStorage.setItem("sfpView",S.view)}catch(x){}main.scrollTop=0;render();return}
   if(d.mdgo==="week"&&d.mda){S.ws=weekOf(nyToday());S.day="";S.month="";S.editEv=false;S.pfa="";S.delAsk="";S.assetEdit=null;S.sel=d.mda;S.form=null;S.target="plan";
     if(d.mdnew){const today=nyToday(),dd=S.day||(weekOf(today)===S.ws?today:S.ws);S.form={asset:S.sel,date:dd,time:"",side:(plans()[S.sel]||{}).bias==="short"?"short":"long",usd:null,r:null,process:"",note:"",tags:[],charts:[]};S.target="trade"}
     S.view="week";try{localStorage.setItem("sfpView",S.view)}catch(x){}main.scrollTop=0;render();return}
@@ -2983,7 +3193,7 @@ document.addEventListener("click",async e=>{
     case"clearday":S.day="";break;
     case"editev":S.editEv=true;break;
     case"evtext":S.evText=!S.evText;S.editEv=false;try{localStorage.setItem("sfpEvText",S.evText?"1":"")}catch(x){}break;
-    case"aihide":S.aiHide=!S.aiHide;try{localStorage.setItem("sfpAiHide",S.aiHide?"1":"")}catch(x){}break;
+    case"aihide":if(elAiShow())break;S.aiHide=!S.aiHide;try{localStorage.setItem("sfpAiHide",S.aiHide?"1":"")}catch(x){}break;
     case"close":S.sel="";S.form=null;S.target=null;break;
     case"ai":S.aiOpen=!S.aiOpen;break;
     case"showcal":S.showCal=!S.showCal;break;
@@ -3109,13 +3319,13 @@ function lvMerge(sym,D,m15,m5,m1){if(D.m1)for(const r of m1||[])lvPut(D.m1,r,tru
   for(const r of m15){const L=D.m15[D.m15.length-1];if(L&&r[0]<L[0])continue;lvPut(D.m15,r,true);const t=r[0],v=r.slice(1);
     lvPut(D.h1,[Math.floor(t/3600)*3600].concat(v));lvPut(D.h4,[Math.floor((t-off)/14400)*14400+off].concat(v));lvPut(D.d1,[Math.floor((t+25200)/86400)*86400].concat(v))}
   if(D.m5)for(const r of m5||[])lvPut(D.m5,r,true)}
-async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view==="desk"&&DK.series&&DK.sym,ch=S.view==="charts"&&CH.panes.length&&CH.sym;if(LV.busy||!(desk&&desk.fs)||document.hidden||!(ex||dk||ch))return;LV.busy=true;
+async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view==="desk"&&DK.series&&DK.sym;if(LV.busy||!(desk&&desk.fs)||document.hidden||!(ex||dk))return;LV.busy=true;
   try{let txt="";try{txt=await desk.fs.readFile(lvDir()+"/live.json","utf8")}catch(e){}
     const was=LV.on;if(txt&&txt!==LV.txt){LV.txt=txt;try{const j=JSON.parse(txt);LV.at=+j._utc||0;LV.j=j}catch(e){}}
-    LV.on=!!txt&&Date.now()-LV.at<15000;if(was!==LV.on||LV.first!==1){LV.first=1;exLegend()}lvDeskTag();chTag();if(!LV.on||!LV.j||LV.j._done===LV.at)return;LV.j._done=LV.at;
+    LV.on=!!txt&&Date.now()-LV.at<15000;if(was!==LV.on||LV.first!==1){LV.first=1;exLegend()}lvDeskTag();if(!LV.on||!LV.j||LV.j._done===LV.at)return;LV.j._done=LV.at;
     const c=x=>[lvT(x.t),+x.o,+x.h,+x.l,+x.c];
     for(const sym of Object.keys(DK.data)){const D=DK.data[sym],e=LV.j[DK_CODE[sym]||sym];if(D&&D.m15&&e&&e.bar15)lvMerge(sym,D,[c(e.bar15)],e.bar5?[c(e.bar5)]:[],e.bar1?[c(e.bar1)]:[])}
-    if(ex)exLiveDraw();if(dk)dkLiveDraw();if(ch)chLiveDraw()}finally{LV.busy=false}}
+    if(ex)exLiveDraw();if(dk)dkLiveDraw()}finally{LV.busy=false}}
 /* feed status: "Live", or "Feed offline" with the time of the last price (New York) */
 function lvOffTxt(){const t=LV.j&&LV.j._t?String(LV.j._t).slice(11,19):"";return"Feed offline"+(t?" \u00b7 last "+t+" ET":"")}
 function lvDeskTag(){const el=$("dkLive"),tx=LV.on?"\u25cf Live":lvOffTxt();if(!el||el.textContent===tx)return;el.className="dk-live"+(LV.on?" on":"");el.textContent=tx;el.title=LV.on?"Live prices, every second":"No new prices for 15 seconds. Check the live feed (cTrader Open API) on your Mac."}
@@ -3339,7 +3549,6 @@ const ecSave=()=>{try{localStorage.setItem("sfpCal",JSON.stringify({asset:EC.ass
 const EC_OWN={EURUSD:"EUR",GBPUSD:"GBP",AUDUSD:"AUD",NZDUSD:"NZD",USDCHF:"CHF",USDJPY:"JPY",USDCAD:"CAD",EURJPY:"EUR JPY",GBPJPY:"GBP JPY",EURGBP:"EUR GBP",AUDJPY:"AUD JPY"};
 const EC_AUCT={XAUUSD:1,USDJPY:1,US100:1,US500:1,US30:1};
 const EC_IDX={US100:1,US500:1,US30:1};
-const EC_COL={High:"#e0301e",Medium:"#f08a24",Low:"#f3d33b",Holiday:"#b9bec7",Earn:"#7c5cff"};
 const ecEarnPath=()=>dkCalPath().replace(/forexfactory_calendar_ET\.csv$/,"earnings_calendar_ET.csv");
 const ecSun=s=>{const d=dt(s);d.setUTCDate(d.getUTCDate()-d.getUTCDay());return ymd(d)};
 function ecCsv(l){const c=[];let q=false,f="";for(const ch of l){if(ch==='"'){q=!q}else if(ch===","&&!q){c.push(f);f=""}else f+=ch}c.push(f);return c}
@@ -3358,59 +3567,306 @@ function ecSync(){if(!db||!EC.news||!EC.cw)return;const t0=ecSun(nyToday());
     const news=EC.news.filter(inW),earn=EC.earnRaw.filter(inW),cur=EC.cw[a];
     if(cur&&(cur.news||[]).join("\n")===news.join("\n")&&(cur.earn||[]).join("\n")===earn.join("\n"))continue;
     const doc={news,earn,at:new Date().toISOString()};EC.cw[a]=doc;write("calweeks/"+a,()=>db.doc("calweeks/"+a).set(doc))}}
-function ecWeekRows(){
+function ecWeekRows(IM){IM=IM||EC.imp;
   const s0=EC.ws,s1=add(s0,6),a=EC.asset,all=a==="All",cur=all?null:new Set(["USD"].concat((EC_OWN[a]||"").split(" ").filter(Boolean)));
   const rows=[],fs=desk&&desk.fs,W=!fs&&EC.cw&&EC.cw[s0],NEWS=fs?EC.news:W?W.news:[],EARN=fs?EC.earn:W?(W.earn||[]).map(ecCsv):[];
   for(const l of NEWS||[]){const d=l.slice(0,10);if(d<s0||d>s1)continue;const c=ecCsv(l);let [date,time,ccy,imp,ev,fc,pv,ac]=c;
     if(imp==="Non-Economic")imp="Holiday";
     const auct=!all&&EC_AUCT[a]&&ccy==="USD"&&/Bond Auction/i.test(ev||"");
     if(!all&&!(cur.has(ccy)||(ccy==="All"&&a==="USOIL")||auct))continue;
-    if(!EC.imp[imp]&&!auct)continue;
+    if(!IM[imp]&&!auct)continue;
     rows.push({date,time:time||"",ccy,imp,ev:ev||"",fc:fc||"",pv:pv||"",ac:ac||"",auct})}
-  if(EC.imp.Earn&&(all||EC_IDX[a]))for(const c of EARN||[]){const [date,time,tk,co,mc,ix]=c;if(date<s0||date>s1)continue;const ixs=(ix||"").split(" ").filter(Boolean);
+  if(IM.Earn&&(all||EC_IDX[a]))for(const c of EARN||[]){const [date,time,tk,co,mc,ix]=c;if(date<s0||date>s1)continue;const ixs=(ix||"").split(" ").filter(Boolean);
     if(!all&&!ixs.includes(a))continue;const m=parseFloat(mc);
-    rows.push({date,time:time==="Pre-market"?"Before open":time||"",ccy:"",imp:"Earn",big:m>=400,ev:co+" ("+tk+") earnings",tk,ix:ixs,fc:isNaN(m)?"":"cap $"+Math.round(m).toLocaleString("en-US")+"B",pv:"",earn:true})}
+    rows.push({date,time:time==="Pre-market"?"Before open":time||"",ccy:"",imp:"Earn",big:m>=400,ev:co+" ("+tk+") earnings",co,tk,ix:ixs,fc:isNaN(m)?"":"cap $"+Math.round(m).toLocaleString("en-US")+"B",pv:"",earn:true})}
   const k=r=>r.earn?(r.time==="Before open"?"09:29":r.time==="After close"?"16:01":"23:59"):/^\d\d:\d\d$/.test(r.time)?r.time:"00:00";
   rows.forEach(r=>r.k=k(r));rows.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:x.k<y.k?-1:x.k>y.k?1:0);return rows}
-const ecAmpm=t=>{if(!/^\d\d:\d\d$/.test(t))return t;let h=+t.slice(0,2),m=t.slice(3);return ((h%12)||12)+":"+m+(h<12?"am":"pm")};
-const ecIcon=(imp,big)=>{const c=EC_COL[imp]||EC_COL.Holiday;return '<svg class="ec-f" width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 2.2h6l1.4 1.6H17V13H1z" fill="'+c+'" stroke="rgba(0,0,0,.18)" stroke-width=".8"/>'+(imp==="Earn"?'<text x="9" y="11.2" font-size="7" font-weight="700" text-anchor="middle" fill="#fff">E</text>':"")+'</svg>'};
 function ecNowNY(){try{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());return nyToday()+" "+p}catch(e){return ""}}
+/* ---------- MARKET DESK CALENDAR LIST (M10c, 16 Dec 2026): the Calendar tab as a reading list, built from the approved round 3 design (no chart) ----------
+   Left: Markets, the asset filter as the Week tab's watchlist (All + every asset, badges, in the Week tab's order). Centre: the header (week switcher, Refresh,
+   impact toggles, Focus), the app's notes, then one table for the week: a pinned day strip, pinned column heads, one section per day (folds to a line),
+   the time once per group, the now line inside today. Right: Be active for the chosen asset (beActive, as before). Both sides fold to strips; Focus folds both.
+   Data: ecWeekRows (EC.news / calweeks, earnings), beActive, wkGrade (order, bias, star), ecNowNY for now. Filters stay in sfpCal; this layout in mdCalUi.
+   Focus (T-20) lives only while the Calendar is shown: it folds both columns and hides the Claude panel (elAiHidden, read by render()); sfpAiHide
+   is never written; leaving the tab (elFocusLeave, from render()) or a reload ends it, with the columns as they were before it. */
+const EL_KEY="mdCalUi",EL_SECS=["mkts","act"];
+const EL={ui:{lc:true,rc:true,focus:false,pre:null,off:{},days:{}},ovr:{},auto:{},ovl:{},meas:{k:"",w:0},k:"",W:0,C:null,ro:null,roW:0,rz:0,sc:{lc:0,rc:0},tick:"",sig:""};
+(function(){const U=EL.ui;let s=null;try{s=JSON.parse(localStorage.getItem(EL_KEY)||"null")}catch(e){s=null}
+  /* first visit: as on the Week tab, the right column opens only from 1800 px */
+  U.rc=(window.innerWidth||1440)>=1800;if(!s||typeof s!=="object"||Array.isArray(s))return;
+  if(typeof s.lc==="boolean")U.lc=s.lc;if(typeof s.rc==="boolean")U.rc=s.rc;
+  if(s.off&&typeof s.off==="object")for(const k of EL_SECS)if(s.off[k]===true)U.off[k]=true;
+  if(s.days&&typeof s.days==="object"&&!Array.isArray(s.days))for(const k in s.days)if(/^\d{4}-\d\d-\d\d$/.test(k)&&typeof s.days[k]==="boolean")U.days[k]=s.days[k]})();
+/* a day's fold is kept for six weeks either side of today; Focus is not saved: while it is on, the columns are saved as they were before it */
+function elSave(){const t=nyToday(),lo=add(t,-42),hi=add(t,42),U=EL.ui;for(const k of Object.keys(U.days))if(k<lo||k>hi)delete U.days[k];
+  const o={lc:U.focus&&U.pre?U.pre.lc:U.lc,rc:U.focus&&U.pre?U.pre.rc:U.rc,off:U.off,days:U.days};try{localStorage.setItem(EL_KEY,JSON.stringify(o))}catch(e){}}
+/* the Claude panel is hidden by the app-wide setting, or by the Calendar's Focus while the Calendar is shown (render() reads this; T-20) */
+function elAiHidden(){return !!S.aiHide||(S.view==="cal"&&!!EL.ui.focus)}
+/* Focus belongs to the Calendar: render() on another tab ends it, and the columns come back as they were before it */
+function elFocusLeave(){if(S.view==="cal"||!EL.ui.focus)return;const U=EL.ui,p=U.pre||{lc:U.lc,rc:U.rc};U.lc=p.lc;U.rc=p.rc;U.focus=false;U.pre=null;elSave()}
+/* the Claude panel's column in the shell grid, read at run time (390 px today) */
+function elAiW(){try{const t=getComputedStyle(shell).gridTemplateColumns.trim().split(/\s+(?![^(]*\))/),v=parseFloat(t[2]);return t.length>=3&&isFinite(v)&&v>0?v:390}catch(e){return 390}}
+const EL_DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+/* short names in a folded day: the Week tab's list, then what only the Calendar shows */
+const EL_SHORT=WT_SHORT.concat([[/Bond Auction/,"Auction","Auction"],[/BOJ Policy Rate/,"BOJ Rate","BOJ"],[/PPI/,"PPI","PPI"],[/JOLTS/,"JOLTS","JOLTS"],[/Housing Starts/,"Housing Starts","Starts"],[/NAHB/,"NAHB","NAHB"],
+  [/Business Inventories/,"Inventories","Inv."],[/Trade Balance/,"Trade Balance","Trade"],[/Durable Goods/,"Durable Goods","Durables"],[/OPEC/,"OPEC","OPEC"]]);
+function elShort(r,pre){if(r.earn)return r.tk;const cc=pre&&r.ccy&&r.ccy!=="USD"&&r.ccy!=="All"?r.ccy+" ":"";
+  for(const [re,s] of EL_SHORT)if(re.test(r.ev))return cc+s;return cc+r.ev.replace(/ (m\/m|q\/q|y\/y|3m\/y)$/,"").slice(0,16)}
+const elOwn=a=>["USD"].concat((EC_OWN[a]||"").split(" ").filter(Boolean));
+/* the Canadian flag, the one currency the Week tab's sprite does not draw (same muted colours) */
+const EL_SPRITE='<svg class="el-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><symbol id="el-fl-ca" viewBox="0 0 20 20"><g clip-path="url(#wt-clip)"><rect width="20" height="20" fill="#D8DDE4"/><rect width="5" height="20" fill="#B4424C"/><rect x="15" width="5" height="20" fill="#B4424C"/><path d="M10 4.6l1.1 2.3 1.6-.6-.5 3 1.8-1.3.4 1.4 1.5-.2-.9 2 .7.6-3.2 1.7.3 1.6H9.2l.3-1.6-3.2-1.7.7-.6-.9-2 1.5.2.4-1.4 1.8 1.3-.5-3 1.6.6z" fill="#B4424C"/></g></symbol></svg>';
+const EL_FL=Object.assign({CAD:"ca"},WT_CCY),elFl=c=>EL_FL[c]?(EL_FL[c]==="ca"?"el-fl-ca":"wt-fl-"+EL_FL[c]):"";
+/* an asset's badge: the Week tab's, with the Canadian flag for a CAD pair */
+function elBadge(a,sz){sz=sz||18;const h=wtBadge(a,sz);if(h.indexOf("wt-bdg0")<0)return h;const o='<svg class="wt-bdg" width="'+sz+'" height="'+sz+'" viewBox="0 0 18 18" aria-hidden="true">';
+  const p=/^[A-Z]{6}$/.test(a)?[elFl(a.slice(0,3)),elFl(a.slice(3))]:[];
+  if(p[0]&&p[1])return o+'<use href="#'+p[0]+'" width="13" height="13"/><circle class="wt-ring" cx="12.5" cy="12.5" r="6.2"/><use href="#'+p[1]+'" x="7" y="7" width="11" height="11"/></svg>';
+  return o+'<circle cx="9" cy="9" r="9" class="wt-bdg0"/><text x="9" y="12" text-anchor="middle" class="wt-bdgt">'+esc(String(a).slice(0,2))+'</text></svg>'}
+/* a currency's flag in the Cur. column; OPEC's "All" is a globe; a currency with no flag (ZAR) is its code alone */
+function elCcy(c){if(elFl(c))return '<svg class="el-cb" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><use href="#'+elFl(c)+'" width="18" height="18"/></svg>';
+  if(c==="All")return '<svg class="el-cb el-glb" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><circle class="o" cx="9" cy="9" r="8.2"/><path d="M4.4 9h9.2M9 4.4c-1.6 1.3-1.6 7.9 0 9.2M9 4.4c1.6 1.3 1.6 7.9 0 9.2"/><circle cx="9" cy="9" r="4.6"/></svg>';return ""}
+/* impact glyphs: the shape carries the impact (High a filled diamond, Medium hollow, Low a small dot, Holiday a bar, Earnings a square, filled when $400B or more) */
+function elGly(imp,S,st,big){S=S||12;const r=S*.4,f=v=>(+v).toFixed(1),dp=k=>"M0 "+f(-r*k)+"L"+f(r*k)+" 0L0 "+f(r*k)+"L"+f(-r*k)+" 0Z";let g;
+  if(imp==="High")g='<path class="gh" d="'+dp(1)+'"/>';else if(imp==="Medium")g='<path class="gm" d="'+dp(.86)+'"/>';else if(imp==="Low")g='<path class="gl" d="'+dp(.55)+'"/>';
+  else if(imp==="Holiday")g='<rect class="gd" x="'+f(-r*.95)+'" y="'+f(-r*.32)+'" width="'+f(r*1.9)+'" height="'+f(r*.64)+'" rx="1"/>';
+  else{const s=r*.78;g='<rect class="ge'+(big?" big":"")+'" x="'+f(-s)+'" y="'+f(-s)+'" width="'+f(2*s)+'" height="'+f(2*s)+'" rx="1.5"/>'}
+  return '<svg class="el-gly'+(st?" "+st:"")+'" width="'+S+'" height="'+S+'" viewBox="'+(-S/2)+" "+(-S/2)+" "+S+" "+S+'" aria-hidden="true">'+g+'</svg>'}
+const EL_IMP=[["High","High"],["Medium","Medium"],["Low","Low"],["Holiday","Holiday"],["Earn","Earnings"]];
+const EL_IMPT={High:"High impact",Medium:"Medium impact",Low:"Low impact",Holiday:"Bank holidays and other non-economic days",Earn:"Earnings reports (index assets and All)"};
+const EL_ICO={l:'<path d="M7.5 2.5 4 6l3.5 3.5"/>',r:'<path d="M4.5 2.5 8 6l-3.5 3.5"/>'};
+const elIco12=k=>'<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EL_ICO[k]+'</svg>';
+const EL_REF='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12.2 1.8l-.2 2.6-2.6-.2"/></svg>';
+const EL_FOC='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>';
+const EL_ALLG='<span class="el-allg"><svg viewBox="0 0 10 10" width="10" height="10" fill="currentColor" aria-hidden="true"><rect width="4" height="4" rx="1"/><rect x="6" width="4" height="4" rx="1"/><rect y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/></svg></span>';
+const elBias=b=>b==="long"||b==="short"?'<svg class="el-bm" width="8" height="7" viewBox="0 0 8 7" aria-label="'+b+' bias"><path class="'+(b==="long"?"u":"d")+'" d="'+(b==="long"?"M4 0 8 7H0z":"M0 0h8L4 7z")+'"/></svg>':"";
+/* auctions: the file gives "yield|bid-to-cover", read as "4.69% · 2.4×" */
+const elVal=v=>{if(!/\|/.test(v||""))return esc(v);const [y,b]=v.split("|");return '<span class="el-auc" title="High yield '+esc(y)+'% · bid-to-cover '+esc(b)+'×">'+esc(y)+'%<i>·</i><small>'+esc(b)+'×</small></span>'};
+const elValT=v=>/\|/.test(v||"")?v.split("|")[0]+"% · "+v.split("|")[1]+"×":v;
+const elIn=m=>m<=0?"now":m<60?"in "+m+" min":m<1440?"in "+Math.floor(m/60)+" h"+(m%60?" "+(m%60)+" min":""):"in "+Math.floor(m/1440)+" d "+Math.floor((m%1440)/60)+" h";
+const elRange=s0=>{const s1=add(s0,6);return(+s0.slice(8))+(s0.slice(5,7)!==s1.slice(5,7)?" "+MON[+s0.slice(5,7)-1]:"")+"\u2013"+(+s1.slice(8))+" "+MON[+s1.slice(5,7)-1]+" "+s1.slice(0,4)};
+const elKey=r=>r.date+"|"+r.time+"|"+r.ccy+" "+r.ev;
+const elSort=(x,y)=>x.date<y.date?-1:x.date>y.date?1:x.k<y.k?-1:x.k>y.k?1:0;
+/* the rows: ecWeekRows as before; for USOIL with Low off, the low-impact releases that open a USOIL Be active window are added and tagged (EIA Crude Oil Inventories) */
+function elRows(a){const rows=ecWeekRows();
+  if(a==="USOIL"&&!EC.imp.Low){const W=beActive(a,add(EC.ws,1));if(W&&W.length){const keys=new Set(),have=new Set(rows.map(elKey));
+    for(const w of W)for(const e of w.ev)keys.add(e.date+"|"+wtHm(e.t)+"|"+e.txt);
+    const more=ecWeekRows(Object.assign({},EC.imp,{Low:1})).filter(r=>r.imp==="Low"&&!r.earn&&!have.has(elKey(r))&&keys.has(elKey(r)));
+    if(more.length){more.forEach(r=>r.lowWin=true);rows.push(...more);rows.sort(elSort)}}}
+  return rows}
+/* the Week tab's watchlist order for the viewed week: picks, backups, the rest by score, then DXY */
+function elOrder(mon){const R=wkGrade(mon),G=R.G,ranked=R.picks.concat(R.backups),rest=G.filter(g=>!g.ref&&ranked.indexOf(g)<0).sort((x,y)=>y.score-x.score);
+  const L=ranked.concat(rest,G.filter(g=>g.ref)).map(g=>({a:g.a,b:g.b,star:!!(g.p&&g.p.star),grp:R.picks.indexOf(g)>=0?"pick":g.res[2]==="bk"?"bk":g.res[2]==="out"?"out":"ref"}));
+  for(const a of assets())if(!L.some(x=>x.a===a))L.push({a,b:"",star:false,grp:"out"});return L}
+/* one read of everything the tab shows */
+function elCtx(){if(!EC.ws)EC.ws=ecSun(nyToday());
+  const s0=EC.ws,mon=add(s0,1),today=nyToday(),now=ecNowNY(),a=EC.asset,fs=desk&&desk.fs;if(!fs)ecSub();
+  const Wc=!fs&&EC.cw?EC.cw[s0]:null,have=fs?!!EC.news:!!Wc,rows=have?elRows(a):[],cur=ecSun(today),inWeek=s0===cur;
+  const nowOk=/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(now),nowM=nowOk?(dt(now.slice(0,10)).getTime()-dt(s0).getTime())/6e4+(+now.slice(11,13))*60+(+now.slice(14,16)):null;
+  rows.forEach(r=>{r.when=r.date+" "+r.k;r.timed=!!r.earn||/^\d\d:\d\d$/.test(r.time);r.dp=r.date<today||(r.date===today&&r.timed&&nowOk&&r.when<now)});
+  const nx=inWeek?rows.find(r=>!r.dp&&r.timed):null;
+  return{s0,s1:add(s0,6),mon,today,now,nowOk,nowM,a,all:a==="All",fs,Wc,have,rows,cur,inWeek,nextWhen:nx?nx.when:null,next:nx||null,days:[0,1,2,3,4,5,6].map(i=>add(s0,i)),order:elOrder(mon)}}
+/* the chosen asset's Be active state now (this week), for the now line and the folded right column */
+function elActNow(C){const a=C.a,W=beActive(a,add(C.cur,1)),n=C.now,nowM=C.nowOk?(dt(n.slice(0,10)).getTime()-dt(C.cur).getTime())/6e4+(+n.slice(11,13))*60+(+n.slice(14,16)):-1;
+  if(W==null)return{k:"nocal",txt:C.fs?"Loading the calendar\u2026":"Not on this device yet",tip:C.fs?"Loading the calendar\u2026":"This week isn\u2019t on this device yet."};
+  if(W.out)return{k:"out",txt:"Out this week",tip:"Out this week: no medium or high impact "+W.out+" news, so no "+a+" trades."};
+  if(!W.length)return{k:"none",txt:"No windows this week",tip:"No medium or high impact releases for "+a+" this week."};
+  const wd=w=>EL_DN[dt(w.a.d).getUTCDay()],live=W.find(w=>nowM>=w.s&&nowM<=w.e);
+  if(live)return{k:"live",w:live,txt:"Open "+live.a.hm+"\u2013"+live.b.hm,tip:"Window open "+live.a.hm+"\u2013"+live.b.hm+" ET"};
+  const nx=W.find(w=>w.s>nowM);if(nx)return{k:"nx",w:nx,txt:"Next "+(nx.a.d===C.today?"":wd(nx)+" ")+nx.a.hm,tip:"Next window "+wd(nx)+" "+nx.a.hm+"\u2013"+nx.b.hm+" ET"};
+  return{k:"done",txt:"No windows left",tip:"No windows left this week."}}
+/* the now line: what is open or next for the chosen asset, and the next release with these filters */
+function elNowLine(C){const parts=[],hm=C.now.slice(11);
+  if(!C.all){const s=elActNow(C),wd=w=>EL_DN[dt(w.a.d).getUTCDay()];
+    parts.push(s.k==="live"?'<b>'+esc(C.a)+' window open '+s.w.a.hm+'\u2013'+s.w.b.hm+'</b>':s.k==="nx"?esc(C.a)+' next window <em>'+(s.w.a.d===C.today?"":wd(s.w)+" ")+s.w.a.hm+'</em>':
+      esc(C.a)+" "+(s.k==="out"?"out this week":s.k==="done"?"has no windows left this week":s.k==="none"?"has no windows this week":"Be active: "+s.txt.toLowerCase()))}
+  const r=C.next;if(r){const m=Math.round((dt(r.date).getTime()-dt(C.today).getTime())/6e4+(+r.k.slice(0,2))*60+(+r.k.slice(3))-((+hm.slice(0,2))*60+(+hm.slice(3))));
+    const dn=r.date===C.today?"":EL_DN[dt(r.date).getUTCDay()]+" ";
+    /* an earnings report has no exact time (the 09:29 / 16:01 sort keys are not times), so it gets no countdown */
+    if(r.earn)parts.push('next release <em>'+esc(dn+r.tk+(r.time==="Before open"?" before the open":r.time==="After close"?" after the close":r.time?" "+r.time:""))+'</em>');
+    else parts.push(!dn?'next release <em>'+esc(elIn(m))+'</em>':'next release <em>'+esc(dn+r.k)+'</em>, '+esc(elIn(m)))}
+  else parts.push("no more releases this week with these filters");
+  const t=parts.join(" \u00b7 ");return '<span class="el-np">Now '+esc(hm)+'</span><span class="el-nt">'+t.charAt(0).toUpperCase()+t.slice(1)+'</span>'}
+/* a folded day reads as its results: the day's holidays, the medium and high releases (and USOIL's tagged Low ones) with their actual and the forecast
+   beside it, then the day's earnings. A name with no result shows once (FOMC x3 reads FOMC); two results under one short name use their own names */
+function elFoldSum(C,r){const pre=C.all||elOwn(C.a).length>1,H=r.filter(x=>x.imp==="Holiday").map(x=>(x.ccy&&x.ccy!=="All"?x.ccy+" ":"")+x.ev);
+  const X=r.filter(x=>!x.earn&&(x.imp==="High"||x.imp==="Medium"||x.lowWin)).map(x=>({x,n:elShort(x,pre)})),cnt={};
+  for(const o of X)if(o.x.ac)cnt[o.n]=(cnt[o.n]||0)+1;
+  const L=[],seen=new Set();for(const o of X){const x=o.x,n=x.ac&&cnt[o.n]>1?(pre&&x.ccy&&x.ccy!=="USD"&&x.ccy!=="All"?x.ccy+" ":"")+x.ev.replace(/ (m\/m|q\/q|y\/y|3m\/y)$/,""):o.n;
+    const t=n+(x.ac?" "+elValT(x.ac)+(x.fc?" (fc "+elValT(x.fc)+")":""):"");if(!seen.has(t)){seen.add(t);L.push(t)}}
+  const e=r.filter(x=>x.earn).map(x=>x.tk);return H.concat(L,e.length?[e.join(" ")+" earnings"]:[]).join(" \u00b7 ")}
+const elDayFolded=(C,d,r)=>!r.length?false:EL.ui.days[d]!=null?EL.ui.days[d]:C.inWeek&&d<C.today;
+function elSetDay(d,open){const C=EL.C;if(!C)return;const def=C.inWeek&&d<C.today;if(open===!def)delete EL.ui.days[d];else EL.ui.days[d]=!open;elSave()}
+
+/* ---- the shell: the side columns fold to strips when the list would be under 560 px, and both show below the list under 900 px.
+   A column opened by hand (EL.ovr, one at a time) stays open and the other one folds for room; if the list would still be under 560 px
+   (1440 with the Claude panel shown), the reopened column lays over the list instead of narrowing it. The main area's width is measured;
+   before the first layout it comes from the shell's own columns (mdSideW, elAiW), read at run time. The column sizes are this block's CSS. ---- */
+function elLayout(){const vw=window.innerWidth||1440,big=vw>=1800,U=EL.ui,narrow=vw<=900,lc=big?280:236,rc=big?300:256,lcs=56,rcs=big?48:40,g=big?8:6;
+  let mw=main.clientWidth,pad;if(mw){const cs=getComputedStyle(main);pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)}
+  else{mw=vw-(vw<=860?0:mdSideW())-(vw>=1281&&!elAiHidden()?elAiW():0);pad=2*Math.max(16,Math.min(28,vw*.02))}
+  const cw=(l,r)=>mw-pad-(l?lc:lcs)-(r?rc:rcs)-2*g,fit=(l,r)=>cw(l,r)>=560;let L=U.lc,R=U.rc;const auto={},ovl={};
+  if(narrow){L=true;R=true}else{
+    if(R&&!fit(L,R)&&!EL.ovr.rc){R=false;auto.rc=1}if(L&&!fit(L,R)&&!EL.ovr.lc){L=false;auto.lc=1}
+    if(L&&R&&!fit(L,R)){if(EL.ovr.lc){R=false;auto.rc=1}else{L=false;auto.lc=1}}
+    if(L&&!fit(true,R))ovl.lc=1;if(R&&!fit(L&&!ovl.lc,true))ovl.rc=1}
+  EL.auto=auto;EL.ovl=ovl;const c=Math.round(narrow?mw-pad:cw(L&&!ovl.lc,R&&!ovl.rc));
+  return{lc:L,rc:R,ovl,narrow,cw:c,k:[L,R,!!ovl.lc,!!ovl.rc,narrow,mw,vw].join("|")}}
+/* column widths from the list's own width (the numbers the design was checked at): the time and currency columns fit their longest label,
+   the three numbers stay together (7.5 em at most), the event stops at 40 em and what is left goes to an empty spacer on the right */
+function elCols(W){const f=wtF(),pad=f>=15?16:12,sm=f*.846,tw=wtTw;
+  const tm=Math.ceil(pad+Math.max(tw("Tentative",sm,500),tw("Before",f,600),tw("00:00",f,600))+6);
+  const im=Math.round(f*1.8),cc=Math.ceil(4+Math.max(16+6+tw("USD",f,600),tw("ORCL",f,700))+8);
+  const nm=Math.round(W<760?f*4.8:Math.max(f*4.8,Math.min(f*7.5,W*.1))),pv=nm+(pad-6);
+  let ev=W-tm-im-cc-2*nm-pv,sp=0;const cap=Math.round(f*40);if(ev>cap){sp=ev-cap;ev=cap}
+  return{tm,im,cc,nm,pv,ev,sp,W,f,pad,stack:nm<tw("4.69%",f,400)+tw(" \u00b7 ",f)+tw("2.4\u00d7",f,400)+12}}
+
+/* ---- header and notes ---- */
+/* the header's one-row width (the CSS sizes below plus the words at the tab's type size); wider than the list, it takes two rows: the impact toggles drop below */
+function elHeadW(C){const f=wtF(),s12=f*.923,tw=wtTw;
+  return 8+5*8+tw("Calendar",f*1.154,700)+(26+12+2+tw("This week",f,500)+26+2)+tw(elRange(C.s0),f,600)+4+tw("ET",s12,500)+(31+tw(EC.loading?"Loading\u2026":"Refresh",s12))+
+    EL_IMP.reduce((s,[k,l])=>s+31+tw(l,s12,500),0)+4*2+(38+tw("Focus",s12,500))+16}
+function elHead(C,W){const busy=EC.loading,thisWk=C.inWeek;
+  const rt=C.fs?"Read the calendar files again (the app also does this every 5 minutes).\n"+dkCalPath()+"\n"+ecEarnPath():"Show the latest copy of the calendar from your Mac.";
+  return '<div class="el-ch'+(elHeadW(C)>W?" two":"")+'"><h1 title="All times are New York time (ET)">Calendar</h1>'+
+    '<div class="el-sw" role="group" aria-label="Week"><button type="button" class="el-bt el-icb" data-cx="wk" data-n="-7" aria-label="Previous week">'+elIco12("l")+'</button><button type="button" class="el-bt el-tw" data-cx="wk" data-n="0" aria-pressed="'+thisWk+'">This week</button><button type="button" class="el-bt el-icb" data-cx="wk" data-n="7" aria-label="Next week">'+elIco12("r")+'</button></div>'+
+    '<span class="el-wkl" title="New York time (ET)">'+esc(elRange(C.s0))+'<small>ET</small></span>'+
+    '<button type="button" class="el-bt el-rf'+(busy?" busy":"")+'" data-cx="reload" title="'+esc(rt)+'">'+EL_REF+'<span>'+(busy?"Loading\u2026":"Refresh")+'</span></button>'+
+    '<div class="el-imps" role="group" aria-label="Impact">'+EL_IMP.map(([k,l])=>'<button type="button" class="el-bt el-imp" data-cx="imp" data-k="'+k+'" aria-pressed="'+(EC.imp[k]?"true":"false")+'" title="'+esc(EL_IMPT[k])+'">'+elGly(k,12)+l+'</button>').join("")+'</div>'+
+    '<button type="button" class="btn sm el-fx" data-cx="focus" aria-pressed="'+EL.ui.focus+'" title="Fold both side columns and hide the Claude panel on this tab; press again to bring them back">'+EL_FOC+'Focus</button></div>'}
+/* the app's own lines, word for word, each only when it applies: the asset note, the error line, the note about the copy from the Mac */
+function elNotes(C){const a=C.a,W=C.Wc;
+  const sync=C.fs?"":EC.cw==null?"Loading the calendar\u2026":W?"Copied from your Mac "+new Date(W.at).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+". It updates whenever the SFP Journal app is open on your Mac.":"This week isn't on this device yet. Open the SFP Journal app on your Mac once and it will appear here.";
+  const h=(!C.all?'<p class="el-an">'+esc(a)+' shows '+esc(elOwn(a).join(" and "))+' news'+(a==="USOIL"?", OPEC meetings":"")+(EC_AUCT[a]?", US Treasury auctions":"")+(EC_IDX[a]?" and "+esc(a)+" earnings":"")+'.</p>':"")+
+    (EC.err?'<p class="el-ne">'+esc(EC.err)+'</p>':"")+(sync?'<p class="el-ns">'+esc(sync)+'</p>':"");
+  return h?'<div class="el-notes">'+h+'</div>':""}
+
+/* ---- the list ---- */
+function elList(C,W){const c=elCols(W),rows=C.rows,a=C.a,tall=c.W<700,NC=8;EL.W=W;
+  const dj='<div class="el-dj" role="group" aria-label="Jump to a day">'+C.days.map((d,i)=>{const r=rows.filter(x=>x.date===d),n=k=>r.filter(x=>x.imp===k).length,pd=C.inWeek&&d<C.today;
+    const cnt=["High","Medium","Low","Earn"].filter(k=>n(k)).map(k=>'<span title="'+n(k)+" "+(k==="Earn"?"earnings":k.toLowerCase()+" impact")+'">'+elGly(k,9,pd?"past":"")+n(k)+'</span>').join("")||(n("Holiday")?'<span title="Holiday">'+elGly("Holiday",9)+'</span>':"");
+    return '<button type="button" class="el-bt el-djb'+(d===C.today?" td":"")+(pd?" past":"")+(r.length?"":" empty")+'" data-cx="jump" data-d="'+d+'" aria-label="'+esc(EL_DN[i]+" "+(+d.slice(8))+" "+MON[+d.slice(5,7)-1]+": "+(r.length?r.length+(r.length===1?" item":" items"):"nothing")+" with these filters")+'"><span class="el-dn">'+EL_DN[i]+'<small>'+(+d.slice(8))+'</small></span><span class="el-dc">'+(cnt||'<span class="m">\u2013</span>')+'</span></button>'}).join("")+'</div>';
+  const open='<section class="el-lsec'+(tall?" tall":"")+'" aria-label="The week\u2019s news and earnings">';
+  if(!C.have)return open+dj+'<p class="el-lmsg">'+(C.fs?"Loading the calendar\u2026":"No calendar for this week here yet.")+'</p></section>';
+  const head='<thead><tr><th class="tm" scope="col">Time</th><th class="im" scope="col" aria-label="Impact" title="Impact"></th><th scope="col">Cur.</th><th scope="col">Event</th><th class="n" scope="col">Actual</th><th class="n" scope="col">Forecast</th><th class="n pv" scope="col">Previous</th><th class="sp" aria-hidden="true"></th></tr></thead>';
+  const cg='<colgroup><col style="width:'+c.tm+'px"><col style="width:'+c.im+'px"><col style="width:'+c.cc+'px"><col><col style="width:'+c.nm+'px"><col style="width:'+c.nm+'px"><col style="width:'+c.pv+'px"><col style="width:'+c.sp+'px"></colgroup>';
+  const nowRow='<tr class="el-nowr"><td colspan="'+NC+'"><div class="el-nwl">'+(C.nowOk?elNowLine(C):"")+'</div></td></tr>';
+  let body="",nowDone=!C.inWeek||!C.nowOk;
+  C.days.forEach((d,i)=>{const r=rows.filter(x=>x.date===d),folded=elDayFolded(C,d,r),past=C.inWeek?d<C.today:C.s0<C.cur,fs1=folded?elFoldSum(C,r):"";
+    body+='<tbody class="el-day'+(folded?" fold":"")+(d===C.today?" td":"")+(past?" past":"")+(r.length?"":" none")+'" id="ec-'+d+'"><tr class="el-dh"><th colspan="'+NC+'" scope="rowgroup">'+
+      '<button type="button" class="el-bt el-dhb" data-cx="day" data-d="'+d+'"'+(r.length?' aria-expanded="'+(!folded)+'"':' aria-disabled="true"')+'>'+WT_CHEV+
+      '<span class="el-dd">'+EL_DN[i]+'<small>'+(+d.slice(8))+" "+MON[+d.slice(5,7)-1]+(i===0&&r.length&&r.every(x=>x.timed&&x.time>="17:00")?" \u00b7 evening":"")+'</small></span>'+(d===C.today?'<span class="el-tdt">Today</span>':"")+
+      (folded?'<span class="el-ds" title="'+esc(fs1)+'">'+esc(fs1)+'</span>':"")+(r.length?"":'<span class="el-de">No '+(C.all?"events":"events for "+esc(a))+' with these filters</span>')+'</button></th></tr>';
+    /* one group per time label, so a time shows once on the rail */
+    const G=[];for(const x of r){const g=G[G.length-1],lab=x.earn?x.time:x.timed?x.k:x.time;if(g&&g.lab===lab)g.rows.push(x);else G.push({lab,rows:[x]})}
+    for(const g of G){const x0=g.rows[0];
+      if(!nowDone&&d===C.today&&x0.timed&&!x0.dp){body+=nowRow;nowDone=true}
+      const nx=C.nextWhen&&x0.when===C.nextWhen&&x0.timed,tl=x0.earn?(x0.time==="Before open"?'Before<span class="el-tw2">open</span>':x0.time==="After close"?'After<span class="el-tw2">close</span>':esc(x0.time)):x0.timed?esc(x0.k):'<span class="el-tw2">'+esc(x0.time==="All Day"?"All day":x0.time)+'</span>';
+      g.rows.forEach((x,j)=>{
+        const it=x.earn?(x.big?"Earnings, a large report ($400B or more)":"Earnings"):x.imp==="Holiday"?"Holiday":x.imp+" impact";
+        const cc=x.earn?'<span class="el-tk">'+esc(x.tk)+'</span>':elCcy(x.ccy)+esc(x.ccy);
+        const name=x.earn?esc(x.co||x.tk)+' earnings<span class="el-ix">'+esc(x.ix.join(" \u00b7 "))+'</span>':esc(x.ev)+(x.auct?'<span class="el-tag">auction</span>':"")+(x.lowWin?'<span class="el-tag el-wtag" title="Low impact, shown with Low off because it opens a USOIL Be active window">Low</span>':"");
+        const nums=x.earn?'<td class="el-cap'+(x.big?" big":"")+'" colspan="3" title="Market cap">'+(x.fc?'cap<b>'+esc(x.fc.replace(/^cap /,""))+'</b>':"")+'</td>':
+          '<td class="n ac">'+elVal(x.ac)+'</td><td class="n fc">'+elVal(x.fc)+'</td><td class="n pv">'+elVal(x.pv)+'</td>';
+        body+='<tr class="el-r'+(j===0?" g0":"")+(x.dp?" past":"")+(x.imp==="High"||(x.earn&&x.big)?" hi":"")+(x.imp==="Low"?" lo":"")+(x.imp==="Holiday"?" hol":"")+(x.earn?" earn":"")+'">'+
+          (j===0?'<td class="tm'+(nx?" nx":"")+'" rowspan="'+g.rows.length+'">'+tl+'</td>':"")+
+          '<td class="im" title="'+esc(it)+'">'+elGly(x.imp,x.earn?11:12,nx?"nx":x.dp?"past":"",x.earn&&x.big)+'</td><td class="cc">'+cc+'</td><td class="ev" title="'+esc(x.earn&&!x.co?x.tk+" earnings":x.ev)+'">'+name+'</td>'+nums+'<td class="sp"></td></tr>'})}
+    if(!nowDone&&d===C.today){body+=nowRow;nowDone=true}
+    body+='</tbody>'});
+  return open+dj+'<table class="el-et'+(c.stack?" stk":"")+'">'+cg+head+body+'</table></section>'}
+
+/* ---- left: Markets (the asset filter) ---- */
+function elSec(id,o){const off=!!EL.ui.off[id];
+  return '<section class="el-sec'+(off?" off":"")+'" id="el-s-'+id+'"><div class="el-sh"><h2 class="el-shd"><button type="button" class="el-bt el-st" data-cx="tog" data-s="'+id+'" aria-expanded="'+(!off)+'" aria-controls="el-b-'+id+'">'+WT_CHEV+o.title+'</button></h2>'+
+    (o.meta?'<span class="el-sm">'+o.meta+'</span>':"")+(o.sum?'<span class="el-ss">'+o.sum+'</span>':"")+'<span class="el-sx">'+o.extra+'</span></div><div class="el-sb" id="el-b-'+id+'">'+o.body+'</div></section>'}
+const elColx=(c,narrow)=>narrow?"":'<button type="button" class="el-bt el-colx" data-cx="col" data-c="'+c+'" data-o="0" aria-expanded="true" aria-label="'+(c==="lc"?"Fold the markets column to icons":"Fold the Be active column to icons")+'" title="Fold to icons">'+wtIco(c==="lc"?WT_OUT:WT_IN)+'</button>';
+function elNote(a){return a+" shows "+elOwn(a).join(" and ")+" news"+(a==="USOIL"?", OPEC meetings":"")+(EC_AUCT[a]?", US Treasury auctions":"")+(EC_IDX[a]?" and "+a+" earnings":"")+"."}
+function elMkts(C,L){let prev="",h='<button type="button" class="el-bt el-wl all'+(C.all?" sel":"")+'" data-cx="asset" data-a="All" aria-pressed="'+C.all+'" title="Every currency and every earnings report">'+EL_ALLG+'<span class="el-s1"><span class="el-sym">All markets</span></span></button>';
+  for(const x of C.order){const sel=C.a===x.a,gb=prev&&x.grp!==prev;prev=x.grp;
+    h+='<button type="button" class="el-bt el-wl'+(gb?" grp":"")+(sel?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+sel+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a)+
+      '<span class="el-s1"><span class="el-sym">'+esc(x.a)+'</span>'+elBias(x.b)+'<span class="el-star'+(x.star?" on":"")+'" title="'+(x.star?"Starred":"Not starred")+'">'+wtStar(x.star)+'</span></span></button>'}
+  return elSec("mkts",{title:"Markets",sum:esc(C.all?"All markets":C.a),extra:elColx("lc",L.narrow),body:h})}
+function elLeftRail(C){
+  return '<nav class="el-rail" aria-label="Markets, folded"><button type="button" class="el-bt el-rx" data-cx="col" data-c="lc" data-o="1" aria-expanded="false" aria-label="Expand the markets column" title="Expand'+(EL.auto.lc?" (folded for room: the centre would be under 560 px)":"")+'">'+wtIco(WT_IN)+'</button><span class="el-rh">Markets</span>'+
+    '<button type="button" class="el-bt el-ra'+(C.all?" sel":"")+'" data-cx="asset" data-a="All" aria-pressed="'+C.all+'" aria-label="All markets" title="All markets">'+EL_ALLG+'<small>All</small></button>'+
+    C.order.map(x=>'<button type="button" class="el-bt el-ra'+(C.a===x.a?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+(C.a===x.a)+'" aria-label="'+esc(x.a)+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a,20)+'<small>'+esc(wtCode(x.a))+'</small></button>').join("")+'</nav>'}
+
+/* ---- right: Be active (beActive, the same words and the same Now / Next as before) ---- */
+/* another week than this one: its Be active state for the folded strip (no now in it) */
+function elActWeek(C){const a=C.a,W=beActive(a,C.mon),wd=w=>EL_DN[dt(w.a.d).getUTCDay()];
+  if(W==null)return{k:"nocal",txt:C.fs?"Loading the calendar\u2026":"Not on this device yet",tip:C.fs?"Loading the calendar\u2026":"That week isn\u2019t on this device yet."};
+  if(W.out)return{k:"out",txt:"Out that week",tip:"Out that week: no medium or high impact "+W.out+" news, so no "+a+" trades."};
+  if(!W.length)return{k:"none",txt:"No windows that week",tip:"No medium or high impact releases for "+a+" that week."};
+  return{k:"wk",txt:W.length+(W.length===1?" window":" windows"),tip:W.length+(W.length===1?" window":" windows")+" that week ("+elRange(C.s0)+"): "+W.map(w=>wd(w)+" "+w.a.hm+"\u2013"+w.b.hm).join(", ")}}
+function elAct(C,L){const a=C.a;let body,sum;const head='<p class="el-bah">ET \u00b7 30 minutes before each medium or high impact release</p>';
+  if(C.all){body='<div class="el-st2"><p class="el-bah">Pick a market in Markets to see when to be active for it this week.</p></div>';sum="pick a market"}
+  else{const W=beActive(a,C.mon);
+    if(W==null){body='<div class="el-st2">'+head+'<p class="el-evr">'+(C.fs?"Loading the calendar\u2026":"Open the SFP Journal app on your Mac once to load this week\u2019s calendar.")+'</p></div>';sum=C.fs?"loading":"not on this device yet"}
+    else if(W.out){body='<div class="el-st2">'+head+'<p class="el-evr"><b>Out this week</b> \u00b7 no medium or high impact '+esc(W.out)+' news, so no '+esc(a)+' trades.</p></div>';sum="out this week"}
+    else if(!W.length){body='<div class="el-st2">'+head+'<p class="el-evr">No medium or high impact releases for '+esc(a)+' this week.</p></div>';sum="no windows"}
+    else{const nowM=C.nowM==null?-1:C.nowM;let nextDone=false;
+      const li=W.map(w=>{const live=nowM>=w.s&&nowM<=w.e,past=nowM>w.e,nx=!live&&!past&&!nextDone;if(nx)nextDone=true;
+        return '<li class="'+(live?"live":past?"past":"")+'"><span class="el-w1"><span class="d">'+EL_DN[dt(w.a.d).getUTCDay()]+'</span>'+w.a.hm+'\u2013'+w.b.hm+(live?' <span class="el-tg2 now">Now</span>':nx?' <span class="el-tg2">Next</span>':"")+'</span><small>'+w.ev.map(e=>'<i class="'+(e.imp==="High"?"hi":"md")+'"></i>'+esc(e.txt)).join(" \u00b7 ")+'</small></li>'}).join("");
+      body='<div class="el-st2">'+head+'<ul class="el-bal">'+li+'</ul></div>';sum=C.inWeek?elActNow(C).tip:W.length+(W.length===1?" window":" windows")}}
+  return elSec("act",{title:"Be active",meta:C.all?"":elBadge(a,14)+" "+esc(a),sum:esc(sum),extra:elColx("rc",L.narrow),body})}
+function elRightRail(C){const s=C.all?null:C.inWeek?elActNow(C):elActWeek(C);
+  return '<nav class="el-rail" aria-label="Be active, folded"><button type="button" class="el-bt el-rx" data-cx="col" data-c="rc" data-o="1" aria-expanded="false" aria-label="Expand the Be active column" title="Expand'+(EL.auto.rc?" (folded for room: the centre would be under 560 px)":"")+'">'+wtIco(WT_OUT)+'</button>'+
+    '<button type="button" class="el-bt el-ra" data-cx="open" data-s="act" aria-label="'+esc("Be active"+(s?": "+s.tip:": pick a market"))+'" title="'+esc("Be active"+(s?": "+s.tip:": pick a market"))+'"><svg class="el-i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg>'+
+    '<span class="el-v'+(s&&s.k==="live"?" acc":"")+'">'+esc(!s?"Be active: pick a market":s.txt)+'</span></button></nav>'}
+
+/* ---- the tab ---- */
 function ecHtml(){
-  if(!EC.ws)EC.ws=ecSun(nyToday());
-  const s0=EC.ws,s1=add(s0,6),today=nyToday(),now=ecNowNY();
-  const fs=desk&&desk.fs;if(!fs)ecSub();
-  const W=!fs&&EC.cw?EC.cw[s0]:null,have=fs?!!EC.news:!!W;
-  const rows=have?ecWeekRows():[],AS=["All"].concat(assets());
-  const syncNote=fs?"":EC.cw==null?"Loading the calendar…":W?"Copied from your Mac "+new Date(W.at).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"})+". It updates whenever the SFP Journal app is open on your Mac.":"This week isn't on this device yet. Open the SFP Journal app on your Mac once and it will appear here.";
-  const dn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],days=[0,1,2,3,4,5,6].map(i=>add(s0,i));
-  const lab=d=>{const x=dt(d);return MONL[x.getUTCMonth()].slice(0,3)+" "+x.getUTCDate()};
-  const tg=[["High","High"],["Medium","Medium"],["Low","Low"],["Holiday","Holiday"],["Earn","Earnings"]].map(([k,l])=>'<button type="button" class="ec-t'+(EC.imp[k]?" on":"")+'" data-cx="imp" data-k="'+k+'" aria-pressed="'+(EC.imp[k]?"true":"false")+'">'+ecIcon(k,true)+l+'</button>').join("");
-  const strip=days.map((d,i)=>{const r=rows.filter(x=>x.date===d),n=k=>r.filter(x=>x.imp===k).length;
-    const dots=["High","Medium","Low","Earn"].map(k=>n(k)?'<span class="ec-c"><i style="background:'+EC_COL[k]+'"></i>'+n(k)+'</span>':"").join("");
-    return '<button type="button" class="ec-day'+(d===today?" td":"")+(d<today?" past":"")+(i===0||i===6?" we":"")+'" data-cx="jump" data-d="'+d+'"><b>'+dn[i]+'</b><span>'+lab(d)+'</span><div class="ec-dots">'+(dots||'<span class="m">—</span>')+'</div></button>'}).join("");
-  let body="",nowDone=false;
-  days.forEach((d,i)=>{const r=rows.filter(x=>x.date===d);
-    body+='<tr class="ec-dh'+(d===today?" td":"")+'" id="ec-'+d+'"><th colspan="7">'+dn[i]+" "+lab(d)+(d===today?' <span class="ec-tag">Today</span>':"")+'</th></tr>';
-    if(!r.length)body+='<tr class="ec-none"><td colspan="7">No '+(EC.asset==="All"?"events":"events for "+esc(EC.asset))+' with these filters</td></tr>';
-    let last="";
-    r.forEach(x=>{const when=x.date+" "+x.k;if(!nowDone&&d===today&&now&&when>=now){body+='<tr class="ec-now"><td colspan="7"><span><b>Now '+esc(ecAmpm(now.slice(11)))+' ET</b></span></td></tr>';nowDone=true}
-      const past=now&&when<now;
-      body+='<tr class="ec-r'+(past?" past":"")+(x.imp==="High"||(x.earn&&x.big)?" hi":"")+'"><td class="ec-tm mono">'+(x.time!==last?esc(ecAmpm(x.time)):"")+'</td><td class="ec-cc">'+(x.earn?x.ix.map(v=>'<span class="ec-ix">'+esc(v)+'</span>').join(""):esc(x.ccy))+'</td><td class="ec-im" title="'+esc(x.earn?"Earnings":x.imp)+'">'+ecIcon(x.imp,x.big)+'</td><td class="ec-ev">'+esc(x.ev)+(x.auct?' <span class="ec-tag">auction</span>':"")+'</td><td class="ec-n mono ac">'+esc(x.ac||"")+'</td><td class="ec-n mono">'+esc(x.fc)+'</td><td class="ec-n mono">'+esc(x.pv)+'</td></tr>';last=x.time});
-    if(!nowDone&&d===today&&now){body+='<tr class="ec-now"><td colspan="7"><span><b>Now '+esc(ecAmpm(now.slice(11)))+' ET</b></span></td></tr>';nowDone=true}});
-  return '<section class="ec">'+
-   '<div class="ec-top"><h2 class="ec-h">Calendar</h2><div class="ec-wk"><button type="button" class="btn sm" data-cx="wk" data-n="-7" aria-label="Previous week">‹</button><button type="button" class="btn sm" data-cx="wk" data-n="0">This week</button><button type="button" class="btn sm" data-cx="wk" data-n="7" aria-label="Next week">›</button><b>'+lab(s0)+" – "+lab(s1)+", "+s1.slice(0,4)+'</b></div><span class="m ec-sub">New York time (ET)</span><button type="button" class="btn sm" data-cx="reload">'+(EC.loading?"Loading…":"Refresh")+'</button></div>'+
-   '<div class="ec-fl"><div class="ec-ts" role="group" aria-label="Impact">'+tg+'</div><div class="seg ec-as" role="group" aria-label="Asset">'+AS.map(x=>'<button type="button" data-cx="asset" data-a="'+esc(x)+'" class="'+(EC.asset===x?"on":"")+'">'+esc(x)+'</button>').join("")+'</div></div>'+
-   (EC.asset!=="All"?'<p class="m ec-note">'+esc(EC.asset)+' shows '+esc(["USD"].concat((EC_OWN[EC.asset]||"").split(" ").filter(Boolean)).join(" and "))+' news'+(EC.asset==="USOIL"?", OPEC meetings":"")+(EC_AUCT[EC.asset]?", US Treasury auctions":"")+(EC_IDX[EC.asset]?" and "+esc(EC.asset)+" earnings":"")+'.</p>':"")+
-   (EC.err?'<p class="ec-err">'+esc(EC.err)+'</p>':"")+(syncNote?'<p class="m ec-note">'+esc(syncNote)+'</p>':"")+(EC.asset!=="All"?activeHtml(EC.asset,add(s0,1)):"")+
-   '<div class="ec-strip">'+strip+'</div>'+
-   '<div class="ec-tw box">'+(have?'<table class="ec-tb"><thead><tr><th>Time</th><th>Cur.</th><th>Impact</th><th>Event</th><th class="ec-n">Actual</th><th class="ec-n">Forecast</th><th class="ec-n">Previous</th></tr></thead><tbody>'+body+'</tbody></table>':'<p class="m" style="padding:14px">'+(fs?"Loading the calendar…":"No calendar for this week here yet.")+'</p>')+'</div></section>'}
+  const C=EL.C=elCtx(),L=elLayout();EL.k=L.k;EL.tick=C.now;EL.sig=elSig(C);
+  const W=EL.meas.k===L.k&&EL.meas.w?EL.meas.w:Math.max(300,L.cw-2);
+  return '<section class="ec el'+(L.lc&&!L.ovl.lc?"":" el-lc-off")+(L.rc&&!L.ovl.rc?"":" el-rc-off")+(L.ovl.lc?" el-lc-ovl":"")+(L.ovl.rc?" el-rc-ovl":"")+(L.narrow?" el-narrow":"")+(EL.ui.focus?" el-focus-on":"")+'" aria-label="Calendar">'+WT_SPRITE+EL_SPRITE+
+    '<aside class="el-side el-lc'+(L.ovl.lc?" el-ovl":"")+'" aria-label="Markets">'+(L.lc?'<div class="el-full">'+elMkts(C,L)+'</div>':elLeftRail(C))+'</aside>'+
+    '<div class="el-main">'+elHead(C,W)+elNotes(C)+elList(C,W)+'</div>'+
+    '<aside class="el-side el-rc'+(L.ovl.rc?" el-ovl":"")+'" aria-label="Be active">'+(L.rc?'<div class="el-full">'+elAct(C,L)+'</div>':elRightRail(C))+'</aside></section>'}
+/* what the minute tick may change besides the now line's words: the day, which releases are past, the next release, the asset's window state */
+function elSig(C){const s=C.all||!C.inWeek?null:elActNow(C);return [C.today,C.s0,C.nextWhen,C.rows.map(r=>r.dp?1:0).join(""),s?s.k+(s.w?s.w.a.d+s.w.a.hm:""):""].join("|")}
+/* after the tab is in the page: size the list to its real width once, keep the side columns' scroll, and follow the window's size */
+function elMount(){const sec=main.querySelector(".ec.el .el-lsec");elScrollBack();
+  if(sec&&sec.clientWidth&&EL.C){const w=sec.clientWidth,h=main.querySelector(".ec.el .el-ch");EL.meas={k:EL.k,w};if(h)h.classList.toggle("two",elHeadW(EL.C)>w);
+    if(Math.abs(w-EL.W)>1){const t=document.createElement("div");t.innerHTML=elList(EL.C,w);sec.replaceWith(t.firstChild)}}
+  if(!EL.ro&&typeof ResizeObserver!=="undefined"){EL.ro=new ResizeObserver(en=>{if(S.view!=="cal")return;const w=Math.round(en[0].contentRect.width);if(w&&w!==EL.roW){const first=!EL.roW;EL.roW=w;if(first)return;clearTimeout(EL.rz);EL.rz=setTimeout(elRefresh,40)}});EL.ro.observe(main)}}
+function elRefresh(){if(S.view!=="cal")return;elPaint()}
+if(typeof ResizeObserver==="undefined")window.addEventListener("resize",()=>{if(S.view!=="cal")return;clearTimeout(EL.rz);EL.rz=setTimeout(elRefresh,80)});
+main.addEventListener("scroll",e=>{const t=e.target;if(S.view==="cal"&&t&&t.classList&&t.classList.contains("el-full")){const k=t.parentNode&&t.parentNode.classList.contains("el-rc")?"rc":"lc";EL.sc[k]=t.scrollTop}},true);
+function elScrollBack(){for(const k of ["lc","rc"]){const el=main.querySelector(".ec.el .el-"+k+" .el-full");if(el&&EL.sc[k]&&el.scrollTop!==EL.sc[k])el.scrollTop=EL.sc[k]}}
+/* re-render and keep the keyboard where it was (the button with the same data-cx and target): elRender for a click (the app's render()),
+   elPaint for the tab alone (a resize, or the minute tick when more than the now line changed) */
+function elFocusQ(){const a=document.activeElement;let q=null;
+  if(a&&main.contains(a)&&a.dataset&&a.dataset.cx){q='[data-cx="'+a.dataset.cx+'"]';for(const k of ["n","k","a","d","c","s"])if(a.dataset[k]!=null)q+='[data-'+k+'="'+String(a.dataset[k]).replace(/["\\]/g,"\\$&")+'"]'}
+  return q?{q,cx:a.dataset.cx,c:a.dataset.c}:null}
+function elFocusBack(f){if(!f)return;const b=main.querySelector(f.q)||(f.cx==="col"?main.querySelector('[data-cx="col"][data-c="'+f.c+'"]'):null);if(b)b.focus()}
+function elRender(){const f=elFocusQ();render();elFocusBack(f)}
+function elPaint(){if(S.view!=="cal"||!S.loaded)return;const f=elFocusQ();main.innerHTML=ecHtml();elMount();elFocusBack(f)}
+/* each minute, only while the Calendar is shown: the now line's words in place; the tab again only when a release passed, the day or the window state changed */
+function elTick(){if(S.view!=="cal"||!S.loaded||document.hidden||!EL.C)return;const now=ecNowNY();if(now===EL.tick)return;
+  const C=elCtx();if(elSig(C)!==EL.sig){elPaint();return}
+  EL.C=C;EL.tick=C.now;const nl=main.querySelector(".ec.el .el-nwl");if(nl&&C.inWeek&&C.nowOk)nl.innerHTML=elNowLine(C)}
+setInterval(elTick,60000);document.addEventListener("visibilitychange",elTick);
 setInterval(()=>{if(desk&&desk.fs&&S.loaded)ecLoad(true)},5*60e3);setTimeout(function t(){if(!S.loaded)return setTimeout(t,1000);if(desk&&desk.fs)ecLoad(true)},1500);
-function ecClick(b){const d=b.dataset;
-  if(d.cx==="imp"){EC.imp[d.k]=EC.imp[d.k]?0:1;ecSave();render();return}
-  if(d.cx==="asset"){EC.asset=d.a;ecSave();render();return}
-  if(d.cx==="wk"){EC.ws=+d.n?add(EC.ws,+d.n):ecSun(nyToday());render();return}
-  if(d.cx==="reload"){if(desk&&desk.fs)ecLoad(true);render();return}
-  if(d.cx==="jump"){const el=document.getElementById("ec-"+d.d);el&&el.scrollIntoView({behavior:"smooth",block:"start"})}}
+/* the day strip: the main area scrolls above 860 px; at 860 px and narrower it does not (overflow visible) and the page scrolls, under the pinned top bar */
+function elJump(d){const tb=document.getElementById("ec-"+d);if(!tb)return;const sec=tb.closest(".el-lsec"),dj=sec&&sec.querySelector(".el-dj"),th=sec&&sec.querySelector(".el-et thead");
+  const off=(dj?dj.offsetHeight:0)+(th?th.offsetHeight:0);let ms=false;try{ms=main.scrollHeight>main.clientHeight+1&&getComputedStyle(main).overflowY!=="visible"}catch(e){}
+  if(ms){const y=tb.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop-off;if(main.scrollTo)main.scrollTo({top:Math.max(0,y),behavior:"smooth"});else main.scrollTop=Math.max(0,y)}
+  else{const tp=document.getElementById("mdtop");let bar=0;try{bar=tp&&getComputedStyle(tp).position==="sticky"?tp.offsetHeight:0}catch(e){}
+    const y=tb.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off-bar;window.scrollTo({top:Math.max(0,y),behavior:"smooth"})}
+  tb.classList.add("flash");setTimeout(()=>tb.classList.remove("flash"),1200)}
+function ecClick(b){const d=b.dataset,U=EL.ui;
+  if(d.cx==="imp"){EC.imp[d.k]=EC.imp[d.k]?0:1;ecSave();elRender();return}
+  if(d.cx==="asset"){EC.asset=d.a;ecSave();elRender();return}
+  if(d.cx==="wk"){EC.ws=+d.n?add(EC.ws,+d.n):ecSun(nyToday());elRender();return}
+  if(d.cx==="reload"){if(desk&&desk.fs)ecLoad(true);elRender();return}
+  if(d.cx==="jump"){const tb=document.getElementById("ec-"+d.d);if(tb&&tb.classList.contains("fold")){elSetDay(d.d,true);elRender()}elJump(d.d);return}
+  if(d.cx==="day"){if(b.getAttribute("aria-disabled")==="true")return;const tb=document.getElementById("ec-"+d.d);elSetDay(d.d,!!(tb&&tb.classList.contains("fold")));elRender();return}
+  if(d.cx==="tog"){if(U.off[d.s])delete U.off[d.s];else U.off[d.s]=true;elSave();elRender();return}
+  if(d.cx==="col"){const open=d.o==="1",c=d.c;if(open)EL.ovr={[c]:true};if(!open)delete EL.ovr[c];U[c]=open;if(open&&U.focus){U.focus=false;U.pre=null}elSave();elRender();return}
+  if(d.cx==="focus"){if(U.focus){const p=U.pre||{lc:true,rc:(window.innerWidth||1440)>=1800};U.lc=p.lc;U.rc=p.rc;U.focus=false;U.pre=null}
+    else{U.pre={lc:U.lc,rc:U.rc};U.lc=false;U.rc=false;U.focus=true;EL.ovr={}}
+    elSave();elRender();return}
+  if(d.cx==="open"){if(U.off[d.s])delete U.off[d.s];EL.ovr={rc:true};U.rc=true;if(U.focus){U.focus=false;U.pre=null}elSave();elRender();const el=document.getElementById("el-s-"+d.s);if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"});return}}
+/* the app's Show Claude while the Calendar's Focus hides the panel: Focus ends (the columns stay as they are) and the panel shows */
+function elAiShow(){if(S.view!=="cal"||!EL.ui.focus)return false;EL.ui.focus=false;EL.ui.pre=null;elSave();if(S.aiHide){S.aiHide=false;try{localStorage.setItem("sfpAiHide","")}catch(x){}}return true}
 /* ---------- start ---------- */
 function icon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,"#5B5BF6");g.addColorStop(1,"#8B5CF6");
   x.fillStyle=g;x.beginPath();x.roundRect(8,8,240,240,56);x.fill();x.strokeStyle="#fff";x.lineWidth=18;x.lineCap="round";x.lineJoin="round";x.beginPath();x.moveTo(56,170);x.lineTo(104,122);x.lineTo(140,150);x.lineTo(200,86);x.stroke();
