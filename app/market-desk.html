@@ -1218,6 +1218,24 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 @media(max-width:860px){.exw2 .exside.exstrip .exrsd{width:1px;height:22px;margin:0 4px}}
 /* END MARKET DESK M11 */
 </style>
+<style>
+/* MARKET DESK M11W: the Week tab as design C round 3b. The shell's side column is hidden on the Week tab above 860 px (its width goes to
+   the main area); the Month card under Markets. Shell rules are rooted at .shell.wkw (class set by render() on the Week tab only). */
+@media(min-width:861px){.shell.wkw.dkwide{grid-template-columns:minmax(0,1fr)}.shell.wkw .side{display:none}}
+.wk2 .wt-mst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.wk2 .wt-mst>div{padding:6px var(--wpad) 4px;min-width:0}
+.wk2 .wt-mst>div:nth-child(odd){border-right:1px solid var(--line)}
+.wk2 .wt-mst>div:nth-child(n+3){border-top:1px solid var(--line)}
+.wk2 .wt-mst span{display:block;font-size:var(--w11);color:var(--mut)}
+.wk2 .wt-mst b{font-size:var(--w15);font-weight:600}
+.wk2 .wt-mst small{font-size:var(--w11);color:var(--mut);margin-left:4px;font-weight:400;white-space:nowrap}
+.wk2 .wt-lcf{padding:8px var(--wpad) 10px;border-top:1px solid var(--line);font-size:var(--w11);color:var(--mut);display:flex;flex-direction:column;gap:2px;min-width:0}
+.wk2 .wt-lcf>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk2 .wt-lcf .wt-mlnk{color:var(--acc);font-weight:500}
+.wk2 .wt-lcf .wt-mlnk:hover{text-decoration:underline}
+.wk2 .wt-lc .wt-full{scrollbar-width:none}.wk2 .wt-lc .wt-full::-webkit-scrollbar{display:none}
+/* END MARKET DESK M11W */
+</style>
 </head>
 <body>
 <div class="drag"></div>
@@ -1520,7 +1538,8 @@ function mdFlowLive(){if(S.view!=="exec"||document.hidden)return;const box=docum
 setInterval(mdFlowLive,1500);
 /* MARKET DESK M10 (review fix from the merge): shell sizes read at run time instead of the literals 54 / 28 / 224 */
 function mdCssPx(n,f){try{const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n));return isFinite(v)?v:f}catch(e){return f}}
-function mdSideW(){try{const v=parseFloat(getComputedStyle(shell).gridTemplateColumns);return isFinite(v)&&v>0?v:224}catch(e){return 224}}
+/* MARKET DESK M11W: the Week tab has no side column beside the main area (hidden above 860 px, stacked above it below) */
+function mdSideW(){if(S.view==="plan")return 0;try{const v=parseFloat(getComputedStyle(shell).gridTemplateColumns);return isFinite(v)&&v>0?v:224}catch(e){return 224}}
 function exLStrip(){const lb=S.settings&&S.settings.lastBackup;
   return'<div class="lstrip" role="group" aria-label="Left panel (collapsed)"><button type="button" class="lsb lx" data-act="exl" aria-expanded="false" aria-label="Expand the left panel" title="Expand the left panel">'+exIp("lx")+'</button>'+mdWlStrip()+mdFlowStrip()+'<span class="lfill"></span>'+
     '<button type="button" class="lsb" data-act="excal" aria-label="Calendar and month stats" title="Calendar \u00b7 month stats (opens the left panel)">'+exIp("cal")+'</button>'+
@@ -2349,7 +2368,7 @@ function render(){
   const keep=keepFocus();
   shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("exl",S.view==="exec"&&!!S.exL);elFocusLeave();shell.classList.toggle("aihide",elAiHidden());side.classList.toggle("showcal",S.showCal);
   $("mdtop").innerHTML=mdTopHtml();side.innerHTML=sideHtml();
-  /* MARKET DESK M10d: no Chart desk (#dk stays hidden) and no Charts tab */const stOn=S.view==="study";main.hidden=stOn;$("studyEl").hidden=!stOn;if(stOn)studyMount();shell.classList.toggle("dkwide",S.view==="exec"||S.view==="plan"||stOn);
+  /* MARKET DESK M10d: no Chart desk (#dk stays hidden) and no Charts tab */const stOn=S.view==="study";main.hidden=stOn;$("studyEl").hidden=!stOn;if(stOn)studyMount();shell.classList.toggle("dkwide",S.view==="exec"||S.view==="plan"||stOn);shell.classList.toggle("wkw",S.view==="plan");
   main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():weekHtml());
   if(S.view==="cal"){ecLoad(false);elMount()}if(S.view==="exec")exMount();if(S.view==="plan")wtMount();
   if(!aiEl.dataset.built)buildAi();
@@ -2392,13 +2411,15 @@ function mdTopTick(){const el=$("mdFeed"),ck=$("mdClock");if(!el||!ck)return;con
 setInterval(mdTopTick,1000);
 const nb=(v,ic,t)=>'<button type="button" data-view-go="'+v+'" class="'+(S.view===v?"on":"")+'" title="'+t+'">'+ico(ic)+'<span class="nbt">'+t+'</span></button>';
 try{S.navC=localStorage.getItem("sfpNavC")==="1";S.sideCal=localStorage.getItem("sfpSideCal")==="1"}catch(e){}
+/* MARKET DESK M11W: the month shown by the side column and the Week tab's Month card (S.month, else the week's month), its trades and stats() */
+function mdMonth(){const mm=(S.month||S.ws.slice(0,7)).split("-"),mt=S.trades.filter(t=>t.date&&t.date.slice(0,7)===mm[0]+"-"+mm[1]);return{mm,mt,ms:stats(mt)}}
 function sideHtml(){
   if(S.view==="exec"&&S.exL)return exLStrip();
-  const mm=(S.month||S.ws.slice(0,7)).split("-"),first=mm[0]+"-"+mm[1]+"-01",start=monOf(first),today=nyToday();
+  const MS=mdMonth(),mm=MS.mm,first=mm[0]+"-"+mm[1]+"-01",start=monOf(first),today=nyToday();
   const byDay={};S.trades.forEach(t=>{const v=val(t);if(!t.date)return;byDay[t.date]=byDay[t.date]||{n:0,v:0};byDay[t.date].n++;if(v!==null)byDay[t.date].v+=v});
   let g="";for(let i=0;i<42;i++){const s=add(start,i),d=dt(s);if(i>=35&&d.getUTCMonth()!==+mm[1]-1)break;const b=byDay[s];
     g+='<button type="button" class="d'+(d.getUTCMonth()!==+mm[1]-1?" out":"")+(weekOf(s)===S.ws&&S.view==="week"?" wk":"")+(s===S.day?" sel":"")+(s===today?" today":"")+(b?(b.v>0?" pos":b.v<0?" neg":""):"")+'" data-day="'+s+'" aria-label="'+esc(dayl(s))+(b?", "+b.n+" trades, "+esc(fmt(b.v)):"")+'">'+d.getUTCDate()+'</button>'}
-  const mt=S.trades.filter(t=>t.date&&t.date.slice(0,7)===mm[0]+"-"+mm[1]),ms=stats(mt);
+  const ms=MS.ms;
   const calb='<div class="cal box"><div class="ch"><button type="button" data-mon="-12" aria-label="Previous year">«</button><button type="button" data-mon="-1" aria-label="Previous month">‹</button><b>'+MONL[+mm[1]-1]+" "+mm[0]+'</b><button type="button" data-mon="1" aria-label="Next month">›</button><button type="button" data-mon="12" aria-label="Next year">»</button></div><div class="g">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>'<span class="wd">'+x+'</span>').join("")+g+'</div>'+
    '<div class="mwrap"><div class="mstat"><div><div class="k">Month</div><div class="v mono '+cls(ms.net)+'">'+fmt(ms.net)+'</div></div><div><div class="k">Trades</div><div class="v mono">'+ms.n+'</div></div><div><div class="k">Win rate</div><div class="v mono">'+ms.wr+'</div></div><div><div class="k">Avg trade</div><div class="v mono '+cls(ms.avg)+'">'+fmt(ms.avg)+'</div></div></div></div></div>';
   if(S.view==="exec")return mdLeftHtml(calb);
@@ -2446,15 +2467,19 @@ function wkGrade(mon){const P=plans(mon),A=assets(),G=[];
    then the plan for the selected asset. Right: rules, week so far, Friday review. Every section collapses; the side columns collapse to icon strips; Focus collapses both.
    Data: plans(S.ws) + wkGrade for bias and grades, beActive / wkNews for the windows, dkLoadData per asset for prices (lazy, cached in DK.data),
    S.trades + deskTrades() for trades, DK.pos for the open position, ecNowNY() for now. Layout state: localStorage mdWeekUi {lc,rc,focus,pre,off}. No R:R overlay. */
-const WT_KEY="mdWeekUi",WT_SECS=["today","timeline","watch","plan","qc","chart","pack","inputs","trig","notes","rules","week","review"],WT_DEF_OFF={chart:true};
-const WT={ui:{lc:true,rc:true,focus:false,pre:null,off:{}},load:{},fail:{},q:[],run:0,t:0,lane:{},C:null,ro:null,roW:0,rz:0,drawnW:0,chartW:0,sc:{lc:0,rc:0},mh:{},tick:0};
+const WT_KEY="mdWeekUi",WT_SECS=["today","timeline","watch","month","plan","qc","chart","pack","inputs","trig","notes","rules","week","review"],WT_DEF_OFF={chart:true};
+const WT={ui:{v:2,lc:true,rc:true,focus:false,pre:null,off:{}},load:{},fail:{},q:[],run:0,t:0,lane:{},C:null,ro:null,roW:0,rz:0,drawnW:0,chartW:0,sc:{lc:0,rc:0},mh:{},tick:0};
 (function(){const U=WT.ui;let s=null;try{s=JSON.parse(localStorage.getItem(WT_KEY)||"null")}catch(e){s=null}
-  /* first visit: with the app's nav column, the centre is narrow below 1800 px, so the right column starts as its icon strip */
-  U.rc=(window.innerWidth||1440)>=1800;if(!s||typeof s!=="object"||Array.isArray(s))return;
+  /* first visit (M11W): the Week tab has no shell side column, so the right column starts open from 1280 px (its icon strip below) */
+  const wide=(window.innerWidth||1440)>=1280;U.rc=wide;if(!s||typeof s!=="object"||Array.isArray(s))return;
   if(typeof s.lc==="boolean")U.lc=s.lc;if(typeof s.rc==="boolean")U.rc=s.rc;if(typeof s.focus==="boolean")U.focus=s.focus;
   if(s.pre&&typeof s.pre==="object"&&typeof s.pre.lc==="boolean"&&typeof s.pre.rc==="boolean")U.pre={lc:s.pre.lc,rc:s.pre.rc};
-  if(s.off&&typeof s.off==="object")for(const k of WT_SECS)if(typeof s.off[k]==="boolean")U.off[k]=s.off[k]})();
-const wtSave=()=>{try{localStorage.setItem(WT_KEY,JSON.stringify(WT.ui))}catch(e){}};
+  if(s.off&&typeof s.off==="object")for(const k of WT_SECS)if(typeof s.off[k]==="boolean")U.off[k]=s.off[k];
+  /* one-time layout migration (M11W): a layout saved before v:2 had the right column folded by the old 1800 px default; open it once from
+     1280 px (while Focus is on, in the layout Focus restores), keep the rest, save v:2. Narrower: not migrated yet, nothing saved. */
+  if(s.v!==2){if(wide){if(U.focus){if(U.pre)U.pre.rc=true}else U.rc=true;wtSave()}else delete U.v}})();
+/* a function declaration (was a const arrow) so the migration above, which runs first, can save */
+function wtSave(){try{localStorage.setItem(WT_KEY,JSON.stringify(WT.ui))}catch(e){}}
 const wtOff=id=>id in WT.ui.off?WT.ui.off[id]:!!WT_DEF_OFF[id];
 function wtToggle(id){const off=!wtOff(id);if(off===!!WT_DEF_OFF[id])delete WT.ui.off[id];else WT.ui.off[id]=off;wtSave()}
 const wtF=()=>(window.innerWidth||1440)>=1800?15:13;
@@ -2796,6 +2821,16 @@ function wtWatch(C){let prev="";
       '<span class="wt-res">'+(g.ref?"Reference":g.res[0])+'</span></div>'}).join("");
   const leg='<div class="wt-wlf"><span><span class="wt-pips"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i></span>bias \u00b7 daily \u00b7 own news \u00b7 DXY</span><span><span class="wt-pips"><i class="na"></i></span>n/a counts</span><span><span class="wt-pips"><i class="q"></i></span>not read</span><span>3 of 4 to pick \u00b7 % today</span></div>';
   return wtSec("watch",{title:"Markets",meta:C.G.length+" \u00b7 picks first",metaHide:true,sum:esc(C.picks.length?"Picks "+C.picks.join(" \u00b7 "):"No picks yet"),extra:wtColx("lc"),body:rows+leg})}
+/* ---- MARKET DESK M11W: the Month card under Markets (design C): the side column's month and stats (mdMonth), Charts folder, Back up now ---- */
+function wtMonth(){const M=mdMonth(),mm=M.mm,ms=M.ms,u=S.unit,u2=u==="usd"?"r":"usd";
+  /* the Month value in the other unit too: stats() of the same trades with S.unit switched for this one call */
+  let alt=null;if(ms.net!=null){S.unit=u2;try{alt=stats(M.mt).net}finally{S.unit=u}}
+  const ucls=v=>v>0?"wt-up":v<0?"wt-dn":"";
+  const ex='<button type="button" class="wt-bt wt-icb" data-mon="-1" aria-label="Previous month" title="Previous month">'+wtIco("M8.5 3.5 5 7l3.5 3.5")+'</button><button type="button" class="wt-bt wt-icb" data-mon="1" aria-label="Next month" title="Next month">'+wtIco("M5.5 3.5 9 7l-3.5 3.5")+'</button>';
+  const body='<div class="wt-mst"><div><span>Month</span><b class="mono '+ucls(ms.net)+'">'+fmt(ms.net)+'</b>'+(alt!=null?'<small class="mono">'+fmt(alt,u2)+'</small>':"")+'</div>'+
+    '<div><span>Trades</span><b class="mono">'+ms.n+'</b></div><div><span>Win rate</span><b class="mono">'+ms.wr+'</b></div><div><span>Avg trade</span><b class="mono '+ucls(ms.avg)+'">'+fmt(ms.avg)+'</b></div></div>'+
+    '<div class="wt-lcf"><span title="'+esc(folder())+'">Charts: '+esc(folder())+'</span><span><button type="button" class="wt-bt wt-mlnk" data-act="backup">Back up now</button>'+(S.settings&&S.settings.lastBackup?' \u00b7 last '+esc(S.settings.lastBackup):"")+'</span></div>';
+  return wtSec("month",{title:"Month",meta:esc(MONL[+mm[1]-1]+" "+mm[0]),sum:esc(ms.n?fmt(ms.net)+" \u00b7 "+ms.n+" trade"+(ms.n>1?"s":""):"no trades"),extra:ex,body})}
 function wtLeftRail(C){const bm=g=>g.b?'<svg class="wt-bm" width="8" height="7" viewBox="0 0 8 7" aria-hidden="true"><path d="'+(g.b==="long"?"M4 0 8 7H0z":"M0 0h8L4 7z")+'" style="fill:'+(g.b==="long"?"var(--up)":"var(--dn)")+'"/></svg>':"";
   return '<nav class="wt-rail" aria-label="Markets, collapsed"><button type="button" class="wt-bt wt-rx" data-wcol="lc" aria-expanded="false" aria-label="Expand the markets column" title="Expand">'+wtIco(WT_IN)+'</button><span class="wt-rh">Markets</span>'+
     C.order.map(g=>{const L=wtLane(g.a,C.mon);return '<button type="button" class="wt-bt wt-ra'+(C.picks.indexOf(g.a)>=0?" pick":"")+(C.sel===g.a?" sel":"")+'" data-wsel="'+esc(g.a)+'" aria-pressed="'+(C.sel===g.a)+'" aria-label="'+esc(g.a)+'" title="'+esc(g.a+" \u00b7 "+(g.b||"no bias")+" \u00b7 "+g.res[0]+(g.ref?"":" "+g.score+"/4")+(L&&L.px!=null?" \u00b7 "+wtFx(L.px,L.dec)+(L.dayChg!=null?" "+wtPc(L.dayChg):""):""))+'">'+wtBadge(g.a,20)+'<span>'+esc(wtCode(g.a))+'</span>'+bm(g)+'</button>'}).join("")+
@@ -2891,7 +2926,7 @@ function wkHtml(){const mon=S.ws,today=nyToday(),R=wkGrade(mon),G=R.G;if(desk&&d
   /* prices: the selected asset first, then the picks, the biased assets, the rest (the watchlist shows every last price) */
   wtNeed([sel].concat(C.picks,C.order.filter(g=>g.b).map(g=>g.a),C.order.map(g=>g.a)));
   return '<div class="wk2 wt'+(U.lc?"":" wt-lc-off")+(U.rc?"":" wt-rc-off")+(U.focus?" wt-focus-on":"")+'">'+WT_SPRITE+
-    '<aside class="wt-side wt-lc" aria-label="Markets">'+(U.lc?'<div class="wt-full">'+wtWatch(C)+'</div>':wtLeftRail(C))+'</aside>'+
+    '<aside class="wt-side wt-lc" aria-label="Markets and month">'+(U.lc?'<div class="wt-full">'+wtWatch(C)+wtMonth()+'</div>':wtLeftRail(C))+'</aside>'+
     '<div class="wt-main">'+wtHead(C)+wtToday(C)+wtTlSec(C)+wtPlan(C)+'</div>'+
     '<aside class="wt-side wt-rc" aria-label="Rules, week so far and the Friday review">'+(U.rc?'<div class="wt-full">'+wtRight(C)+'</div>':wtRightRail(C))+'</aside></div>'}
 /* after the tab is in the page: redraw the lanes and the chart to the real width of their boxes, and keep them fitted when the window resizes */

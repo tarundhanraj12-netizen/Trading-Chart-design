@@ -217,13 +217,22 @@ const flowOf=(P,sel)=>P.$$(sel).map(b=>["done","cur","open"].find(c=>b.classList
   ok(B.out.every(x=>/^~\/SFP Journal\/backups/.test(x.p)),"only the in-memory test folder was written");
   ok(/last 2026-12-15/.test(B.t),"the footer shows the new last-backup date ("+B.t.trim()+")");
 
-  console.log("== G: wtCentreW / wtHeights equal the base app's (with and without the desk class)");
+  // M11W (T-24): the Week tab no longer has the shell's 224 px side column beside it, so wtCentreW() is the base's + 224 by design; the
+  // stored layouts carry v:2 so M11W's one-time migration (which opens a folded right column once) leaves the 4 lc / rc cases as given
+  console.log("== G: wtHeights equal the base app's, wtCentreW = the base's + 224 (M11W: no side column on the Week tab), with and without the desk class");
   for(const size of [[1440,900],[1920,1080],[1280,800]]){
-    const vals=async html=>{const r=[];let e=0;for(const [lc,rc] of [[true,true],[false,true],[true,false],[false,false]]){const Q=await open({html,view:"plan",size,ls:{mdWeekUi:JSON.stringify({lc,rc})}});
-      for(const desk of [true,false]){Q.d.documentElement.classList.toggle("desk",desk);r.push([desk,lc,rc,Q.ev("wtCentreW()"),Q.ev("JSON.stringify(wtHeights(2,5))"),Q.ev("JSON.stringify(wtHeights(1,0))")])}
+    const vals=async html=>{const r=[];let e=0;for(const [lc,rc] of [[true,true],[false,true],[true,false],[false,false]]){const Q=await open({html,view:"plan",size,ls:{mdWeekUi:JSON.stringify({v:2,lc,rc})}});
+      for(const desk of [true,false]){Q.d.documentElement.classList.toggle("desk",desk);r.push([desk,lc,rc,Q.ev("wtCentreW()"),Q.ev("JSON.stringify(wtHeights(2,5))"),Q.ev("JSON.stringify(wtHeights(1,0))"),Q.ev("wtCentreW()-2-Math.round((window.innerWidth>=1800?15:13)*6.6)-1<(window.innerWidth>=1800?842:730)")])}
       e+=Q.errs.length;Q.close()}return {r,e}};
     const a=await vals(BHTML),b=await vals(HTML);
-    ok(JSON.stringify(a.r)===JSON.stringify(b.r)&&a.e===0&&b.e===0,size.join("x")+": 8 cases identical (e.g. centre "+b.r[0][3]+", heights "+b.r[0][4]+" desk / "+b.r[1][4]+" no desk)");
+    // heights: identical while the Today strip wraps the same way in both (wtTd2, a const the injected script cannot reach, so its test is
+    // repeated here on wtCentreW()); where the base's narrower centre
+    // wrapped it to two rows and the wider M11W centre does not, the lanes get that row back: H grows by at most the two-row minus one-row
+    // height (clamped by wtHeights' own limits), hPk / hOth / AH unchanged
+    const f=size[0]>=1800?15:13,dT=Math.round(f*7.4)-Math.round(f*3.8),hOk=(p,q,x,y)=>{if(x[6]===y[6])return p===q;const P=JSON.parse(p),Q=JSON.parse(q);
+      return x[6]===true&&y[6]===false&&P.hPk===Q.hPk&&P.hOth===Q.hOth&&P.AH===Q.AH&&Q.H>=P.H&&Q.H-P.H<=dT};
+    let unwrap=0;const same=a.r.length===8&&b.r.length===8&&a.r.every((x,i)=>{const y=b.r[i];if(x[6]!==y[6])unwrap++;return x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2]&&hOk(x[4],y[4],x,y)&&hOk(x[5],y[5],x,y)&&Math.abs(y[3]-(x[3]+224))<1e-9});
+    ok(same&&a.e===0&&b.e===0,size.join("x")+": 8 cases, centre = base + 224, heights identical"+(unwrap?" except "+unwrap+" where the base's Today strip wrapped and M11W's does not (H "+a.r.find((x,i)=>x[6]!==b.r[i][6])[4]+" -> "+b.r.find((y,i)=>y[6]!==a.r[i][6])[4]+")":"")+" (e.g. centre "+a.r[0][3]+" -> "+b.r[0][3]+", heights "+b.r[0][4]+" desk / "+b.r[1][4]+" no desk)");
   }
 
   console.log("== C: CSS: M10's own rules (the MARKET DESK M10 block), csslint vs base");
