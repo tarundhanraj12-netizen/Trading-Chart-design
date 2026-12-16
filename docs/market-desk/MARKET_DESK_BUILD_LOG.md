@@ -514,3 +514,57 @@ app/market-desk.html sha256 ad02d55b3378ec7725299bb02df7c8c48e653198222f0de0ad18
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 ```
+
+## M2W: Week, Charts, Calendar, Studies finish pass (requested by Tarun 15 Dec ~23:05 IST; on a branch for review, not on `main`)
+**Scope (Tarun):** the Week tab first, then the tabs before the Chart tab. The Chart tab, Chart desk, Journal and every tab after them are **not touched**.
+**Team:** manager (scope contract), designer (design brief), coder (change script), reviewer (approved, no blocking findings), tester (jsdom harness).
+**Change script:** `design/build/m2w_week_tabs.py` (refuses to run twice; every replacement count-checked).
+
+**What changed** (in `app/market-desk.html` only):
+- One CSS block (179 rules) at the end of the main style block, every selector rooted at `.wk2` (Week), `.chw`/`.chg` (Charts), `.ec` (Calendar) or `#studyEl` (Studies). No shared rule, no `:root` token, no nav or sidebar rule changed. Colours only from the M1 tokens.
+- **Week:** the light leftovers are gone (`.wkev.p1` trigger cards, `.wkr.bk` backup badge, the off-system blue pick badge). The 4 weekend steps are a status stepper (number circle, green when done) instead of button-like pills. The grading table gets a visible title ("Bias and grade") with the pick rule under it, 32 px rows, the selected row in `--sel` with a 2 px accent bar, green/red bias buttons (colour = direction, spec §2). Plan card, picks, rules, triggers and week-so-far use the spec's type scale, radii and button sizes. The 1400 px width cap is removed.
+- **Charts:** chart cards sit on the page like the Desk board; asset tabs are one segmented bar with styled bias tags and an amber star; the feed status is a pill; chart grid/text/borders use token-equal colours and Inter. **Candles unchanged** (`#089981` / `#f23645`, same as the Chart tab).
+- **Calendar:** impact filters read as toggles (off = dimmed icon, not a faded pill), the asset filter is a segmented control, softer day headers, "Now" badge in `--accf` (contrast 2.9 → 5.9:1), the Be-active list gets a panel.
+- **Studies:** frame only (gutter + bordered 10 px-corner iframe). `board.html` is not in this repo.
+- **Copy:** "Execution" → "Chart" where it names the tab (Open in Chart, Star the picks for Chart, starred in Chart). Chart-pack names like "Execution · 1H + 15m" stay.
+- **Unchanged:** all logic, grading/pick rules, data, stored fields, every `data-*`/`aria-*` hook, control count and order.
+
+| Check | Result | Level |
+|---|---|---|
+| `app/market-desk.html` SHA-256 | before `b3bbb910…e7b4`, after `d12fac66eaef0fb54a6a9f32dde5b1ed9dce4a362b2e97c74a0666b942bf377f` | — |
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`) | — |
+| Chart, Chart desk, Journal, Review, Insights + every sidebar | **byte-identical** rendered HTML before/after | jsdom (`tests/jsdom`) |
+| Week, Charts, Calendar, Studies | no hook lost or changed, same controls in the same order; only intended copy changed | jsdom |
+| Page errors, all 9 tabs | 0 | jsdom |
+| CSS scope lint | PASS: 179 added, 0 changed/removed, 0 unscoped, no `:root` change | static |
+| JS syntax (`node --check`) | pass | static |
+| Text contrast (token pairs) | all ≥ 4.5:1 (lowest: backup badge 4.59) | calculation |
+| **Pixel screenshots / placement oracle** | **not tested**: no real browser in this cloud workspace | — |
+| Actual Mac / live cTrader | not tested | — |
+
+Known low items (reviewer): Week button hover is very subtle; at ~1100–1300 px with the sidebar open the weekly-profile buttons wrap to two rows (also before); a non-today "auction" tag chip is invisible on the day-header band (text still readable).
+
+## Merge of PR #2/#3 (Claude Duet): GitHub `main` into the M2–M9 line (DECISIONS T-18, T-21)
+**Why:** PR #2 (M2W, `637f311`) and PR #3 (Week timeline, `07ffc8a` + `ab83aba`) were built on M1, so `main` and the M2–M9 line diverged in `app/market-desk.html` and this log. This merge commit has `main` (`15dc8db`) as its second parent. Both histories above are kept unchanged.
+
+**How `app/market-desk.html` is built** (reproducible from the repo root):
+1. start from the M9 build `ad02d55b…` (`git show 8148289:app/market-desk.html`);
+2. `python3 design/build/m9m_merge_m2w.py`: M2W's script ported to M9 → `db750eed719da239168838fe1a3f0b8f895440ca315fee8a6c6b0f4aeb756903`;
+3. `python3 design/build/m9m2_week_timeline.py`: PR #3's 10 hunks, byte for byte, plus 4 shell adaptations → **`9539ccd4f1db7146c21fa27e98b0f38892d9d31af5018a312bada3a62b1c2c98`**.
+
+Both scripts refuse to run twice and stop if an anchor is not found exactly once. The overlaps, what won and why: `docs/market-desk/m9m/OVERLAPS.md`. In short: Week/Charts/Calendar/Studies content is main's; the top bar, Chart tab and left column are M3–M9's; not ported: M2W's hex chart colours in `chMount` (M2 tokens kept, so the Charts axis text stays `#D1D4DC`); adapted to the shell: `100vh` → `var(--mdh)` (4 rules) and the week timeline's width/height formulas (old 268 px sidebar → 224 px left column; height below the 54 px top bar and the 28 px Mac drag strip).
+
+| Check | Result | Level |
+|---|---|---|
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | — |
+| Rebuild from M9 with the two scripts | same SHA `9539ccd4…`; second run of each script refuses | static |
+| Change set vs the PRs | merged − M9M = PR #3's diff except the 4 listed adaptations; M9M − M9 = M2W's diff except `chMount` colours and 2 heights | static |
+| `tests/jsdom/run_all.sh`, base = M9 | **PASS**: Chart tab (`exec`), Chart desk, Journal, Review, Insights and the left column on all 9 tabs byte-identical to M9; Week matches `plan_hooks.json`; Charts hooks/controls/order unchanged; 0 page errors; csslint PASS (372 added rules, all scoped, 0 changed/removed, no `:root` change, 0 new colour literals) | jsdom (test data) |
+| Week, Charts, Calendar, Studies vs main's app (`15dc8db`) | **byte-identical** rendered HTML (plan, plan.wsel-2nd, charts, charts.chsym-2nd, cal, cal.asset-EURUSD, study) | jsdom (test data) |
+| `run_all.sh`, base = main | FAIL as expected, **only** from the shell: the left column on 9 tabs (M3+M4), the Chart tab (M5–M9), Journal `—` colour (M2 carry-forward), and csslint flags M2–M9's own unscoped CSS. The harness was not changed; the merge is checked against M9 for those parts instead | jsdom (test data) |
+| `tests/jsdom/week_timeline.js` | **PASS 97/97** (unchanged test) | jsdom (test data) |
+| 9 views rendered | 0 page errors, 0 console errors | jsdom (test data) |
+| Timeline geometry at 1440×900 (ad-hoc jsdom render with that window size) | lanes 745 px wide (main 701: +44 = 268 → 224 px left column); main lane 336 px tall in Mac-app mode (main 418: −82 = top bar + drag strip) | jsdom (computed attributes only) |
+| Contrast audit `design/audit/contrast.py` | runs without a browser: 0 FAIL in the proposed set; I9/I10 decorative by decision (D, E); `contrast.json` unchanged. It audits the chart colour table, which this merge does not change | calculation |
+| V ±4 px, e2e 0.00 px placement, screenshots, Week fit at 1440/1920 | **not run here (no browser)** | — |
+| Actual Mac / live cTrader | not tested | — |

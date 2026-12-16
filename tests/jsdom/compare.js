@@ -1,0 +1,55 @@
+// compare.js <outA> <outB>   (A = baseline, B = candidate). Exit code 1 on FAIL.
+// Out-of-scope views (exec, desk, week, review, insights) and every sidebar: byte-identical or show the first difference.
+// In-scope snapshots (plan, charts, cal, study + extra clicks): data-*/aria-* hook multiset, control counts, control order,
+// visible text tokens (lost text = REVIEW, since copy edits are allowed), and new page errors.
+// The Week tab (plan.*.main.html) was redesigned on purpose, so origin/main is no longer its reference: when plan_hooks.json exists,
+// the plan snapshots are checked against it (hooks, control counts and order, text) instead of against outA.
+// Write it from a reviewed render with: node compare.js --write-plan <outdir>   (MD_PLAN_BASE=main compares plan against outA again).
+"use strict";
+const fs=require("fs"),path=require("path");const {JSDOM}=require("jsdom");
+const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^plan\..*main\.html$/.test(f);
+if(process.argv[2]==="--write-plan"){const D=process.argv[3];if(!D){console.error("usage: node compare.js --write-plan <outdir>");process.exit(2)}const o={};
+  for(const f of fs.readdirSync(D).filter(isPlan).sort()){const p=parse(fs.readFileSync(path.join(D,f),"utf8"));o[f]={hooks:[...p.hooks].sort(),counts:p.counts,ctrls:p.ctrls,text:[...p.text].sort()}}
+  fs.writeFileSync(PH_FILE,"{\n"+Object.keys(o).map(f=>JSON.stringify(f)+":"+JSON.stringify(o[f])).join(",\n")+"\n}\n");console.log("wrote "+PH_FILE+" ("+Object.keys(o).join(", ")+")");process.exit(0)}
+const [A,B]=process.argv.slice(2);if(!A||!B){console.error("usage: node compare.js <outA> <outB>");process.exit(2)}
+let fail=0,warn=0,review=0;const F=m=>{fail++;console.log("  FAIL  "+m)},W=m=>{warn++;console.log("  WARN  "+m)},R=m=>{review++;console.log("  REVIEW "+m)};
+const rd=(d,f)=>{const p=path.join(d,f);return fs.existsSync(p)?fs.readFileSync(p,"utf8"):null};
+const OUT_SCOPE=["exec","desk","week","review","insights"];
+const files=fs.readdirSync(A).filter(f=>f.endsWith(".html")).sort();
+const PH=process.env.MD_PLAN_BASE!=="main"&&fs.existsSync(PH_FILE)?JSON.parse(fs.readFileSync(PH_FILE,"utf8")):null;
+const fromRef=r=>({hooks:new Map(r.hooks),counts:r.counts,ctrls:r.ctrls,text:new Map(r.text)});
+const inScope=f=>!f.endsWith(".side.html")&&!OUT_SCOPE.includes(f.split(".")[0]);
+function firstDiff(a,b){let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;const s=Math.max(0,i-80);return "at char "+i+"\n      A: "+JSON.stringify(a.slice(s,i+120))+"\n      B: "+JSON.stringify(b.slice(s,i+120))}
+function parse(html){const d=new JSDOM("<!doctype html><body>"+html+"</body>").window.document;const hooks=new Map(),ctrls=[],counts={button:0,input:0,textarea:0,select:0},text=new Map();
+  const bump=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  for(const el of d.body.querySelectorAll("*")){const tag=el.tagName.toLowerCase();
+    for(const a of el.attributes){if(a.name.startsWith("data-")||a.name.startsWith("aria-")||a.name==="role")bump(hooks,a.name+"="+a.value)}
+    if(tag in counts){counts[tag]++;ctrls.push(tag+[...el.attributes].filter(a=>a.name.startsWith("data-")).map(a=>"["+a.name+"="+a.value+"]").join(""))}
+    for(const k of ["title","placeholder","alt"])if(el.hasAttribute(k))for(const t of el.getAttribute(k).split(/\s+/).filter(Boolean))bump(text,t)}
+  d.body.querySelectorAll("style,script").forEach(e=>e.remove());
+  const tw=d.createTreeWalker(d.body,4);let nd;while((nd=tw.nextNode()))for(const t of nd.nodeValue.split(/\s+/).filter(Boolean))bump(text,t);
+  return {hooks,ctrls,counts,text}}
+function msDiff(a,b){const lost=[],gained=[];for(const [k,n] of a){const m=b.get(k)||0;if(m<n)lost.push(k+(n-m>1?" ×"+(n-m):""))}for(const [k,n] of b){const m=a.get(k)||0;if(n>m)gained.push(k+(n-m>1?" ×"+(n-m):""))}return{lost,gained}}
+for(const f of files){const a=rd(A,f),b=rd(B,f);
+  if(b===null){F(f+": missing in B");continue}
+  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else F(f+" differs (must be byte-identical) "+firstDiff(a,b));continue}
+  const ref=PH&&isPlan(f)&&PH[f];
+  if(!ref&&a===b){console.log("  ok    "+f+" byte-identical");continue}
+  console.log("  ..    "+f+(ref?" against plan_hooks.json":" changed")+": checking hooks");
+  const pa=ref?fromRef(ref):parse(a),pb=parse(b),n0=fail+warn+review;const h=msDiff(pa.hooks,pb.hooks);
+  // group by attribute name to show changed values
+  const byName=(L)=>{const m={};for(const x of L){const k=x.slice(0,x.indexOf("="));(m[k]=m[k]||[]).push(x.slice(x.indexOf("=")+1))}return m};
+  const lostN=byName(h.lost),gainN=byName(h.gained);
+  for(const k of Object.keys(lostN))F(f+": hook "+k+" lost "+JSON.stringify(lostN[k].slice(0,8))+(gainN[k]?" / gained "+JSON.stringify(gainN[k].slice(0,8)):"")+(lostN[k].length>8?" …("+lostN[k].length+")":""));
+  for(const k of Object.keys(gainN))if(!lostN[k])W(f+": hook "+k+" added "+JSON.stringify(gainN[k].slice(0,8)));
+  for(const t of Object.keys(pa.counts))if(pa.counts[t]!==pb.counts[t])F(f+": "+t+" count "+pa.counts[t]+" -> "+pb.counts[t]);
+  if(pa.ctrls.join("\n")!==pb.ctrls.join("\n")){let i=0;while(pa.ctrls[i]===pb.ctrls[i])i++;F(f+": control order/signature differs at #"+i+": A "+pa.ctrls[i]+" | B "+pb.ctrls[i])}
+  const t=msDiff(pa.text,pb.text);if(t.lost.length)R(f+": text tokens gone: "+t.lost.slice(0,40).join(" ")+(t.lost.length>40?" …(+"+(t.lost.length-40)+")":""));
+  if(t.gained.length)console.log("  info  "+f+": text tokens added: "+t.gained.slice(0,30).join(" ")+(t.gained.length>30?" …":""));
+  if(ref&&fail+warn+review===n0)console.log("  ok    "+f+" matches plan_hooks.json");}
+for(const f of fs.readdirSync(B).filter(f=>f.endsWith(".html")))if(!files.includes(f))W("extra file in B: "+f);
+// errors
+const ea=JSON.parse(rd(A,"errors.json")||"{}"),eb=JSON.parse(rd(B,"errors.json")||"{}");
+for(const v of Object.keys(eb)){const sa=new Set((ea[v]||[]).map(e=>e.kind+":"+e.msg));const seen=new Set();for(const e of eb[v]||[]){const k=e.kind+":"+e.msg;if(sa.has(k)||seen.has(k))continue;seen.add(k);F("new page error in "+v+": ["+e.kind+"] "+e.msg+(e.count>1?" (x"+e.count+")":"")+" "+(e.at||""))}}
+console.log("compare: "+(fail?"FAIL":"PASS")+" ("+fail+" fail, "+warn+" warn, "+review+" review)");
+process.exit(fail?1:0);

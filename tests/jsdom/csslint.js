@@ -1,0 +1,49 @@
+// csslint.js <old.html> <new.html>: diff the CSS of all <style> blocks; FAIL any added/changed/removed rule not scoped under
+// .wk2 / .chw / .chg / .ec / #studyEl (also inside @media/@container/@supports), any :root change, any new @font-face/@keyframes.
+// Reports hex/rgb/hsl colour literals in added or changed rules. Exit code 1 on FAIL.
+"use strict";
+const fs=require("fs");
+const [OLD,NEW]=process.argv.slice(2);if(!OLD||!NEW){console.error("usage: node csslint.js <old.html> <new.html>");process.exit(2)}
+const ROOT=/^(\.wk2|\.chw|\.chg|\.ec|#studyEl)(?![\w-])/;
+const ALLOWED_LITERALS=new Set(["#089981","#f23645"]); // Chart-tab candle colours (contract §3)
+function styles(html){const out=[];const re=/<style[^>]*>([\s\S]*?)<\/style>/gi;let m;while((m=re.exec(html)))out.push(m[1]);return out.join("\n")}
+function strip(css){return css.replace(/\/\*[\s\S]*?\*\//g," ")}
+// returns [{ctx, sel, body}] ; ctx = enclosing at-rule preludes joined by " > "
+function parse(css,ctx,out){let i=0;const n=css.length;
+  while(i<n){while(i<n&&/\s/.test(css[i]))i++;if(i>=n)break;
+    // prelude up to { or ; (respect strings and parens)
+    let j=i,q=null,par=0;for(;j<n;j++){const c=css[j];if(q){if(c==="\\"){j++;continue}if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}if(c==="(")par++;else if(c===")")par--;else if(par===0&&(c==="{"||c===";"||c==="}"))break}
+    const pre=css.slice(i,j).trim().replace(/\s+/g," ");
+    if(j>=n){if(pre)out.push({ctx,sel:pre,body:"",bad:true});break}
+    if(css[j]===";"||css[j]==="}"){if(pre)out.push({ctx,sel:pre,body:"",stmt:true});i=j+1;continue}
+    // find matching }
+    let k=j+1,d=1;q=null;for(;k<n;k++){const c=css[k];if(q){if(c==="\\"){k++;continue}if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}if(c==="{")d++;else if(c==="}"){d--;if(!d)break}}
+    const inner=css.slice(j+1,k);
+    if(/^@(media|supports|container|layer|document)\b/i.test(pre))parse(inner,(ctx?ctx+" > ":"")+pre,out);
+    else out.push({ctx,sel:pre,body:inner.trim().replace(/\s+/g," ").replace(/\s*([:;,{}])\s*/g,"$1").replace(/;$/,"")});
+    i=k+1}
+  return out}
+const rules=h=>parse(strip(styles(h)),"",[]);
+const key=r=>r.ctx+" || "+r.sel;
+function group(L){const m=new Map();for(const r of L){const k=key(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r.body)}return m}
+const a=rules(fs.readFileSync(OLD,"utf8")),b=rules(fs.readFileSync(NEW,"utf8"));
+const ga=group(a),gb=group(b);
+const added=[],removed=[],changed=[];
+for(const [k,bodies] of gb){const old=(ga.get(k)||[]).slice();const nb=[];for(const x of bodies){const i=old.indexOf(x);if(i>=0)old.splice(i,1);else nb.push(x)}
+  if(nb.length&&old.length){const z=Math.min(nb.length,old.length);for(let i=0;i<z;i++)changed.push({k,from:old[i],to:nb[i]});nb.slice(z).forEach(x=>added.push({k,to:x}));old.slice(z).forEach(x=>removed.push({k,from:x}))}
+  else{nb.forEach(x=>added.push({k,to:x}));old.forEach(x=>removed.push({k,from:x}))}}
+for(const [k,bodies] of ga)if(!gb.has(k))bodies.forEach(x=>removed.push({k,from:x}));
+let fail=0;const F=m=>{fail++;console.log("  FAIL  "+m)};
+function scoped(k){const sel=k.slice(k.indexOf(" || ")+4);if(/^@/.test(sel))return false;
+  return sel.split(/,(?![^(]*\))/).map(s=>s.trim()).every(s=>ROOT.test(s))}
+const isRoot=k=>/(^|,)\s*:root\b/.test(k.slice(k.indexOf(" || ")+4));
+const short=s=>s.length>160?s.slice(0,160)+"…":s;
+const lits=s=>(s.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g)||[]);
+console.log("CSS rules: old "+a.length+", new "+b.length+" | added "+added.length+", removed "+removed.length+", changed "+changed.length);
+for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
+for(const x of removed){console.log("  -     "+short(x.k)+" { "+short(x.from)+" }");if(isRoot(x.k))F(":root block removed/changed: "+x.k);else if(!scoped(x.k))F("removed rule not scoped: "+short(x.k))}
+for(const x of changed){console.log("  ~     "+short(x.k)+"\n          was { "+short(x.from)+" }\n          now { "+short(x.to)+" }");if(isRoot(x.k))F(":root block changed: "+x.k);else if(!scoped(x.k))F("changed rule not scoped: "+short(x.k))}
+const newLit=[];for(const x of added.concat(changed)){const before=new Set(lits(x.from||""));for(const l of lits(x.to))if(!before.has(l))newLit.push([x.k,l])}
+for(const [k,l] of newLit)console.log("  "+(ALLOWED_LITERALS.has(l.toLowerCase())?"info ":"WARN ")+" colour literal "+l+" in "+short(k)+(ALLOWED_LITERALS.has(l.toLowerCase())?" (Chart-tab candle colour, allowed)":" (use a var(--token))"));
+console.log("csslint: "+(fail?"FAIL":"PASS")+" ("+fail+" fail, "+newLit.filter(([k,l])=>!ALLOWED_LITERALS.has(l.toLowerCase())).length+" new colour literals)");
+process.exit(fail?1:0);
