@@ -609,3 +609,42 @@ Outputs: `docs/market-desk/m10/` (paths replaced by `<work>` / `<repo>`).
 - `design/build/m10b_charts_axis.py`: `chMount()` reads the existing token `--ink2` (dark value #BBC4CE) instead of `--ink-chart`; Charts tab only (decision T-22). Also the M10 review's timer fix: `mdFlowLive()` skips while the window is hidden or keyboard focus is inside a workflow group. Base `69d4c748…` → `136c608bbc1a81ea4d08e525350332a88e8d6d14d9249a1e0132f16dd4f014ed`.
 - Checks (jsdom, test data): m10_workflow 220/220, week_timeline 97/97.
 - Evidence: jsdom, test data; the rendered colour itself needs a browser (not run here).
+
+## M10c: Calendar tab as one reading list, no chart (Claude Duet, 16 Dec 2026)
+**Branch** `claude/m10c-calendar` from `claude/m10-workflow` `6f162a4`. **Base** `136c608bbc1a81ea4d08e525350332a88e8d6d14d9249a1e0132f16dd4f014ed` → **result** `c6686b38d3dabe501bc969dafcc9b81e72529aff00a881a5d12f4167b08ab848`, built by `python3 design/build/m10c_calendar.py` (asserts the base SHA, exact-count replacements and SHA-checked region cuts that stop on any miss, refuses a second run, prints the result SHA). Decision T-20. Port of the approved round 3 reference build (`trading-chart-design` `1431b8e`, branch `claude/calendar-list`) onto the M10 shell: the 54 px top bar and 212 px left column win; the Calendar's Markets and Be active columns sit inside the main area, and the layout reads the shell's sizes at run time (`mdSideW()`, the Claude column from `grid-template-columns`, the main area's own width and padding).
+
+**What changes:** view `cal` only. One `MARKET DESK CALENDAR LIST` CSS block rooted at `.ec` (tokens only), replacing the M2W Calendar rules; the Calendar JS from `ecHtml` to the start block; `render()` takes the Claude panel's class from `elAiHidden()`; the `aihide` action ends the Calendar's Focus first. New storage key `mdCalUi` only (columns, folded sections, day folds); `sfpCal` and every other key unchanged. Not changed: `beActive`, `activeHtml`, `wkGrade`, grading, quick check, news-to-asset rules, `ecLoad`/`ecSync`, every other tab.
+
+**The 14 review/test fixes:**
+| # | Fix |
+|---|---|
+| 1 | Focus never writes `S.aiHide`/`sfpAiHide`; hidden = `S.aiHide || (view cal && Focus)`, used by `render()` and the layout; `aihide` guarded; Focus is not saved and ends when the tab is left or the page reloads |
+| 2 | Day strip: scrolls the main area when it scrolls, else the window (≤860 px), allowing for the sticky top bar |
+| 3 | Earnings in the now line read "ACN before the open" / "after the close", no countdown from the 09:29 / 16:01 sort keys |
+| 4 | Expand on a strip during Focus ends Focus, so Claude is back as it was before Focus |
+| 5 | The now line wraps (no ellipsis) |
+| 6 | One column opened by hand at a time; the other folds for room; if the list would still be under 560 px (1440 with Claude shown) the opened column lays over the list |
+| 7 | Header: one row when it fits the list's measured width, else the impact toggles take a second row (`.two`) |
+| 8 | Minute tick only on the Calendar: rewrites the now line in place; the tab alone (not `render()`) when a release passed, the day or the window state changed |
+| 9 | Folded lines include USOIL's tagged Crude row; a name with no result shows once (FOMC) |
+| 10 | The folded Be active strip describes the viewed week ("Out that week", "N windows") |
+| 11 | A past day with only a holiday names it in its folded line |
+| 12 | `run_all.sh` runs `calendar_list.js`; `render.js` adds the open-columns snapshot `cal.open-EURUSD` |
+| 13 | An earnings row with no company reads "ACN earnings" |
+| 14 | `compare.js` checks the Calendar against the base render with a reviewed list (`cal_hooks.json`) instead of comparing the build with itself |
+
+Harness: `csslint.js` also checks every rule of the Calendar block is rooted at `.ec`, and ends with `process.exitCode` (one run of `m10_workflow.js` lost csslint's last line). `cal-old.html` for `calendar_list.js` comes from `6f162a4`.
+
+| Check | Result | Level |
+|---|---|---|
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | static |
+| Rebuild from `136c608b` | same SHA `c6686b38…`; second run refuses; wrong base (`9539ccd4`) refused | static |
+| `tests/jsdom/calendar_list.js` | **PASS 248/248**: rows field by field and Be active windows equal the old Calendar for All + 12 assets × Low off/on × this, last and next week (USOIL's Crude tagged Low the one addition); Focus / Claude rule; auto-fold and overlay at 1300 and 1440; now line by clock; minute tick; fixes 2–13; text ≥ 11 px; no colour literals; width estimates at 574, 828, 1000 px and 1920 with Claude shown | jsdom (test data) |
+| `tests/jsdom/run_all.sh` vs base | **PASS**: 29 outputs, only `cal.main`, `cal.asset-EURUSD`, `cal.open-EURUSD` differ (lost hooks/text all reviewed in `cal_hooks.json`); every other view and every sidebar byte-identical; csslint 0 fail, 0 new colour literals, 211 Calendar rules all rooted at `.ec` | jsdom (test data) |
+| `tests/jsdom/m10_workflow.js` (vs pre-M10 `9539ccd4`) | **217/220**: every workflow, link, fold, backup and timeline check passes; the 3 fails are its CSS-scope checks, which allow only M10's left-column selectors, so the Calendar block (checked by csslint above) fails them by design | jsdom (test data) |
+| `tests/jsdom/week_timeline.js` | **PASS 97/97** | jsdom (test data) |
+| 9 tabs | 0 page errors, 0 console errors | jsdom (test data) |
+| V ±4, e2e 0.00 px, screenshots at 1440 and 1920, real overflow | **not run here (no browser)** | — |
+| Actual Mac / live data | not tested | — |
+
+Outputs: `docs/market-desk/m10c/` (paths replaced by `<work>` / `<repo>`).

@@ -73,7 +73,7 @@ let CUR=null; // error sink of the page being rendered
 process.on("unhandledRejection",e=>{if(CUR)CUR("unhandledrejection",e)});
 process.on("uncaughtException",e=>{if(CUR)CUR("uncaught",e)});
 
-async function page(view,label,actions){
+async function page(view,label,actions,opt){opt=opt||{};
   const errs=[];const log=(kind,e)=>{const m=e&&e.message?e.message:String(e);const st=e&&e.stack?String(e.stack).split("\n").slice(0,3).join(" | "):"";const msg=m.slice(0,300),ex=errs.find(x=>x.kind===kind&&x.msg===msg);if(ex){ex.count++;return}errs.push({kind,msg,at:st.slice(0,400),count:1})};
   CUR=log;
   const vc=new VirtualConsole();
@@ -87,7 +87,8 @@ async function page(view,label,actions){
       FD.prototype=RD.prototype;FD.now=()=>NOW;FD.UTC=RD.UTC;FD.parse=RD.parse;w.Date=FD;
       let pn=0;w.performance.now=()=>(pn+=16);
       const R=rngSeed(12345);w.Math.random=R;
-      w.localStorage.clear();w.localStorage.setItem("sfpView",view);
+      w.localStorage.clear();w.localStorage.setItem("sfpView",view);for(const k in (opt.ls||{}))w.localStorage.setItem(k,opt.ls[k]);
+      if(opt.vw)Object.defineProperty(w,"innerWidth",{value:opt.vw,configurable:true});
       w.LightweightCharts=chartStub();
       w.fetch=()=>Promise.resolve({ok:false,status:404,json:async()=>({}),text:async()=>""});
       w.XMLHttpRequest=function(){throw new Error("network blocked in harness")};
@@ -127,8 +128,11 @@ async function page(view,label,actions){
   const errors={};
   // extra snapshots: "__nth:N:<sel>" clicks the N-th (0-based) match of <sel>
   const ACTS={plan:[["plan.wsel-2nd","__nth:1:[data-wsel]"]],cal:[["cal.asset-EURUSD",'[data-cx="asset"][data-a="EURUSD"]']],charts:[["charts.chsym-2nd","__nth:1:[data-chsym]"]]};
+  // extra pages with their own window width and saved settings: the Calendar at 1920 with both side columns open, EURUSD chosen, Claude hidden (M10c)
+  const PAGES={cal:[["cal.open-EURUSD",{vw:1920,ls:{mdCalUi:'{"lc":true,"rc":true}',sfpAiHide:"1",sfpCal:'{"asset":"EURUSD","imp":{"High":1,"Medium":1,"Low":0,"Holiday":1,"Earn":1}}'}}]]};
   for(const v of VIEWS){
     const r=await page(v,v,ACTS[v]||[]);
+    for(const [lab,o] of PAGES[v]||[]){const x=await page(v,lab,[],o);r.results.push(...x.results);r.errs.push(...x.errs)}
     for(const [lab,s] of r.results){
       fs.writeFileSync(path.join(OUT,lab+".main.html"),s.main);
       fs.writeFileSync(path.join(OUT,lab+".side.html"),s.side);

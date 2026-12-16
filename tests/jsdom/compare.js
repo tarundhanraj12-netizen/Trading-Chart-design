@@ -5,18 +5,30 @@
 // The Week tab (plan.*.main.html) was redesigned on purpose, so origin/main is no longer its reference: when plan_hooks.json exists,
 // the plan snapshots are checked against it (hooks, control counts and order, text) instead of against outA.
 // Write it from a reviewed render with: node compare.js --write-plan <outdir>   (MD_PLAN_BASE=main compares plan against outA again).
+// The Calendar tab (cal.*.main.html) was redesigned in M10c. It is still compared with the base render (outA), not with a render of itself:
+// every hook, control (tag + data-* attributes) and text token of the base that is gone from the candidate must be listed, with the reason, in
+// cal_hooks.json ("lost", reviewed); anything else gone is a FAIL (hooks, controls) or a REVIEW (text). New hooks, controls and text are info only.
+// Record the reviewed differences with: node compare.js --write-cal <outA> <outB>   (then add the reasons in "why"). MD_CAL_BASE=strict ignores the list.
 "use strict";
 const fs=require("fs"),path=require("path");const {JSDOM}=require("jsdom");
 const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^plan\..*main\.html$/.test(f);
 if(process.argv[2]==="--write-plan"){const D=process.argv[3];if(!D){console.error("usage: node compare.js --write-plan <outdir>");process.exit(2)}const o={};
   for(const f of fs.readdirSync(D).filter(isPlan).sort()){const p=parse(fs.readFileSync(path.join(D,f),"utf8"));o[f]={hooks:[...p.hooks].sort(),counts:p.counts,ctrls:p.ctrls,text:[...p.text].sort()}}
   fs.writeFileSync(PH_FILE,"{\n"+Object.keys(o).map(f=>JSON.stringify(f)+":"+JSON.stringify(o[f])).join(",\n")+"\n}\n");console.log("wrote "+PH_FILE+" ("+Object.keys(o).join(", ")+")");process.exit(0)}
+const CH_FILE=path.join(__dirname,"cal_hooks.json"),isCal=f=>/^cal\..*main\.html$/.test(f);
+const calLost=(a,b)=>{const pa=parse(a),pb=parse(b),ms=(x,y)=>msDiff(x,y).lost;const cnt=L=>{const m=new Map();for(const k of L)m.set(k,(m.get(k)||0)+1);return m};
+  return {hooks:ms(pa.hooks,pb.hooks),ctrls:ms(cnt(pa.ctrls),cnt(pb.ctrls)),text:ms(pa.text,pb.text),gained:{hooks:msDiff(pa.hooks,pb.hooks).gained,ctrls:msDiff(cnt(pa.ctrls),cnt(pb.ctrls)).gained}}};
+if(process.argv[2]==="--write-cal"){const [,, ,A0,B0]=process.argv;if(!A0||!B0){console.error("usage: node compare.js --write-cal <outA> <outB>");process.exit(2)}
+  const old=fs.existsSync(CH_FILE)?JSON.parse(fs.readFileSync(CH_FILE,"utf8")):{};const o={why:old.why||{},lost:{}};
+  for(const f of fs.readdirSync(A0).filter(isCal).sort()){const l=calLost(fs.readFileSync(path.join(A0,f),"utf8"),fs.readFileSync(path.join(B0,f),"utf8"));o.lost[f]={hooks:l.hooks,ctrls:l.ctrls,text:l.text}}
+  fs.writeFileSync(CH_FILE,JSON.stringify(o,null,1)+"\n");console.log("wrote "+CH_FILE+" ("+Object.keys(o.lost).join(", ")+")");process.exit(0)}
 const [A,B]=process.argv.slice(2);if(!A||!B){console.error("usage: node compare.js <outA> <outB>");process.exit(2)}
 let fail=0,warn=0,review=0;const F=m=>{fail++;console.log("  FAIL  "+m)},W=m=>{warn++;console.log("  WARN  "+m)},R=m=>{review++;console.log("  REVIEW "+m)};
 const rd=(d,f)=>{const p=path.join(d,f);return fs.existsSync(p)?fs.readFileSync(p,"utf8"):null};
 const OUT_SCOPE=["exec","desk","week","review","insights"];
 const files=fs.readdirSync(A).filter(f=>f.endsWith(".html")).sort();
 const PH=process.env.MD_PLAN_BASE!=="main"&&fs.existsSync(PH_FILE)?JSON.parse(fs.readFileSync(PH_FILE,"utf8")):null;
+const CH=process.env.MD_CAL_BASE!=="strict"&&fs.existsSync(CH_FILE)?JSON.parse(fs.readFileSync(CH_FILE,"utf8")):null;
 const fromRef=r=>({hooks:new Map(r.hooks),counts:r.counts,ctrls:r.ctrls,text:new Map(r.text)});
 const inScope=f=>!f.endsWith(".side.html")&&!OUT_SCOPE.includes(f.split(".")[0]);
 function firstDiff(a,b){let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;const s=Math.max(0,i-80);return "at char "+i+"\n      A: "+JSON.stringify(a.slice(s,i+120))+"\n      B: "+JSON.stringify(b.slice(s,i+120))}
@@ -33,6 +45,17 @@ function msDiff(a,b){const lost=[],gained=[];for(const [k,n] of a){const m=b.get
 for(const f of files){const a=rd(A,f),b=rd(B,f);
   if(b===null){F(f+": missing in B");continue}
   if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else F(f+" differs (must be byte-identical) "+firstDiff(a,b));continue}
+  if(isCal(f)&&a!==b&&process.env.MD_CAL_BASE!=="main"){/* the Calendar against the base render, with the reviewed list of what it no longer shows */
+    const l=calLost(a,b),ok=(CH&&CH.lost&&CH.lost[f])||{hooks:[],ctrls:[],text:[]},n0=fail+review;
+    const un=(L,K)=>L.filter(x=>!(ok[K]||[]).includes(x)),gone=(L,K)=>(ok[K]||[]).filter(x=>!L.includes(x));
+    console.log("  ..    "+f+" against the base render (reviewed differences in cal_hooks.json)");
+    const uh=un(l.hooks,"hooks"),uc=un(l.ctrls,"ctrls"),ut=un(l.text,"text");
+    if(uh.length)F(f+": base hooks gone (not in cal_hooks.json): "+uh.slice(0,12).join(" | "));
+    if(uc.length)F(f+": base controls gone (not in cal_hooks.json): "+uc.slice(0,12).join(" | "));
+    if(ut.length)R(f+": base text gone (not in cal_hooks.json): "+ut.slice(0,40).join(" "));
+    const back=["hooks","ctrls","text"].map(K=>gone(l[K],K).length).reduce((x,y)=>x+y,0);if(back)console.log("  info  "+f+": "+back+" listed differences no longer occur");
+    console.log("  info  "+f+": "+l.hooks.length+" hooks, "+l.ctrls.length+" controls, "+l.text.length+" text tokens of the base gone, all listed; added: "+l.gained.hooks.length+" hooks, "+l.gained.ctrls.length+" controls");
+    if(fail+review===n0)console.log("  ok    "+f+" keeps every base hook / control / text except the reviewed list");continue}
   const ref=PH&&isPlan(f)&&PH[f];
   if(!ref&&a===b){console.log("  ok    "+f+" byte-identical");continue}
   console.log("  ..    "+f+(ref?" against plan_hooks.json":" changed")+": checking hooks");

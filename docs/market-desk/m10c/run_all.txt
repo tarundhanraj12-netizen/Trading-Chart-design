@@ -1,0 +1,23 @@
+== render <repo>/app/market-desk.html -> <work>/out/m10c
+plan      errors: 0   plan=117680b plan.wsel-2nd=116469b
+charts    errors: 0   charts=3790b charts.chsym-2nd=3797b
+cal       errors: 0   cal=43207b cal.asset-EURUSD=32332b cal.open-EURUSD=39614b
+study     errors: 0   study=0b
+exec      errors: 0   exec=19890b
+desk      errors: 0   desk=0b
+week      errors: 0   week=10084b
+review    errors: 0   review=2604b
+insights  errors: 0   insights=7118b
+== compare vs base
+  info  cal.asset-EURUSD.main.html: 1 hooks, 0 controls, 33 text tokens of the base gone, all listed; added: 54 hooks, 11 controls
+  info  cal.main.html: 1 hooks, 0 controls, 19 text tokens of the base gone, all listed; added: 54 hooks, 11 controls
+  info  cal.open-EURUSD.main.html: 1 hooks, 0 controls, 15 text tokens of the base gone, all listed; added: 43 hooks, 12 controls
+compare: PASS (0 fail, 0 warn, 0 review)
+== csslint vs base.html
+CSS rules: old 1401, new 1565 | added 214, removed 50, changed 0
+CALENDAR LIST block: 211 rules, all rooted at .ec
+csslint: PASS (0 fail, 0 new colour literals)
+== calendar_list vs cal-old.html
+248 passed, 0 failed
+(full logs: <work>/out/m10c.compare.txt  <work>/out/m10c.csslint.txt  <work>/out/m10c.calendar.txt)
+RESULT: PASS

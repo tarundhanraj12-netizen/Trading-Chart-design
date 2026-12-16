@@ -43,7 +43,11 @@ console.log("CSS rules: old "+a.length+", new "+b.length+" | added "+added.lengt
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 for(const x of removed){console.log("  -     "+short(x.k)+" { "+short(x.from)+" }");if(isRoot(x.k))F(":root block removed/changed: "+x.k);else if(!scoped(x.k))F("removed rule not scoped: "+short(x.k))}
 for(const x of changed){console.log("  ~     "+short(x.k)+"\n          was { "+short(x.from)+" }\n          now { "+short(x.to)+" }");if(isRoot(x.k))F(":root block changed: "+x.k);else if(!scoped(x.k))F("changed rule not scoped: "+short(x.k))}
+// the Calendar list block (M10c): every rule in it is rooted at .ec (the Calendar tab's root), not just at one of the allowed roots
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK CALENDAR LIST"),j=NH.indexOf("/* END MARKET DESK CALENDAR LIST */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;for(const r of L)if(r.stmt||r.bad||!r.sel.split(/,(?![^(]*\))/).every(x=>/^\.ec(?![\w-])/.test(x.trim()))){bad++;F("CALENDAR LIST rule not rooted at .ec: "+short(r.sel))}
+    console.log("CALENDAR LIST block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at .ec")}}
 const newLit=[];for(const x of added.concat(changed)){const before=new Set(lits(x.from||""));for(const l of lits(x.to))if(!before.has(l))newLit.push([x.k,l])}
 for(const [k,l] of newLit)console.log("  "+(ALLOWED_LITERALS.has(l.toLowerCase())?"info ":"WARN ")+" colour literal "+l+" in "+short(k)+(ALLOWED_LITERALS.has(l.toLowerCase())?" (Chart-tab candle colour, allowed)":" (use a var(--token))"));
 console.log("csslint: "+(fail?"FAIL":"PASS")+" ("+fail+" fail, "+newLit.filter(([k,l])=>!ALLOWED_LITERALS.has(l.toLowerCase())).length+" new colour literals)");
-process.exit(fail?1:0);
+process.exitCode=fail?1:0; // not process.exit(): with stdout on a pipe it can cut the last lines

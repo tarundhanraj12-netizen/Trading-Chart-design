@@ -20,6 +20,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M8 | Drawing rail as attached card | **Done, committed** `81c2972` (`c92f8c77`) |
 | M9 | 11-asset watchlist | **Done, committed** `8148289` (`ad02d55b`) |
 | M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (M10 `69d4c748…`, then M10b `136c608b…`: Charts axis dimmer grey + timer focus fix). T-21 delivery: PR into `main` by Tarun |
+| M10c | Calendar tab as one reading list, no chart (T-20) | **Built, awaiting review** on `claude/m10c-calendar` from `6f162a4` (`136c608b…` → `c6686b38…`, `design/build/m10c_calendar.py`). Checks jsdom only; browser checks not run here |
 | M11 | Right panel shell + tabs + strip | Not started |
 | M12 | Market Context + ICT Everything cards | Not started |
 | M13 | Sessions card + Today's Focus | Not started |
@@ -249,8 +250,13 @@ Colour tokens, LWC dark, U4, U5 (C–F, J), carry-forward, T-12 legibility addit
 ## Optional housekeeping (needs Tarun's OK)
 - Move the current regression scripts (code only, no data) from the zip into `tests/` in their own commit, so ChatGPT can review them too.
 
-## Queued: M10c Calendar tab (T-20)
+## M10c Calendar tab (T-20)
 Order: PR #2/#3 merge → M10 → **M10c** → M11.
+**Built 16 Dec, awaiting review.** Branch `claude/m10c-calendar` from `claude/m10-workflow` `6f162a4`; base `136c608b…` → result `c6686b38d3dabe501bc969dafcc9b81e72529aff00a881a5d12f4167b08ab848`, built by `design/build/m10c_calendar.py` (port of the approved round 3 reference build `1431b8e`, with the 14 review/test fixes and the M10 shell's 54 px top bar and 212 px left column read at run time). Details, checks and what was not run: build log § M10c; outputs `docs/market-desk/m10c/`.
+Open for a browser/Mac check: V ±4, e2e 0.00 px, shots at 1440 and 1920, real overflow, R regression.
+Choices made in the build (Tarun may change): Focus ends when the tab is left or the page reloads (T-20 read strictly); at 1440 with the Claude panel shown even one open side column leaves the list under 560 px, so a column opened by hand lays over the list instead of squeezing it.
+
+The brief as queued:
 **Delivers:** the Calendar tab (view `cal`) redesigned per the Claude Duet brief (approved by Tarun, 16 Dec): no chart; a header in the Week-tab style; the asset/error/sync notes; a pinned 7-day jump strip; one week table with pinned heads (Time · impact · Cur. · Event · Actual · Forecast · Previous; right-aligned tabular numbers; bond auctions read "4.69% · 2.4×"); collapsible day sections with today in blue, empty days as one line, and "Sun · evening"; a time rail grouped by time; earnings and holidays inside their day; one "now" line in today only; past days folded to a one-line summary; a left Markets column (All + 12 badges, same filter as the asset buttons) and a right Be active column (unchanged logic); both columns fold to strips; Focus; layout saved per tab; the table keeps at least ~560 px.
 **Acceptance:**
 - Rows and Be active windows identical to M10 for every asset × filter, except the three approved changes in T-20.
