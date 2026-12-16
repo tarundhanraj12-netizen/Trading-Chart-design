@@ -603,3 +603,9 @@ States: done / current (first not done) / open. Bias is never read from price. E
 | Actual Mac / live cTrader | not tested | — |
 
 Outputs: `docs/market-desk/m10/` (paths replaced by `<work>` / `<repo>`).
+
+## M10b: Charts tab axis labels in the dimmer grey (Claude Duet, 16 Dec 2026)
+- Tarun chose "Dimmer grey" for the Charts tab axis text (PR #2's #BBC4CE) over M2's #D1D4DC.
+- `design/build/m10b_charts_axis.py`: `chMount()` reads the existing token `--ink2` (dark value #BBC4CE) instead of `--ink-chart`; Charts tab only (decision T-22). Also the M10 review's timer fix: `mdFlowLive()` skips while the window is hidden or keyboard focus is inside a workflow group. Base `69d4c748…` → `136c608bbc1a81ea4d08e525350332a88e8d6d14d9249a1e0132f16dd4f014ed`.
+- Checks (jsdom, test data): m10_workflow 220/220, week_timeline 97/97.
+- Evidence: jsdom, test data; the rendered colour itself needs a browser (not run here).

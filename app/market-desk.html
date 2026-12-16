@@ -1325,7 +1325,7 @@ function mdLeftHtml(calb){const lb=S.settings&&S.settings.lastBackup;
     '<details class="sidecal mdfold"'+(S.sideCal?" open":"")+'><summary class="mdsum"><span>'+exIp("cal")+'Calendar \u00b7 month stats</span>'+mdLi("right",13)+'</summary>'+calb+'<p class="mdnote">Green and red days show that day\'s result.</p></details></div>'+
     '<div class="sfoot mdft"><span>Charts: '+esc(folder())+'</span><span><button type="button" class="link" data-act="backup" style="padding:0">Back up now</button>'+(lb?' \u00b7 last '+esc(lb):"")+'</span></div>'}
 /* positions or the calendar can arrive while the Chart tab is open: rebuild only the workflow rows, and only when a state or sub-line changed */
-function mdFlowLive(){if(S.view!=="exec")return;const box=document.querySelectorAll("#side [data-mdflow]");if(!box.length)return;const a=EX.sym||"",L=mdFlow(a),sig=mdFlowSig(a,L);if(sig===MDFS)return;MDFS=sig;
+function mdFlowLive(){if(S.view!=="exec"||document.hidden)return;const box=document.querySelectorAll("#side [data-mdflow]");if(!box.length)return;if([...box].some(x=>x.contains(document.activeElement)))return;const a=EX.sym||"",L=mdFlow(a),sig=mdFlowSig(a,L);if(sig===MDFS)return;MDFS=sig;
   box.forEach(el=>{el.innerHTML=el.getAttribute("data-mdflow")==="strip"?mdFlowStripRows(a,L):mdFlowRows(a,L)})}
 setInterval(mdFlowLive,1500);
 /* MARKET DESK M10 (review fix from the merge): shell sizes read at run time instead of the literals 54 / 28 / 224 */
@@ -2681,7 +2681,7 @@ function chBuild(){if(CH.box)return;CH.box=document.createElement("div");CH.box.
   CH.box.addEventListener("click",e=>{const b=e.target.closest("[data-chbig]");if(!b)return;const i=+b.dataset.chbig;CH.big=CH.big===i?-1:i;CH.box.classList.toggle("one",CH.big>=0);CH.box.querySelectorAll(".chc").forEach((c,j)=>{c.hidden=CH.big>=0&&j!==CH.big});CH.box.querySelector('[data-chbig="'+i+'"]').textContent=CH.big===i?"⤡":"⤢"})}
 async function chMount(){const slot=$("chSlot");if(!slot)return;chBuild();slot.appendChild(CH.box);if(!(desk&&desk.fs))return;
   try{await dkLib()}catch(e){slot.insertAdjacentHTML("beforeend",'<p class="m">Couldn’t load the chart library.</p>');return}
-  if(!CH.panes.length){const fg=MC("--ink-chart"),bg=MC("--plot");
+  if(!CH.panes.length){/* MARKET DESK M10b: Charts axis text = --ink2 (Tarun: dimmer grey) */const fg=MC("--ink2"),bg=MC("--plot");
     CH.box.querySelectorAll(".chpc").forEach(el=>{const k=el.dataset.chk,c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:bg},textColor:fg,fontSize:11.5,fontFamily:"Inter,system-ui,sans-serif"},grid:{vertLines:{color:MC("--grid")},horzLines:{color:MC("--grid")}},
         rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:k!=="d1"&&k!=="wk"&&k!=="mo",secondsVisible:false,rightOffset:4},crosshair:{mode:0}});
       const s=c.addCandlestickSeries({upColor:"#089981",downColor:"#f23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#f23645"});

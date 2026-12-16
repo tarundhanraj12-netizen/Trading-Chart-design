@@ -19,7 +19,7 @@ Maintained by the tech lead. The authoritative milestone definitions are in `doc
 | M7 | Toolbar row as cards | **Done, committed** `d3b036f` (`c860fe24`) |
 | M8 | Drawing rail as attached card | **Done, committed** `81c2972` (`c92f8c77`) |
 | M9 | 11-asset watchlist | **Done, committed** `8148289` (`ad02d55b`) |
-| M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (`69d4c748…`). T-21 delivery: PR into `main` by Tarun |
+| M10 | Workflow, quick links, calendar fold, footer | **Built, awaiting merge** on `claude/m10-workflow` (M10 `69d4c748…`, then M10b `136c608b…`: Charts axis dimmer grey + timer focus fix). T-21 delivery: PR into `main` by Tarun |
 | M11 | Right panel shell + tabs + strip | Not started |
 | M12 | Market Context + ICT Everything cards | Not started |
 | M13 | Sessions card + Today's Focus | Not started |
