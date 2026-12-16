@@ -824,7 +824,7 @@ Not changed: `exRules`, `exRulesFor`, `exSugg`, `beActive`, `slActiveHtml`, `ecN
 | Check | Result | Level |
 |---|---|---|
 | `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | static |
-| Rebuild from `65399da1` (clean copy) | `e69817d1…`; a second run refuses ("M13 already applied") | static |
+| Rebuild from `65399da1` (clean copy) | `2e8f3642…`; a second run refuses ("M13 already applied") | static |
 | `tests/jsdom/m13_sessions_focus.js` (vs `65399da1`) | **PASS 24/24**. **S** 41 rules, tokens only, rooted; 13 new classes absent from the base; 19 functions byte-identical; `execHtml` = base with only the two lines replaced; no new key. **M** left column HTML byte-identical (12 rows, after both pages priced every row); every row 4 cells, `min-width:0`, ellipsis, font 12 / 12 / 11 px = base; width budget from the embedded Inter fonts: every name + arrow fits (least spare 1.9 px; at a −10.00% move EURUSD / GBPUSD / AUDUSD / XAUUSD would be clipped by 1.5–3.8 px with an ellipsis, never overlap). **D** 24 asset × date cases (6 assets; Mon, Tue, Thu, Sat): rule rows, header, legend = the base panel's; highlight = `exSugg` (New York 18, London 6). **F** 12 cases: Today's Focus = today's cells of the base's grid, chart's asset first, not-starred note; Be active grid byte for byte; no-starred line. **C** `sfpExCards`. **P** Replay. **R** 5 pages = base; 0 page errors | jsdom (test data) |
 | `tests/jsdom/m12_context.js` (vs week-match `7b93f964`) | **PASS 82/82** | jsdom (test data) |
 | `tests/jsdom/m11_right_panel.js` (vs M10d) | **PASS 74/74** | jsdom (test data) |
