@@ -1,0 +1,70 @@
+== A: the shell's side column on each tab (1440 px)
+  ok   Week tab: #shell has wkw and #side is not displayed
+  ok   Week tab: the shell grid has one column (the main area takes the side column's width)
+  ok   Week tab: mdSideW() is 0
+  ok   Week tab: wtCentreW() at 1440 with both columns open = 1440 - 56 - 236 - 256 - 12 (880)
+  ok   the side column is still rendered (unchanged sideHtml), only not shown
+  ok   cal: top bar switches to it, #shell has no wkw, #side is displayed
+  ok   cal: mdSideW() is not 0 (224)
+  ok   study: top bar switches to it, #shell has no wkw, #side is displayed
+  ok   exec: top bar switches to it, #shell has no wkw, #side is displayed
+  ok   exec: mdSideW() is not 0 (224)
+  ok   week: top bar switches to it, #shell has no wkw, #side is displayed
+  ok   week: mdSideW() is not 0 (224)
+  ok   review: top bar switches to it, #shell has no wkw, #side is displayed
+  ok   review: mdSideW() is not 0 (224)
+  ok   insights: top bar switches to it, #shell has no wkw, #side is displayed
+  ok   insights: mdSideW() is not 0 (224)
+  ok   back to Week: side hidden again, the Week tab renders
+  ok   no page errors ()
+  ok   no undefined / NaN / null text ()
+== A: 1200 px and 860 px
+  ok   1200: Week tab hides #side, mdSideW() 0
+  ok   1200: Journal shows #side
+  ok   860: the 2 .wkw rules are only inside @media(min-width:861px) (.shell.wkw.dkwide @ (min-width: 861px) ; .shell.wkw .side @ (min-width: 861px))
+  ok   860: the Week tab keeps the side's content in the page for the top bar's Month button
+  ok   860: mdSideW() 0 on the Week tab (the side is above the main area, not beside it)
+  ok   860: the top bar's Month button still opens the side calendar on the Week tab
+  ok   860: no page errors ()
+== M: the Month card under Markets
+  ok   the left column holds Markets then Month (wt-s-watch,wt-s-month)
+  ok   the left column is labelled Markets and month
+  ok   the card shows December 2026, as the side column
+  ok   December: the 4 stats equal the side column's (+$625 | 4 | 50% | +$156)
+  ok   December: 4 trades and a Month value
+  ok   the stat names are Month, Trades, Win rate, Avg trade
+  ok   the Month value shows the other unit too
+  ok   footer: Charts folder and last backup date
+  ok   footer: the Back up now button
+  ok   previous month: the card and the side column show November 2026
+  ok   November: the 4 stats equal the side column's (— | 0 | — | —)
+  ok   November: no trades, no second unit
+  ok   next month twice: January 2027 (across the year)
+  ok   back to December
+  ok   the Month section collapses and is saved in mdWeekUi.off
+  ok   collapsed: the header sums the month (+$625 · 4 trades)
+  ok   Back up now in the card writes a backup file
+  ok   collapsed left strip keeps its backup button
+  ok   no page errors ()
+  ok   after a reload the Month section is still collapsed
+  ok   it opens again; back to the default leaves no entry
+== L: layout defaults and the one-time migration
+  ok   first visit at 1440: the right column is open (nothing saved yet)
+  ok   Focus folds both columns, remembers them, saves v:2
+  ok   Focus again restores both columns
+  ok   first visit at 1200: the right column is folded
+  ok   first visit at 1280: the right column is open
+  ok   stored layout without v at 1440: migrated to rc true and saved with v:2
+  ok   migration keeps lc, focus and off
+  ok   folding it again is saved
+  ok   after that his own choice is kept (rc false stays)
+  ok   stored {v:2, rc:false}: stays folded and is not rewritten
+  ok   stored without v at 1200: not migrated, not saved
+  ok   a save at 1200 keeps it unmigrated (no v), so a later wide visit migrates
+  ok   then at 1440 it migrates once (rc true, lc / off kept)
+  ok   stored Focus layout without v: Focus stays on, the layout it restores gets rc true
+  ok   leaving Focus opens both columns
+  ok   no page errors, no undefined / NaN / null text ()
+  ok   a damaged layout without v keeps its good parts and is migrated
+week_match: PASS (64/64)
+rc=0

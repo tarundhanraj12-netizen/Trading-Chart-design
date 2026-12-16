@@ -1,0 +1,50 @@
+CSS rules: old 1554, new 1599 | added 45, removed 0, changed 0
+M11 block: 31 rules, all rooted at the right panel / strip
+M12 block: 45 rules, all rooted at the right panel / strip
+  +      || .exw2 .exrpn details.mxc { flex:none;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 }
+  +      || .exw2 .exrpn .mxc>summary.mxh { display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;list-style:none;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer }
+  +      || .exw2 .exrpn .mxc>summary.mxh::-webkit-details-marker { display:none }
+  +      || .exw2 .exrpn .mxc>summary.mxh:focus-visible { outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px }
+  +      || .exw2 .exrpn .mxt { flex:none }
+  +      || .exw2 .exrpn .mxg { flex:none;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:16px;padding:1px 7px;border-radius:6px;white-space:nowrap }
+  +      || .exw2 .exrpn .mxg.mxgs { background:var(--loss);color:var(--los) }
+  +      || .exw2 .exrpn .mxg.mxgl { background:var(--pros);color:var(--pro) }
+  +      || .exw2 .exrpn .mxg.mxgw { background:var(--line);color:var(--ink2) }
+  +      || .exw2 .exrpn .mxv { flex:none;display:grid;margin-left:auto;color:var(--mut) }
+  +      || .exw2 .exrpn .mxc:not([open]) .mxv { transform:rotate(180deg) }
+  +      || .exw2 .exrpn .mxb { display:flex;flex-direction:column;gap:6px;padding:0 12px 10px }
+  +      || .exw2 .exrpn .mxs { display:flex;align-items:center;gap:8px;min-width:0 }
+  +      || .exw2 .exrpn .mxs b { font-size:14px;font-weight:700;color:var(--ink) }
+  +      || .exw2 .exrpn .mxs small { font-size:12px;color:var(--mut) }
+  +      || .exw2 .exrpn .mxp { display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums }
+  +      || .exw2 .exrpn .mxp b { font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--ink) }
+  +      || .exw2 .exrpn .mxp span { font-size:13px;font-weight:500;color:var(--ink2) }
+  +      || .exw2 .exrpn .mxp .up { color:var(--pro) }
+  +      || .exw2 .exrpn .mxp .dn { color:var(--dn) }
+  +      || .exw2 .exrpn .mxl { display:flex;flex-direction:column;gap:2px;margin:0 }
+  +      || .exw2 .exrpn .mxl>div { display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px }
+  +      || .exw2 .exrpn .mxl dt { flex:none;font-size:12.5px;color:var(--ink2) }
+  +      || .exw2 .exrpn .mxl dd { min-width:0;margin:0;font-size:12.5px;font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums }
+  +      || .exw2 .exrpn .mxn { margin:0;font-size:12px }
+  +      || .exw2 .exrpn .mxc .mxw { min-height:36px;padding:4px 0;font-size:12.5px }
+  +      || .exw2 .exrpn .mxc .mxw:hover { background:none }
+  +      || .exw2 .exrpn .mxc .mxw:focus-visible { outline:2px solid var(--acc);outline-offset:-2px }
+  +      || .exw2 .exrpn .mxi { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px }
+  +      || .exw2 .exrpn .mxr { position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:26px;font-size:12.5px;color:var(--ink);cursor:pointer }
+  +      || .exw2 .exrpn .mxr input { position:absolute;left:0;top:50%;width:16px;height:16px;margin:-8px 0 0;opacity:0;pointer-events:none }
+  +      || .exw2 .exrpn .mxm { flex:none;display:grid;place-items:center;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--mut) 70%,var… }
+  +      || .exw2 .exrpn .mxm svg { display:none }
+  +      || .exw2 .exrpn .mxr input:checked+.mxm { background:var(--chk);border-color:var(--chk) }
+  +      || .exw2 .exrpn .mxr input:checked+.mxm svg { display:block }
+  +      || .exw2 .exrpn .mxr input:not(:checked)~span { color:var(--mut) }
+  +      || .exw2 .exrpn .mxr input:focus-visible+.mxm { outline:2px solid var(--acc);outline-offset:2px }
+  +      || .exw2 .exrpn .mxr span { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+  +      || .exw2 .exrpn .mxd { display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--ink2) }
+  +      || .exw2 .exrpn .mxf { display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2) }
+  +      || .exw2 .exrpn .mxf b { font-weight:700;color:var(--warn) }
+  +      || .exw2 .exside.exstrip .mxsb { flex:none;margin:auto 0 6px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.06em;white-space:nowrap }
+  +      || .exw2 .exside.exstrip .mxsb.mxss { color:var(--los) }
+  +      || .exw2 .exside.exstrip .mxsb.mxsl { color:var(--pro) }
+  +     @media(max-width:860px) || .exw2 .exside.exstrip .mxsb { margin:0 0 0 auto;writing-mode:horizontal-tb;transform:none }
+CALENDAR LIST block: 211 rules, all rooted at .ec
+csslint: PASS (0 fail, 0 new colour literals)

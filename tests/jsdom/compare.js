@@ -15,6 +15,7 @@
 // byte for byte (MD_M10D=strict turns them off).
 // M11: exec.*.main.html may differ only inside the right panel element, whose base content must reappear as the Context tab, and in the
 // toolbar Layers icon's pop-up attributes (F0 §5 "Layers moved"; M11_TB, base side only; see m11() below).
+// M12: with an M11 base, exec.*.main.html may differ only by the two M12 cards at the top of the Context tab and the strip's bias (m12() below).
 "use strict";
 const fs=require("fs"),path=require("path");const {JSDOM}=require("jsdom");
 const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^plan\..*main\.html$/.test(f);
@@ -52,6 +53,25 @@ function m11(f,a,b){if(process.env.MD_M11==="strict"||!/^exec\./.test(f))return{
   if(!pa)return{ok:true,why:"right panel collapsed in the base (strip; checked by m11_right_panel.js)"};
   if(!pb)return{ok:false,a:ma[0],b:mb[0],why:"no Context tab shown in the candidate"};
   return pa[1]===pb[1]?{ok:true,why:"the base panel's content = the Context tab, byte for byte (M11)"+(ta?"; toolbar Layers icon: the reviewed pop-up attributes substitution":"")}:{ok:false,a:pa[1],b:pb[1],why:"Context tab differs from the base panel's content"}}
+// M12 (F0 §5 M12): with a base from M11 on (its right panel is the tabbed shell, aside.exside.exrpn or the strip), exec.*.main.html may
+// differ only inside the right panel, and only by the Market Context and ICT Everything cards (details.mxc, two, at the top of the Context
+// tab) and the strip's weekly bias (span.mxsb, at its foot): with those cut out of the candidate's panel, it must equal the base's byte for
+// byte (outside the panel too). m12_context.js checks the cards themselves. MD_M12=strict turns it off.
+const M12_CARDS=/<details class="mxc"[^>]*>[\s\S]*?<\/details>/g,M12_BIAS=/<span class="mxsb[^"]*"[^>]*>[^<]*<\/span>/g;
+function m12(f,a,b){if(process.env.MD_M12==="strict"||!/^exec\./.test(f)||!/<aside class="exside (exrpn|exstrip)"/.test(a))return null;
+  const ma=ASIDE.exec(a),mb=ASIDE.exec(b);if(!ma||!mb)return{ok:false,a,b,why:"no right panel found (M12)"};
+  const ca=a.replace(ASIDE,"<aside/>"),cb=b.replace(ASIDE,"<aside/>");if(ca!==cb)return{ok:false,a:ca,b:cb,why:"differs outside the right panel (M12)"};
+  const nc=(mb[0].match(M12_CARDS)||[]).length,nb=(mb[0].match(M12_BIAS)||[]).length,ctx=/aria-labelledby="exrt-ctx"/.test(mb[0]),strip=/^<aside class="exside exstrip"/.test(mb[0]);
+  // M13 (F0 §5 M13): with the Sessions card in the candidate, the Context tab holds five cards (Market Context, ICT Everything, Sessions,
+  // Today's Focus, Be active this week) and the base's Session rules / Be active this week blocks are gone; m13_sessions_focus.js checks
+  // the three cards against those blocks (rule rows, today's cells, the grid byte for byte)
+  const m13=ctx&&/<details class="mxc" data-exsec="ses"/.test(mb[0]),NC=m13?5:2;
+  if(ctx&&(nc!==NC||!/<div class="exrpb" id="exrpb" role="tabpanel" aria-labelledby="exrt-ctx"><details class="mxc" data-exsec="mc"/.test(mb[0])||(m13&&!/<details class="mxc" data-exsec="ict"[^>]*>[\s\S]*?<\/details><details class="mxc" data-exsec="ses"[^>]*>[\s\S]*?<\/details><details class="mxc" data-exsec="tf"[^>]*>[\s\S]*?<\/details><details class="mxc" data-exsec="ba"/.test(mb[0]))))return{ok:false,a:ma[0],b:mb[0],why:"Context tab without the "+NC+" M12"+(m13?"/M13":"")+" cards at its top, in order ("+nc+")"};
+  if(!ctx&&nc)return{ok:false,a:ma[0],b:mb[0],why:"M12 cards outside the Context tab"};
+  if(!strip&&nb)return{ok:false,a:ma[0],b:mb[0],why:"strip bias outside the strip"};
+  const cut=mb[0].replace(M12_CARDS,"").replace(M12_BIAS,""),base=m13?ma[0].replace(/<details data-exsec="(ses|ba)"[^>]*>[\s\S]*?<\/details>/g,""):ma[0];
+  if(m13)ma[0]=base;
+  return cut===base?{ok:true,why:"the right panel = the base's"+(ctx?(m13?" with Session rules / Be active this week replaced by the Sessions, Today's Focus and Be active this week cards (M13), + the Market Context and ICT Everything cards":" + the Market Context and ICT Everything cards")+" at the top of the Context tab":"")+(nb?" + the strip's weekly bias":"")+", byte for byte otherwise (M12)"}:{ok:false,a:ma[0],b:cut,why:"right panel differs from the base's beyond the M12 cards / strip bias"}}
 const files=fs.readdirSync(A).filter(f=>f.endsWith(".html")).sort();
 const PH=process.env.MD_PLAN_BASE!=="main"&&fs.existsSync(PH_FILE)?JSON.parse(fs.readFileSync(PH_FILE,"utf8")):null;
 const CH=process.env.MD_CAL_BASE!=="strict"&&fs.existsSync(CH_FILE)?JSON.parse(fs.readFileSync(CH_FILE,"utf8")):null;
@@ -71,7 +91,7 @@ function msDiff(a,b){const lost=[],gained=[];for(const [k,n] of a){const m=b.get
 const eB0=JSON.parse(rd(B,"errors.json")||"{}");let retired=0;
 for(const f of files){const a=rd(A,f),b=rd(B,f);
   if(b===null){const v=f.split(".")[0];if(RETIRED[v]&&!(v in eB0)){retired++;console.log("  retired "+f+": "+RETIRED[v]);continue}F(f+": missing in B");continue}
-  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a),y=m11(f,x.a,b);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));
+  if(!inScope(f)){if(a===b)console.log("  ok    "+f+" byte-identical");else{const x=m10d(f,a),z=m12(f,x.a,b);if(z){if(z.ok)console.log("  ok    "+f+" byte-identical outside the M12 cards; "+z.why);else F(f+" differs ("+z.why+") "+firstDiff(z.a,z.b));continue}const y=m11(f,x.a,b);if(x.n.length&&x.a===b)console.log("  ok    "+f+" byte-identical after the reviewed M10d substitutions: "+x.n.join("; "));
     else if(y.ok)console.log("  ok    "+f+" byte-identical outside the right panel"+(x.n.length?" (after the reviewed M10d substitutions)":"")+"; "+y.why);else F(f+" differs (must be byte-identical"+(y.why?"; "+y.why:"")+") "+firstDiff(y.a,y.b))}continue}
   if(isCal(f)&&a!==b&&process.env.MD_CAL_BASE!=="main"){/* the Calendar against the base render, with the reviewed list of what it no longer shows */
     const l=calLost(a,b),ok=(CH&&CH.lost&&CH.lost[f])||{hooks:[],ctrls:[],text:[]},n0=fail+review;

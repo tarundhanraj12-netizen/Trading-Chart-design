@@ -1,0 +1,24 @@
+  ok    cal.asset-EURUSD.main.html byte-identical
+  ok    cal.asset-EURUSD.side.html byte-identical
+  ok    cal.main.html byte-identical
+  ok    cal.open-EURUSD.main.html byte-identical
+  ok    cal.open-EURUSD.side.html byte-identical
+  ok    cal.side.html byte-identical
+  ok    exec.main.html byte-identical outside the M12 cards; the right panel = the base's + the Market Context and ICT Everything cards at the top of the Context tab, byte for byte otherwise (M12)
+  ok    exec.side.html byte-identical
+  ok    insights.main.html byte-identical
+  ok    insights.side.html byte-identical
+  ..    plan.main.html against plan_hooks.json: checking hooks
+  ok    plan.main.html matches plan_hooks.json
+  ok    plan.side.html byte-identical
+  ..    plan.wsel-2nd.main.html against plan_hooks.json: checking hooks
+  ok    plan.wsel-2nd.main.html matches plan_hooks.json
+  ok    plan.wsel-2nd.side.html byte-identical
+  ok    review.main.html byte-identical
+  ok    review.side.html byte-identical
+  ok    study.main.html byte-identical
+  ok    study.side.html byte-identical
+  ok    study.studyEl.html byte-identical
+  ok    week.main.html byte-identical
+  ok    week.side.html byte-identical
+compare: PASS (0 fail, 0 warn, 0 review)
