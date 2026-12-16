@@ -72,3 +72,7 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Delivery:** each milestone goes to a `claude/*` branch and a pull request into `main`, which Tarun merges himself. Nobody pushes or force-pushes `main`. This replaces CLAUDE.md rule 9's "ask before any push" for those PR branches only.
 - **Evidence level:** the cloud environment has no real browser, so checks run in Node + jsdom on test data. This proves structure, state and values, not pixel placement. Checks that need a browser (V ±4, e2e 0.00 px, screenshots) are marked "not run here" and stay open for a Mac check; they are never reported as passed.
 - **Preview:** after each milestone the "Market Desk preview" page is updated with test data so Tarun can look at it.
+
+## T-22 — Charts tab axis labels in the dimmer grey (16 Dec 2026)
+- **Source:** Tarun in Claude Duet, asked whether the Charts tab's axis text should stay M2's light grey (#D1D4DC, same as the Chart tab) or go back to PR #2's dimmer grey (#BBC4CE): "Dimmer grey".
+- **Decision:** the Charts tab (view `charts`) axis text uses the existing token `--ink2` (dark value #BBC4CE). The Chart tab and Chart desk keep `--ink-chart`. Built as M10b (`design/build/m10b_charts_axis.py`).

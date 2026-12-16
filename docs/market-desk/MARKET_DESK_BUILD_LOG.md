@@ -568,3 +568,44 @@ Both scripts refuse to run twice and stop if an anchor is not found exactly once
 | Contrast audit `design/audit/contrast.py` | runs without a browser: 0 FAIL in the proposed set; I9/I10 decorative by decision (D, E); `contrast.json` unchanged. It audits the chart colour table, which this merge does not change | calculation |
 | V ±4 px, e2e 0.00 px placement, screenshots, Week fit at 1440/1920 | **not run here (no browser)** | — |
 | Actual Mac / live cTrader | not tested | — |
+
+## M10: workflow, quick links, calendar fold, footer (Chart-tab left column)
+**Branch** `claude/m10-workflow` from the PR #2/#3 merge `2cb2004`. **Base** `9539ccd4f1db7146c21fa27e98b0f38892d9d31af5018a312bada3a62b1c2c98` → **result** `69d4c74806068dcc8b4a16d010cdf0dcba3d184277caa3c9e5f08dd003e890e8`, built by `python3 design/build/m10_workflow.py` (asserts the base SHA, exact-count replacements that stop on any miss, refuses a second run, prints the result SHA). 107 lines added, 5 changed. Only the Chart tab (`exec`) left column and the collapsed left strip change; `sideHtml()` returns the old calendar + footer unchanged on every other tab.
+
+**What is on the column** (below the M9 MARKETS card), read-only, no new state, ticks or storage except the fold:
+| Item | Data source | Click |
+|---|---|---|
+| 1 Weekly bias | `plans(this week)[asset].chk.bias`; sub-line = plan bias | Journal, this week, asset selected (same state as the Journal tab path) |
+| 2 Weekly profile | `chk.profile`; sub-line = `wprof` (Not yet / Low formed / High formed) | same |
+| 3 News trigger | `chk.news`; sub-line = next `beActive` release (only when the news calendar is loaded) | same |
+| 4 Execution | done when the Week tab's trade list (`S.trades` + `deskTrades()`, this week) has a trade for the asset | same |
+| 5 Review | done when every one of those trades has a process grade (`process` / desk grade) | same |
+| New journal entry | Journal + the existing new-trade form (new `data-mdgo` handler, copy of the `newtrade` action) | — |
+| Weekly plan / News calendar / Study library | `data-view-go` plan / cal / study: the top bar's own path | — |
+| Calendar fold | existing month calendar in `<details>`; open state in `localStorage sfpSideCal`, survives re-render, asset switch and reload | — |
+| Footer | Charts folder text; Back up now = existing `backup(true)` | — |
+
+States: done / current (first not done) / open. Bias is never read from price. Execution refreshes in place when positions arrive (1.5 s check, rebuilds only on change).
+
+**Strip (collapsed, 56 px):** after MARKETS, FLOW (5 numbered circles, same states and clicks) and LINKS (the 4 link icons). Only when collapsed; every button has a handler.
+
+**Reviewer should-fix:** `wtCentreW()` now reads the left column's real width (`grid-template-columns`, fallback 224) and `wtHeights()` reads `--mdtop` / `--mddrag` (fallbacks 54 / 0) instead of 224 / 54 / 28. Same numbers in jsdom.
+
+| Check | Result | Level |
+|---|---|---|
+| `app/journal.html`, baselines | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`), before and after | — |
+| Rebuild from `2cb2004` | same SHA `69d4c748…`; second run refuses; wrong base refused | static |
+| `tests/jsdom/m10_workflow.js` | **PASS 220/220**: all 12 assets' steps equal the Journal ticks + Week tab trade list; ticking in the Journal updates; links equal the top bar (state and rendered page), 0 data writes; strip only when collapsed, order fixed; fold kept over re-render/reload; backup json + csv byte-identical to base (stubbed `desk.fs`); timeline width/height identical to base at 1440×900, 1920×1080, 1280×800, with and without `desk` | jsdom (test data) |
+| `tests/jsdom/run_all.sh` vs base | FAIL as expected: only `exec.side.html` differs (27 outputs compared, Week/Charts/Calendar/Studies byte-identical); csslint flags M10's 44 new rules only because that lint enforces M2W's Week-tab scopes; the rules are scoped to `.side .md*` / `.lstrip .ls*`, 0 changed/removed, 0 colour literals, no `:root` change | jsdom (test data) |
+| `tests/jsdom/week_timeline.js` | **PASS 97/97** (base also 97/97) | jsdom (test data) |
+| 9 tabs | 0 page errors, 0 console errors | jsdom (test data) |
+| V ±4, e2e 0.00 px, screenshots, contrast in a browser | **not run here (no browser)** | — |
+| Actual Mac / live cTrader | not tested | — |
+
+Outputs: `docs/market-desk/m10/` (paths replaced by `<work>` / `<repo>`).
+
+## M10b: Charts tab axis labels in the dimmer grey (Claude Duet, 16 Dec 2026)
+- Tarun chose "Dimmer grey" for the Charts tab axis text (PR #2's #BBC4CE) over M2's #D1D4DC.
+- `design/build/m10b_charts_axis.py`: `chMount()` reads the existing token `--ink2` (dark value #BBC4CE) instead of `--ink-chart`; Charts tab only (decision T-22). Also the M10 review's timer fix: `mdFlowLive()` skips while the window is hidden or keyboard focus is inside a workflow group. Base `69d4c748…` → `136c608bbc1a81ea4d08e525350332a88e8d6d14d9249a1e0132f16dd4f014ed`.
+- Checks (jsdom, test data): m10_workflow 220/220, week_timeline 97/97.
+- Evidence: jsdom, test data; the rendered colour itself needs a browser (not run here).
