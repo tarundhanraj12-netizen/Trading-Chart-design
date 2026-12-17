@@ -799,7 +799,7 @@ def rpc(msg):
     if m == "initialize":
         v = p.get("protocolVersion")
         return ok({"protocolVersion": v if v in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {"listChanged": False}},
-                   "serverInfo": {"name": "market-desk", "title": "Market Desk", "version": VERSION}, "instructions": INSTRUCTIONS})
+                   "serverInfo": {"name": "Market Desk", "title": "Market Desk", "version": VERSION}, "instructions": INSTRUCTIONS})
     if m == "ping":
         return ok({})
     if m == "tools/list":
@@ -1131,7 +1131,7 @@ def setup():
     save_private("config.json", {"public_url": u.rstrip("/"), "salt": salt, "iter": 300000, "pass": pass_hash(a, salt, 300000),
                                  "port": int(c.get("port") or 8766)})
     save_private("auth.json", {})
-    print("Saved. In Claude Duet: Settings > Plugins > Add custom connector, address %s/mcp" % u.rstrip("/"))
+    print("Saved. In Claude Duet: Settings > Plugins > Add custom connector, name  Market Desk , address  %s/mcp" % u.rstrip("/"))
 
 
 def main():
