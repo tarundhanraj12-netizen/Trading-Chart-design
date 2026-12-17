@@ -154,3 +154,8 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 ## T-34 · A sheen sweeps along the Week line, in place of the dot (M25, 17 Dec 2026)
 - **Asked by Tarun:** the M21 light looked like a cartoon dot; he wants a glow that travels smoothly, like the Windows 7 copy progress bar, in the app's theme.
 - **Decision:** the dot is gone. The line stays the plain --acc blue line; over it the same line is drawn with a moving gradient, a lighter tint of the theme's blue (--acc mixed with --onacc) that fades to nothing at both ends, with no dot and no halo. The band is 44% of the line's width, sweeps start to end in 2.8 s eased in and out, rests 0.5 s and loops. Driven by the clock, so the one-second redraw doesn't restart it; nothing runs off the Week tab, in a hidden window, or with reduced motion on.
+
+## T-35 · The Watch popover shows the picked choice and takes it on the press (M27, 17 Dec 2026)
+- **Reported by Tarun:** arming his first live watch on XAUUSD, Bullish, Bearish and the timeframes looked like dead buttons.
+- **Cause:** the app has no general style for a picked button (`.btn.on`), so the picked Direction, Confirm on, News and Expires choices looked the same as the others, and a disabled "Watch this zone" looked enabled.
+- **Decision:** inside the popover only, the picked choice and the main action are filled with the theme's blue (--acc, text --onacc), a disabled button is faded with a not-allowed cursor, and buttons show a pointer and a hover tint. A choice is also taken on the press, so a redraw between press and release can't swallow it. No markup, storage or rule change.
