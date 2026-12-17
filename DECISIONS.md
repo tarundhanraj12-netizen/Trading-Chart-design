@@ -130,3 +130,23 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 ## T-29 · The month calendar is a fold at the bottom left on every tab (M20, 17 Dec 2026)
 - **Asked by Tarun:** replace the calendar at the top of the left column with the Chart tab's collapsible bottom-left calendar, on every tab.
 - **Decision:** Journal, Calendar, Studies, Review and Insights show the same "Calendar · month stats" fold as the Chart tab, at the bottom of the left column, with the footer under it. One open/closed state for all tabs (sfpSideCal). The top bar's Month button (narrow screens) opens it. The Week tab keeps its own Markets column with its Month card; the Chart tab is unchanged. The calendar's content is byte-identical.
+
+## T-30 · A travelling light replaces the Week line's glow (M21, 17 Dec 2026)
+- **Asked by Tarun:** no glow on the Week line; a light that travels along the line from start to end, like his screen recording.
+- **Decision:** the blurred underlay and the live head glow are gone. A small --acc dot with a bright core runs along the main lane's line from its first point to its last every 4 seconds, then starts again. It is driven by the clock, so the one-second redraw does not restart it. It runs only while the Week tab is shown and the window is visible.
+
+## T-31 · The left column folds away on every tab (M22, 17 Dec 2026)
+- **Asked by Tarun:** the bottom-left calendar on the other tabs did not collapse and left blank space; it should collapse like the Chart tab's.
+- **Decision:** on Journal, Calendar, Studies, Review and Insights, closing the calendar fold shrinks the left column to the Chart tab's narrow strip (68 px) with a calendar button to bring it back and the Back up button. Main gets the freed width. One open/closed state for all tabs (sfpSideCal). Chart and Week are unchanged.
+
+## T-32 · The Feed pill shows the live feed on every tab (M23, 17 Dec 2026)
+- **Asked by Tarun:** the Feed pill was grey on every tab; it should be green when market data is live and connected.
+- **Decision:** the one-second read of live.json now runs on every tab, not only Chart and Week, so the pill shows green "Live · cTrader" or amber Offline everywhere. Before the first read it stays grey with a hint. Replay stays a Chart-tab state.
+
+## T-33 · The Studies tab is a planning tab (M24, 17 Dec 2026)
+- **Asked by Tarun:** the Study tab was blank (it loaded board.html, which the app doesn't have); he wants it for planning, and approved the plan: plan board, study notes, last week against its plan, saved in his journal.
+- **Decision:** Studies renders in the main column with three views.
+  - Plan board: a card per market for the week shown, from the same plan as the Week tab: his bias (Long, Short, No bias; tap again to clear), shortlist star, levels, plan, the Week tab's Pick/Backup/Out, the chart pack's bias chart and his own plan charts (Add chart, then paste), and his notes on it.
+  - Notes: a title, text, tags, pasted screenshots (saved under studies/<note id>/ in his journal folder), linked to a week, a market and any of that week's trades. Search covers title, text, tags, market and week. Stored in a new collection, "studynotes", so no existing record changes shape. Delete asks first and leaves the screenshots in the folder.
+  - Week vs plan: each market he planned or traded that week, his bias and levels next to the week's open, high, low and close (Sun 17:00 to Fri 17:00 New York, 15m candles, else 4H), the week's move, whether it closed in the direction of his own bias, and his trades. Opening it on the current week shows last week. It never suggests a bias.
+- The old frame (#studyEl) stays in the page, hidden and not loaded.

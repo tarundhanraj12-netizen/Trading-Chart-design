@@ -90,6 +90,8 @@ async function page(view,label,actions,opt){opt=opt||{};
       let pn=0;w.performance.now=()=>(pn+=16);
       const R=rngSeed(12345);w.Math.random=R;
       w.localStorage.clear();w.localStorage.setItem("sfpView",view);for(const k in (opt.ls||{}))w.localStorage.setItem(k,opt.ls[k]);
+      /* M22 (T-31): a closed calendar fold collapses the left column off the Chart and Week tabs; renders open it so the column is as wide as before (MD_M22=strict: not) */
+      if(process.env.MD_M22!=="strict"&&view!=="exec"&&!(opt.ls&&"sfpSideCal" in opt.ls))w.localStorage.setItem("sfpSideCal","1");
       if(opt.vw)Object.defineProperty(w,"innerWidth",{value:opt.vw,configurable:true});
       w.LightweightCharts=chartStub();
       w.fetch=()=>Promise.resolve({ok:false,status:404,json:async()=>({}),text:async()=>""});
