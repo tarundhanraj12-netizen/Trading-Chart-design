@@ -1115,8 +1115,9 @@ class H(BaseHTTPRequestHandler):
 def setup():
     c = conf()
     print("Market Desk connector setup. Your answers stay on this Mac in %s." % conf_dir())
+    found = (os.environ.get("MDC_PUBLIC_URL") or "").strip() or c.get("public_url", "")
     u = input("Public address of this connector (https://..., from Tailscale Funnel or your server)%s: "
-              % (" [%s]" % c["public_url"] if c.get("public_url") else "")).strip() or c.get("public_url", "")
+              % (" [%s]" % found if found else "")).strip() or found
     if not u.startswith("https://"):
         sys.exit("The address must start with https://")
     while True:

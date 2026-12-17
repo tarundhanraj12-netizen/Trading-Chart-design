@@ -1411,6 +1411,13 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2 .exrpn .wzs.bad{color:var(--warn)}
 .exw2 .exrpn .wzb{display:flex;flex-wrap:wrap;gap:4px}
 /* END MARKET DESK M17 */
+/* MARKET DESK M27 (T-35): the Watch popover shows the picked choice (filled blue), the main action, and a disabled button */
+.drwbar .wzp .btn{cursor:pointer}
+.drwbar .wzp .btn:hover:not(:disabled){background:var(--soft)}
+.drwbar .wzp .btn.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+.drwbar .wzp .btn.on:hover:not(:disabled){background:var(--acc)}
+.drwbar .wzp .btn:disabled{opacity:.45;cursor:not-allowed}
+/* END MARKET DESK M27 */
 /* MARKET DESK M18 (T-27): the Week tab's main lane line in the theme's blue (its glow and glowing head removed in M21);
    the drawing bar on the Chart tab lets an open popover (Watch, Opacity) show instead of clipping it */
 .wk2 .wt-pline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -2330,7 +2337,7 @@ function drwAttach(id,a,el,axisW,axisH,railEl){const H={id,a,tool:"",sel:null,ke
   const ro=new ResizeObserver(()=>{const r=H.svg.getBoundingClientRect();H.w=r.width;H.h=r.height;H.key=""});ro.observe(H.svg);
   H.svg.addEventListener("pointerdown",e=>drwDown(H,e));addEventListener("pointermove",e=>{if(H.draft||H.drag)drwMove(H,e)});addEventListener("pointerup",e=>drwUp(H,e));addEventListener("pointercancel",e=>drwUp(H,e));
   H.svg.addEventListener("dblclick",e=>{const el2=e.target.closest("[data-did]");if(el2&&a.dbl)a.dbl(el2.dataset.did,e)});
-  H.bar.addEventListener("click",e=>drwBarEvt(H,e));H.bar.addEventListener("input",e=>drwBarEvt(H,e));H.bar.addEventListener("change",e=>drwBarEvt(H,e));H.bar.addEventListener("pointerdown",e=>e.stopPropagation());
+  H.bar.addEventListener("click",e=>drwBarEvt(H,e));H.bar.addEventListener("input",e=>drwBarEvt(H,e));H.bar.addEventListener("change",e=>drwBarEvt(H,e));H.bar.addEventListener("pointerdown",e=>{e.stopPropagation();if(!e.button)drwBarEvt(H,e)});/* MARKET DESK M27 */
   addEventListener("pointerdown",e=>{if(H.fly&&!e.target.closest(".dgp")){H.fly="";drwRail(H)}},true);
   H.colors=()=>{H.ink=MC("--ink-chart");H.bg=MC("--plot");H.key=""};H.colors();
   try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",H.colors)}catch(e){}
@@ -2532,6 +2539,7 @@ function wzPopHtml(H,o,w){const f=wzDraft(H,o,w),z=w&&wzZs(w),nw=z&&z.news,t=w?"
     '<div class="wza">'+(w?'<button type="button" class="btn sm on" data-wzgo>Save</button><button type="button" class="btn sm" data-wzstop>Stop monitoring</button>':'<button type="button" class="btn sm on" data-wzgo'+(f.dir?"":" disabled")+'>Watch this zone</button>')+'<button type="button" class="btn sm" data-wzdel>Delete zone</button></div>';
   return h+'</div>'}
 function wzBarEvt(H,o,e,b){if(e.type==="input"&&e.target.matches("[data-wzl]")){wzDraft(H,o,wzFor(o.id)).label=e.target.value;return true}
+  if(e.type==="pointerdown"){if(b&&b.dataset.wzo&&H.wzOpen){wzDraft(H,o,wzFor(o.id))[b.dataset.wzo]=b.dataset.v;drwBar(H);return true}return false}/* MARKET DESK M27 */
   if(e.type!=="click"||!b)return false;if(b.hasAttribute("data-dbo")){H.wzOpen=false;return false}
   if(b.hasAttribute("data-wzt")){H.wzOpen=!H.wzOpen;H.opOpen=false;H.wzF=null;drwBar(H);return true}
   if(!H.wzOpen)return false;const w=wzFor(o.id),f=wzDraft(H,o,w);

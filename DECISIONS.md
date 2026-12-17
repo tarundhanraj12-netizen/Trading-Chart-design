@@ -155,9 +155,15 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Asked by Tarun:** the M21 light looked like a cartoon dot; he wants a glow that travels smoothly, like the Windows 7 copy progress bar, in the app's theme.
 - **Decision:** the dot is gone. The line stays the plain --acc blue line; over it the same line is drawn with a moving gradient, a lighter tint of the theme's blue (--acc mixed with --onacc) that fades to nothing at both ends, with no dot and no halo. The band is 44% of the line's width, sweeps start to end in 2.8 s eased in and out, rests 0.5 s and loops. Driven by the clock, so the one-second redraw doesn't restart it; nothing runs off the Week tab, in a hidden window, or with reduced motion on.
 
-## T-35 · A Market Desk connector for Claude (17 Dec 2026)
+## T-35 · The Watch popover shows the picked choice and takes it on the press (M27, 17 Dec 2026)
+- **Reported by Tarun:** arming his first live watch on XAUUSD, Bullish, Bearish and the timeframes looked like dead buttons.
+- **Cause:** the app has no general style for a picked button (`.btn.on`), so the picked Direction, Confirm on, News and Expires choices looked the same as the others, and a disabled "Watch this zone" looked enabled.
+- **Decision:** inside the popover only, the picked choice and the main action are filled with the theme's blue (--acc, text --onacc), a disabled button is faded with a not-allowed cursor, and buttons show a pointer and a hover tint. A choice is also taken on the press, so a redraw between press and release can't swallow it. No markup, storage or rule change.
+
+## T-36 · A Market Desk connector for Claude (17 Dec 2026)
 - **Asked by Tarun:** "Build a connector", so Claude reaches Market Desk the way it reaches Gmail, and if possible run the app in the cloud so Claude is always connected.
 - **Decision:** `connector/market_desk_mcp.py`, a remote MCP server (Streamable HTTP, JSON responses), standard library only, listening on 127.0.0.1:8766 behind a public https address. Ten tools: eight read (status, price, candles, zones with price against each, alerts, week plan, journal, news) and two change Watches only when he asks (start/change, pause/resume/reset/invalidate/stop).
 - **Sign-in:** a built-in single-user OAuth 2.1 server (dynamic client registration limited to Claude's callback and loopback, PKCE S256, passcode stored as a PBKDF2 hash, 5 wrong tries lock it for 15 minutes, 1-hour access tokens, rotating 30-day refresh tokens). Claude's custom connectors accept OAuth or no sign-in; a secret URL was rejected because anyone holding the link would get his journal.
 - **Watch changes** use the app's own record shape and rules (rev + 1 on a direction or timeframe change, cycle + 1 on reset) and rewrite `~/TradingCharts/monitor/zones.json` in wzSync's format from the whole journal, so the monitor sees them without the app open. Market Desk stays the main writer of that file; an open app window needs a reload to show a change made from chat.
 - **Not moved:** no change to the app, the monitor or the live feed. Cloud hosting waits for his yes (cost, sign-up, and his cTrader keys on a server).
+- **Runs on his Mac first** (his pick, 17 Dec): the setup script turns on Tailscale Funnel (port 443 to 127.0.0.1:8766) and fills in the Mac's ts.net address; it only works while the Mac is awake.

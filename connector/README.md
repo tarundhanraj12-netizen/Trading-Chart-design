@@ -30,16 +30,19 @@ Only you. When you add the connector, Claude opens a Market Desk sign-in page an
 ## Reaching it from the internet
 Claude's servers call the connector, so it needs a public `https://` address that forwards to `127.0.0.1:8766`.
 
-- **On your Mac (free):** Tailscale Funnel gives the Mac a fixed address like `https://your-mac.your-tailnet.ts.net`. Needs a free Tailscale account and the open-source Tailscale app for macOS. Works while the Mac is awake.
+- **On your Mac (free):** Tailscale Funnel gives the Mac a fixed address like `https://your-mac.your-tailnet.ts.net`. Needs a free Tailscale account and the Tailscale app for Mac. Works while the Mac is awake.
 - **On a small cloud server (always on):** the live feed, the zone monitor and this connector all run there; see the cloud notes in the pull request. Needs a server you pay for and your cTrader keys on it.
 
 ## Set up on the Mac
-1. Get the files and make the public address (above):
+1. Install the Tailscale app for Mac from tailscale.com/download, open it and sign in (a free account).
+2. In Terminal, get the files:
    ```
-   mkdir -p ~/Market\ Desk/connector && cd ~/Market\ Desk/connector && B=https://raw.githubusercontent.com/tarundhanraj12-netizen/Trading-Chart-design/main/connector && curl -fsSLO "$B/market_desk_mcp.py" && curl -fsSL "$B/Set%20up%20Claude%20Connector.command" -o "Set up Claude Connector.command" && chmod +x "Set up Claude Connector.command"
+   mkdir -p ~/Market\ Desk/connector && cd ~/Market\ Desk/connector && B=https://raw.githubusercontent.com/tarundhanraj12-netizen/Trading-Chart-design/main/connector && curl -fsSLO "$B/market_desk_mcp.py" && curl -fsSL "$B/Set%20up%20Claude%20Connector.command" -o "Set up Claude Connector.command" && chmod +x "Set up Claude Connector.command" && open .
    ```
-2. Run **Set up Claude Connector.command**: type the public address and choose a passcode (10+ characters). It starts the connector now and at every login.
-3. In Claude Duet: **Settings > Plugins > Add custom connector**, address `https://<your address>/mcp`. Sign in with the passcode.
+3. Double-click **Set up Claude Connector.command**. It turns on Tailscale Funnel (the first time Tailscale shows a link to approve Funnel), fills in the Mac's public address (`https://<mac>.<tailnet>.ts.net`; press Return to accept it), asks you to choose a passcode (10+ characters), and starts the connector now and at every login. It prints the address to use next.
+4. In Claude Duet: **Settings > Plugins > Add custom connector**, address `https://<mac>.<tailnet>.ts.net/mcp` as printed. Sign in with the passcode.
+
+Funnel works with the standard Tailscale Mac app for a port like this one. To turn the public address off: `tailscale funnel --https=443 http://127.0.0.1:8766 off`.
 
 ## Tests
 - `python3 -m unittest discover -s tests/connector -v` runs on made-up prices and a made-up journal in a scratch folder: the sign-in, the MCP messages, every tool, and Watch changes both through Market Desk's own server and into the file.
