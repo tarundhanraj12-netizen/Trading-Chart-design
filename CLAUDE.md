@@ -23,9 +23,9 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 ## What the project is
 **SFP Journal** is Tarun's trading journal: one self-contained HTML file (about 480 KB; plain JS; string-built HTML; no framework or build step). It runs in two places:
 1. **Installed Claude artifact app** on his Mac: a database plus `desk.fs` file access.
-2. **Local Mac app:** `~/SFP Journal/Local App/server.py` on port 8765 plus `local-app/shim.js`, built by `local-app/build_local.py`.
+2. **Mac app:** `~/Market Desk/server.py` on port 8765 serving the page built from `app/market-desk.html` with `local-app/shim.js`, installed from the zip that `package/build.sh` makes.
 
-**Market Desk** is the approved dark, chart-first redesign, built from his vision image (`docs/vision/market-desk-vision-2026-12-14.png`). It is built as a **separate file**, `app/market-desk.html`. The original `app/journal.html` stays frozen.
+**Market Desk** is the approved dark, chart-first redesign, built from his vision image (`docs/vision/market-desk-vision-2026-12-14.png`). It is built as `app/market-desk.html`; the original journal page was retired on 17 Dec.
 
 ### Trading rules the app encodes (never change them)
 - Times are New York (ET). Direction is always Tarun's own weekly bias: never infer or suggest it from price.
@@ -36,9 +36,7 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 ## Repository map
 | Path | What | Status |
 |---|---|---|
-| `app/journal.html` | Current app | **FROZEN.** SHA-256 `e371b8dbf8d6c6bcdac853db3d32e54665112f826c1bc5f04d79da3620b7cb04` |
 | `app/market-desk.html` | Redesign candidate | At M1: `b3bbb9104f382cfa2834ff90740dff33e1e697e05fd555e0f81301acb329e7b4` |
-| `baselines/*.html` | Rollback builds | **FROZEN.** `890332de…`, `304eec7d…` |
 | `app/fonts/` | Inter subset WOFF2 + OFL licence (embedded in market-desk.html) | |
 | `design/build/mN_*.py` | One **patch script** per milestone, applied to the previous build | |
 | `design/audit/` | `contrast.py` (colour audit), `m6check.py` (layout/overlap check) | |
@@ -46,6 +44,7 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 | `docs/` | Spec, F0 review, decisions, build log, Mac checklist, tech debt, vision | |
 | `docs/market-desk/MARKET_DESK_BUILD_LOG.md` | Per-milestone results tables | Updated every milestone |
 | `local-app/` | `build_local.py`, `shim.js` | Local runtime: don't change without approval |
+| `package/` | `build.sh` (makes the Market Desk zip), `install.sh` (its offline installer), `tidy-mac.sh`, `READ ME FIRST.txt` | Tested by `tests/package/test_package.sh` |
 | `live-feed/` | cTrader Open API feed + fake server | Separate track |
 | `cbot/JournalExporter.cs` | cTrader cBot | Separate track |
 | `tests/` | Older Playwright scripts + `harness/reg.sh` | Paths are hard-coded for Claude's cloud sandbox (`/mnt/user-data`, `/home/claude/w2`, `/tmp/fh`) |
@@ -70,12 +69,12 @@ You may edit only `PLAN.md`, `DECISIONS.md`, `CLAUDE.md` and review notes under 
 - `backup()` auto-writes `<folder>/backups/sfp-journal-<date>.json` on first load if `lastBackup` is missing or older than 6 days. **That can overwrite a real backup**, so any test runtime must be pre-seeded with a safe folder.
 
 ## Non-negotiable rules (enforce these on every step)
-1. **Never modify** `app/journal.html` or `baselines/*`. Check all three SHA-256 values at the start and end of every milestone.
+1. **The old journal app and its baselines were removed** (17 Dec, Tarun's yes; they stay in git history). Market Desk ships only as the zip from `package/build.sh`.
 2. **Production is off-limits:** artifact `1860610f-838f-4c0e-a4b6-bf7bb5c18ffb` and its database are Tarun's real journal. Don't read it, publish to it or change it.
 3. **Nothing is published, deployed or installed** without Tarun's explicit approval in chat. That includes test artifacts.
 4. **This team runs on Tarun's Mac.** Stay inside this repo and a scratch test home. Never read or change `~/SFP Journal`, `~/TradingCharts`, `~/.sfp-openapi/`, LaunchAgents, or the Mac's live-feed program. The real local app also uses **port 8765**: check it isn't running before a test server starts, and never stop it.
 5. **Credentials:** never ask for, read or store cTrader / Open API credentials.
-6. **The repo is PUBLIC.** Never commit journal data, trades, price CSVs, live files, test homes or anything from `~/SFP Journal`. Check `git status` and the staged file list before every commit.
+6. **Treat the repo and the zip as shareable.** Never commit journal data, trades, price CSVs, live files, test homes or anything from `~/SFP Journal`. Check `git status` and the staged file list before every commit.
 7. **Preserve behaviour:** chart engine, drawing coordinates, ICT, Zones, session rules, Replay, price scale, opacity, live feed, data pipeline, positions, journal, all 7 tabs (Chart desk and Charts removed by Tarun, T-23). No dead controls and no out-of-scope features (search, alerts, avatar, chart type, indicators, layout buttons, redo, Memory, Notes, manual Focus checkboxes).
 8. **One milestone = one patch script + one commit, then STOP.**
 9. **Git:** work on a branch. `main` is frozen at `77422482` until Tarun approves the next commit. Pushing to the public GitHub repo is publishing, so ask Tarun before any push.

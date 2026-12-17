@@ -1,1 +1,0 @@
-Rendered jsdom outputs, base 136c608b vs M10c c6686b38: 29 files compared; differ: cal.asset-EURUSD.main.html cal.main.html cal.open-EURUSD.main.html 

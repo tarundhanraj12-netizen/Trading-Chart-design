@@ -16,12 +16,7 @@ The tech lead gives you:
 Read `CLAUDE.md`, then the milestone's row in `docs/F0_REVIEW.md` §5 (and §5a for M6), and the relevant sections of `docs/MARKET_DESK_DESIGN_SPEC.md`.
 
 ## What to check
-1. **Frozen files.** Verify the SHA-256 values yourself:
-   - `app/journal.html` = `e371b8dbf8d6c6bcdac853db3d32e54665112f826c1bc5f04d79da3620b7cb04`
-   - `baselines/journal-primary-before-ux-890332de.html` = `890332de…`
-   - `baselines/journal-stage3b-approved.html` = `304eec7d…`
-   
-   Any change is an automatic **BLOCK**.
+1. **Packaged app.** Run `tests/package/test_package.sh`; any failure is an automatic **BLOCK**.
 2. **Candidate SHA.** Re-hash `app/market-desk.html` and compare it with the coder's report and the build log.
 3. **Scope.** Read the patch script and the diff in full:
    - Does it do what the milestone says, and nothing else?

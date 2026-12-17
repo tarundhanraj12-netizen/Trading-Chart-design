@@ -1,8 +1,0 @@
-collapsed nav on every tab [tab, view, nav width px, collapsed]: [('Week', 'plan', 64, True), ('Charts', 'charts', 64, True), ('Calendar', 'cal', 64, True), ('Studies', 'study', 64, True), ('Chart', 'exec', 64, True), ('Chart desk', 'desk', 64, True), ('Journal', 'week', 64, True), ('Review', 'review', 64, True), ('Insights', 'insights', 64, True)]
-collapsed state kept after reload: True
-expand again: nav width 268
-Week tab: calendar shown openly (not folded): True
-Chart tab: calendar folded by default: True
-opened fold remembered after reload: True
-page errors: []
-exit 0
