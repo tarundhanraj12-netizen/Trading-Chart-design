@@ -6,7 +6,7 @@
 "use strict";
 const fs=require("fs");
 const [OLD,NEW]=process.argv.slice(2);if(!OLD||!NEW){console.error("usage: node csslint.js <old.html> <new.html>");process.exit(2)}
-const ROOT=/^(\.wk2|\.chw|\.chg|\.ec|#studyEl)(?![\w-])/;
+const ROOT=/^(\.wk2|\.chw|\.chg|\.ec|#studyEl|\.stdy)(?![\w-])/;
 const ALLOWED_LITERALS=new Set(["#089981","#f23645"]); // Chart-tab candle colours (contract §3)
 function styles(html){const out=[];const re=/<style[^>]*>([\s\S]*?)<\/style>/gi;let m;while((m=re.exec(html)))out.push(m[1]);return out.join("\n")}
 function strip(css){return css.replace(/\/\*[\s\S]*?\*\//g," ")}

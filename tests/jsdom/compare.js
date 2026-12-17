@@ -18,9 +18,11 @@
 // M12: with an M11 base, exec.*.main.html may differ only by the two M12 cards at the top of the Context tab and the strip's bias (m12() below).
 "use strict";
 const fs=require("fs"),path=require("path");const {JSDOM}=require("jsdom");
-const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^plan\..*main\.html$/.test(f);
-if(process.argv[2]==="--write-plan"){const D=process.argv[3];if(!D){console.error("usage: node compare.js --write-plan <outdir>");process.exit(2)}const o={};
-  for(const f of fs.readdirSync(D).filter(isPlan).sort()){const p=parse(fs.readFileSync(path.join(D,f),"utf8"));o[f]={hooks:[...p.hooks].sort(),counts:p.counts,ctrls:p.ctrls,text:[...p.text].sort()}}
+// M24 (T-33): the Studies tab now renders in main (it was an empty frame), so study.*.main.html and study.*.studyEl.html are checked against
+// plan_hooks.json too. MD_WRITE_ONLY=study with --write-plan rewrites only the study entries and keeps the plan entries as they were.
+const PH_FILE=path.join(__dirname,"plan_hooks.json"),isPlan=f=>/^(plan\..*main|study\..*(main|studyEl))\.html$/.test(f);
+if(process.argv[2]==="--write-plan"){const D=process.argv[3];if(!D){console.error("usage: node compare.js --write-plan <outdir>");process.exit(2)}const only=process.env.MD_WRITE_ONLY||"",o={};if(only&&fs.existsSync(PH_FILE)){const old=JSON.parse(fs.readFileSync(PH_FILE,"utf8"));for(const k of Object.keys(old))if(!k.startsWith(only+"."))o[k]=old[k]}
+  for(const f of fs.readdirSync(D).filter(isPlan).filter(f=>!only||f.startsWith(only+".")).sort()){const p=parse(fs.readFileSync(path.join(D,f),"utf8"));o[f]={hooks:[...p.hooks].sort(),counts:p.counts,ctrls:p.ctrls,text:[...p.text].sort()}}
   fs.writeFileSync(PH_FILE,"{\n"+Object.keys(o).map(f=>JSON.stringify(f)+":"+JSON.stringify(o[f])).join(",\n")+"\n}\n");console.log("wrote "+PH_FILE+" ("+Object.keys(o).join(", ")+")");process.exit(0)}
 const CH_FILE=path.join(__dirname,"cal_hooks.json"),isCal=f=>/^cal\..*main\.html$/.test(f);
 const calLost=(a,b)=>{const pa=parse(a),pb=parse(b),ms=(x,y)=>msDiff(x,y).lost;const cnt=L=>{const m=new Map();for(const k of L)m.set(k,(m.get(k)||0)+1);return m};
