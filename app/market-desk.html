@@ -2851,10 +2851,11 @@ function mdNyTime(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:"Americ
 /* MARKET DESK M19 (T-28): the Chart tab's crosshair time with its weekday: "Thu 17 Dec '26 09:30" (New York wall clock, read as UTC like the axis) */
 function exCrossTime(t){const d=typeof t==="number"?new Date(t*1000):t&&t.year?new Date(Date.UTC(t.year,t.month-1,t.day)):null;if(!d||isNaN(d))return"";const p=n=>String(n).padStart(2,"0");
   return WD[d.getUTCDay()]+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()]+" '"+p(d.getUTCFullYear()%100)+((EX_TF[EX.tf]||[0,0])[1]<86400?" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()):"")}
-/* status pill: a read-only view of the existing live-feed state (LV). The feed is only read while a chart tab is open. */
-function mdFeed(){const charts=S.view==="exec";
+/* status pill: a read-only view of the existing live-feed state (LV). MARKET DESK M23 (T-32): the feed is read on every tab, so the pill is green
+   whenever prices are live; grey only before the first read (or outside the Mac app) */
+function mdFeed(){
   if(S.view==="exec"&&EX.rp)return{c:"rp",t:"Replay",ti:"Replay: live prices paused"};
-  if(!charts||LV.first!==1)return{c:"idle",t:"Feed",ti:"Live prices are read while the Chart tab is open"};
+  if(LV.first!==1)return{c:"idle",t:"Feed",ti:(desk&&desk.fs)?"Checking the live feed":"Live prices are read in the Mac app"};
   return LV.on?{c:"on",t:"Live \u00b7 cTrader",ti:"Live prices, every second"}:{c:"off",t:lvOffTxt().replace("Feed offline","Offline"),ti:"No new prices for 15 seconds. Check the live feed on your Mac."}}
 function mdTopHtml(){const f=mdFeed();
   return '<div class="mdbrand"><svg class="mdlogo" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><linearGradient id="mdlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3AA8FF"/><stop offset="1" stop-color="#1663D6"/></linearGradient></defs><path d="M3 24L9.5 6h5L8 24zM12 24L18.5 6h5L17 24z" fill="url(#mdlg)"/><path d="M21 24l4.5-12.5L28 24z" fill="#229AFA" opacity=".55"/></svg>'+
@@ -3819,7 +3820,7 @@ function lvMerge(sym,D,m15,m5,m1){if(D.m1)for(const r of m1||[])lvPut(D.m1,r,tru
   for(const r of m15){const L=D.m15[D.m15.length-1];if(L&&r[0]<L[0])continue;lvPut(D.m15,r,true);const t=r[0],v=r.slice(1);
     lvPut(D.h1,[Math.floor(t/3600)*3600].concat(v));lvPut(D.h4,[Math.floor((t-off)/14400)*14400+off].concat(v));lvPut(D.d1,[Math.floor((t+25200)/86400)*86400].concat(v))}
   if(D.m5)for(const r of m5||[])lvPut(D.m5,r,true)}
-async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view==="desk"&&DK.series&&DK.sym,pl=S.view==="plan"&&!!WT.C;if(LV.busy||!(desk&&desk.fs)||document.hidden||!(ex||dk||pl))return;LV.busy=true;
+async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view==="desk"&&DK.series&&DK.sym,pl=S.view==="plan"&&!!WT.C;if(LV.busy||!(desk&&desk.fs)||document.hidden)return;LV.busy=true;/* MARKET DESK M23: read on every tab, for the Feed pill */
   try{let txt="";try{txt=await desk.fs.readFile(lvDir()+"/live.json","utf8")}catch(e){}
     const was=LV.on;if(txt&&txt!==LV.txt){LV.txt=txt;try{const j=JSON.parse(txt);LV.at=+j._utc||0;LV.j=j}catch(e){}}
     LV.on=!!txt&&Date.now()-LV.at<15000;if(was!==LV.on||LV.first!==1){LV.first=1;exLegend()}lvDeskTag();if(!LV.on||!LV.j||LV.j._done===LV.at){if(pl)wtLiveDraw();return}LV.j._done=LV.at;
