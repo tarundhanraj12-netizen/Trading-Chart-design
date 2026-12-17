@@ -159,3 +159,8 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Reported by Tarun:** arming his first live watch on XAUUSD, Bullish, Bearish and the timeframes looked like dead buttons.
 - **Cause:** the app has no general style for a picked button (`.btn.on`), so the picked Direction, Confirm on, News and Expires choices looked the same as the others, and a disabled "Watch this zone" looked enabled.
 - **Decision:** inside the popover only, the picked choice and the main action are filled with the theme's blue (--acc, text --onacc), a disabled button is faded with a not-allowed cursor, and buttons show a pointer and a hover tint. A choice is also taken on the press, so a redraw between press and release can't swallow it. No markup, storage or rule change.
+
+## T-37 · Market Desk gets its own app icon (17 Dec 2026)
+- **Asked by Tarun:** "give an icon to the app".
+- **Decision:** the app's own "M" mark from its top-left logo (same paths and blue gradient, #3AA8FF to #1663D6, with the lighter #229AFA peak), on a dark navy tile in the app's dark theme (#05090E); his pick over a first draft with candles and a zone box. `mac-app/icon/make_icon.py` draws it (Pillow, numpy); `MarketDesk.icns` (16 to 1024 px) goes into `Market Desk.app/Contents/Resources` when `mac-app/install.sh` runs, named in Info.plist as CFBundleIconFile. Waits for his OK on the preview before merging.
+- **Not changed:** the app page itself. The app window opens in Chrome's app mode, so the window's own Dock tile can still show the browser's icon; the icon is on Market Desk.app in Applications and in Finder.
