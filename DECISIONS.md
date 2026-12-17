@@ -122,3 +122,7 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - The main lane's line is --acc blue with a blurred underlay; a glowing head marks the last price only while the feed is live (fresh in the last 15 s) and the last candle is within 30 minutes of now.
 - Watch: the Chart tab's drawing bar scrolls sideways (overflow-x:auto), which clipped the popover below it. The bar now shows overflow while a popover is open (`:has(.drwop)`); the Opacity popover had the same problem.
 - DXY joins DEFAULT_ASSETS (a fresh install had no DXY, so the pairs' DXY check could never be set). A journal's own list is kept.
+
+## T-28 · Weekday on the crosshair time, seconds on the New York clock (M19, 17 Dec 2026)
+- **Asked by Tarun:** the Chart tab's crosshair date should show the day, and the New York clock should show seconds.
+- **Decision:** the crosshair time label reads "Thu 17 Dec '26 09:30" (daily and longer candles: no time). The top bar's clock reads HH:MM:SS; it already updates every second.

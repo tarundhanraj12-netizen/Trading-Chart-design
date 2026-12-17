@@ -2640,7 +2640,7 @@ async function exMount(){const slot=$("exSlot");if(!slot)return;dkSubscribe();
   try{await dkLib()}catch(e){slot.insertAdjacentHTML("beforeend",'<p class="m">Couldn’t load the chart library.</p>');return}
   if(!EX.chart){/* MARKET DESK M10d: Chart tab axis text = --ink2 (Tarun: the dimmer grey) */const bg=MC("--plot"),fg=MC("--ink2");
     EX.chart=LightweightCharts.createChart(EX.box.querySelector(".exch"),{autoSize:true,layout:{background:{color:bg},textColor:fg,fontSize:12,fontFamily:"-apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,Ubuntu,sans-serif"},grid:{vertLines:{color:MC("--grid")},horzLines:{color:MC("--grid")}},
-      rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:0}});
+      rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:0},localization:{timeFormatter:exCrossTime}});
     EX.series=EX.chart.addCandlestickSeries({upColor:"#089981",downColor:"#f23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#f23645"});
     /* the empty future time on the axis lives in its own invisible series, so live ticks can update the last candle in place */
     EX.wsS=EX.chart.addLineSeries({color:"rgba(0,0,0,0)",lineWidth:1,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
@@ -2832,7 +2832,10 @@ const MD_IC={week:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path 
  clock:'<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.3 1.5"/>'};
 const mdIc=(n,sz)=>'<svg width="'+(sz||15)+'" height="'+(sz||15)+'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+MD_IC[n]+'</svg>';
 const MD_TABS=[["plan","week","Week"],["cal","calendar","Calendar"],["study","studies","Studies"],["exec","chart","Chart"],["week","journal","Journal"],["review","review","Review"],["insights","insights","Insights"]];
-function mdNyTime(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date())}catch(e){return""}}
+function mdNyTime(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date())}catch(e){return""}}/* MARKET DESK M19: seconds */
+/* MARKET DESK M19 (T-28): the Chart tab's crosshair time with its weekday: "Thu 17 Dec '26 09:30" (New York wall clock, read as UTC like the axis) */
+function exCrossTime(t){const d=typeof t==="number"?new Date(t*1000):t&&t.year?new Date(Date.UTC(t.year,t.month-1,t.day)):null;if(!d||isNaN(d))return"";const p=n=>String(n).padStart(2,"0");
+  return WD[d.getUTCDay()]+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()]+" '"+p(d.getUTCFullYear()%100)+((EX_TF[EX.tf]||[0,0])[1]<86400?" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()):"")}
 /* status pill: a read-only view of the existing live-feed state (LV). The feed is only read while a chart tab is open. */
 function mdFeed(){const charts=S.view==="exec";
   if(S.view==="exec"&&EX.rp)return{c:"rp",t:"Replay",ti:"Replay: live prices paused"};
