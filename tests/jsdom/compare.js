@@ -103,7 +103,7 @@ const M17TAB=/<button type="button" role="tab" id="exrt-wz" class="exrtb[^"]*" a
 // M20 (DECISIONS T-29): outside the Chart tab the side column's calendar moved into the "Calendar · month stats" fold at its bottom; B's side
 // is put back as the old calendar + footer before comparing (the calendar itself must be byte-identical). m20_calendar_fold.js checks the fold.
 // MD_M20=strict turns it off.
-const M20SIDE=/^<div class="mdlc mdlc0"><details class="sidecal mdfold"( open)?><summary class="mdsum">[\s\S]*?<\/summary>([\s\S]*)<p class="mdnote">Green and red days show that day's result\.<\/p><\/details><\/div><div class="sfoot mdft">/;
+const M20SIDE=/^<div class="mdlc mdlc0"><details class="sidecal mdfold"( open(?:="")?)?><summary class="mdsum">[\s\S]*?<\/summary>([\s\S]*)<p class="mdnote">Green and red days show that day's result\.<\/p><\/details><\/div><div class="sfoot mdft">/;
 function m20(f,b){if(process.env.MD_M20==="strict"||/^exec\./.test(f)||!/\.side\.html$/.test(f))return b;return b.replace(M20SIDE,(m,o,cal)=>cal+'<div class="sfoot"><span>Green and red days show that day\'s result.</span>')}
 for(const f of files){const a=rd(A,f);let b=rd(B,f);if(b!==null)b=m20(f,b);if(b!==null&&process.env.MD_M17!=="strict")b=b.replace(M17TAB,"");if(b!==null&&process.env.MD_M14!=="strict"&&/^exec\..*main\.html$/.test(f)){b=b.replace(M14CUT,"$1$2");if(process.env.MD_M16!=="strict")b=m16(b)}
   if(b===null){const v=f.split(".")[0];if(RETIRED[v]&&!(v in eB0)){retired++;console.log("  retired "+f+": "+RETIRED[v]);continue}F(f+": missing in B");continue}

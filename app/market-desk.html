@@ -1424,6 +1424,13 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .wk2 .wt-plight circle{fill:var(--acc);fill-opacity:.35}
 .wk2 .wt-plight .wt-plc{fill:var(--onacc);fill-opacity:1}
 /* END MARKET DESK M21 */
+/* MARKET DESK M22 (T-31): the collapsed left column (68 px, as the Chart tab's) on the tabs with a calendar-only column */
+@media(min-width:861px){
+.shell.lcol{grid-template-columns:68px minmax(0,1fr) 390px}
+.shell.lcol.aihide,.shell.lcol.dkwide{grid-template-columns:68px minmax(0,1fr)}
+}
+@media(min-width:861px) and (max-width:1280px){.shell.lcol{grid-template-columns:68px minmax(0,1fr)}}
+/* END MARKET DESK M22 */
 </style>
 </head>
 <body>
@@ -2325,7 +2332,7 @@ function exOverlay(force){if(!EX.chart||!EX.box)return;if(!EX.bars.length){const
 function exApply(){const rp=EX.rp;EX.bars=rp?EX.all.filter(b=>b.time<=rp.t):EX.all;if(rp&&!EX.bars.length&&EX.all.length){EX.bars=[EX.all[0]];rp.t=EX.all[0].time}exSet();exLegend();exOverlay(true);exRpUi()}
 /* Market Desk stage 1: asset picker, remembered sidebar sections, Layers menu closing, F / ] / Esc keys */
 document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches("[data-exsel]"))return;const b=document.createElement("button");b.type="button";b.dataset.exsym=t.value;b.hidden=true;t.closest("section").appendChild(b);b.click();b.remove()});
-document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("sidecal")){S.sideCal=t.open;try{localStorage.setItem("sfpSideCal",t.open?"1":"")}catch(x){}return}if(t&&t.dataset&&t.dataset.exsec){S.exSec=S.exSec||{};S.exSec[t.dataset.exsec]=t.open}},true);
+document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("sidecal")){S.sideCal=t.open;try{localStorage.setItem("sfpSideCal",t.open?"1":"")}catch(x){}if(!t.open&&S.view!=="exec"&&S.view!=="plan"){S.showCal=false;render()}return}/* MARKET DESK M22: closing collapses the column */if(t&&t.dataset&&t.dataset.exsec){S.exSec=S.exSec||{};S.exSec[t.dataset.exsec]=t.open}},true);
 document.addEventListener("pointerdown",e=>{if((S.exLay||S.exSc||S.exMore||S.exAs)&&!e.target.closest(".exlayw")){S.exLay=S.exSc=S.exMore=S.exAs=false;render()}},true);
 document.addEventListener("keydown",e=>{if(S.view!=="exec"||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;const H=DRW.hosts.ex;
   if(e.key==="f"||e.key==="F"){if(H&&H.tool)return;e.preventDefault();exFocus(!S.exFocus);return}
@@ -2812,7 +2819,7 @@ function studyMount(){const el=$("studyEl");if(el.firstChild)return;window.__sfp
 function render(){
   if(!S.loaded)return;
   const keep=keepFocus();
-  shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("exl",S.view==="exec"&&!!S.exL);elFocusLeave();shell.classList.toggle("aihide",elAiHidden());side.classList.toggle("showcal",S.showCal);
+  shell.classList.toggle("aiopen",S.aiOpen);shell.classList.toggle("navc",false);shell.classList.toggle("exl",S.view==="exec"&&!!S.exL);shell.classList.toggle("lcol",mdLColl());/* MARKET DESK M22 */elFocusLeave();shell.classList.toggle("aihide",elAiHidden());side.classList.toggle("showcal",S.showCal);
   $("mdtop").innerHTML=mdTopHtml();side.innerHTML=sideHtml();
   /* MARKET DESK M10d: no Chart desk (#dk stays hidden) and no Charts tab */const stOn=S.view==="study";main.hidden=stOn;$("studyEl").hidden=!stOn;if(stOn)studyMount();shell.classList.toggle("dkwide",S.view==="exec"||S.view==="plan"||stOn);shell.classList.toggle("wkw",S.view==="plan");
   main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():weekHtml());
@@ -2872,8 +2879,14 @@ function sideHtml(){
   const calb='<div class="cal box"><div class="ch"><button type="button" data-mon="-12" aria-label="Previous year">«</button><button type="button" data-mon="-1" aria-label="Previous month">‹</button><b>'+MONL[+mm[1]-1]+" "+mm[0]+'</b><button type="button" data-mon="1" aria-label="Next month">›</button><button type="button" data-mon="12" aria-label="Next year">»</button></div><div class="g">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>'<span class="wd">'+x+'</span>').join("")+g+'</div>'+
    '<div class="mwrap"><div class="mstat"><div><div class="k">Month</div><div class="v mono '+cls(ms.net)+'">'+fmt(ms.net)+'</div></div><div><div class="k">Trades</div><div class="v mono">'+ms.n+'</div></div><div><div class="k">Win rate</div><div class="v mono">'+ms.wr+'</div></div><div><div class="k">Avg trade</div><div class="v mono '+cls(ms.avg)+'">'+fmt(ms.avg)+'</div></div></div></div></div>';
   if(S.view==="exec")return mdLeftHtml(calb);
+  if(mdLColl())return mdLStrip();/* MARKET DESK M22 */
   return'<div class="mdlc mdlc0">'+mdCalFold(calb)+'</div>'+mdFootHtml();/* MARKET DESK M20 */
 }
+/* MARKET DESK M22 (T-31): on the tabs with a calendar-only left column, a closed fold collapses the column to a strip like the Chart tab's */
+const mdLColl=()=>S.view!=="exec"&&S.view!=="plan"&&!(S.sideCal||S.showCal);
+function mdLStrip(){const lb=S.settings&&S.settings.lastBackup;
+  return'<div class="lstrip mdls" role="group" aria-label="Left column (collapsed)"><button type="button" class="lsb lx" data-act="sidecal" aria-expanded="false" aria-label="Calendar and month stats" title="Calendar \u00b7 month stats (opens the left column)">'+exIp("cal")+'</button><span class="lfill"></span>'+
+    '<button type="button" class="lsb lbk" data-act="backup" aria-label="Back up now" title="Back up now'+(lb?' \u00b7 last '+esc(lb):"")+' \u00b7 Charts: '+esc(folder())+'">'+exIp("save")+'</button></div>'}
 function ico(n){const p={exec:'<circle cx="9" cy="9" r="6"/><circle cx="9" cy="9" r="2"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/>',cal:'<rect x="2.5" y="3.5" width="13" height="12" rx="3"/><path d="M2.5 7.5h13M6 2v3M12 2v3"/>',bars:'<path d="M3 15.5h12M5 12.5v-4M9 12.5v-8M13 12.5v-6"/>',spark:'<path d="M9 2.5l1.6 4.4 4.4 1.6-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6z"/>',list:'<path d="M6.5 5h8M6.5 9h8M6.5 13h8"/><circle cx="3.5" cy="5" r=".9"/><circle cx="3.5" cy="9" r=".9"/><circle cx="3.5" cy="13" r=".9"/>',chart:'<path d="M5 3v12M5 6h-1.5v6H5M11 5v10M11 8H9.5v4H11M14.5 3v3"/><path d="M3 15.5h12"/>',review:'<circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5M6 8h4M8 6v4"/>',grid:'<rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1"/><rect x="10" y="2.5" width="5.5" height="5.5" rx="1"/><rect x="2.5" y="10" width="5.5" height="5.5" rx="1"/><rect x="10" y="10" width="5.5" height="5.5" rx="1"/>',book:'<path d="M3 3.5h4.5a2 2 0 0 1 2 2V15a1.5 1.5 0 0 0-1.5-1.5H3z"/><path d="M15 3.5h-4.5a1.5 1.5 0 0 0-1 .5"/><path d="M15 3.5v10h-4.5"/>',study:'<path d="M3 3h12v8l-4 4H3z"/><path d="M11 15v-4h4"/><path d="M6 6.5h6M6 9.5h3"/>'}[n];return '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
 function toolsHtml(withWeek){return '<div class="tools">'+(withWeek?'<div class="pill"><button type="button" data-act="prev" aria-label="Previous week">‹</button><button type="button" data-act="today">This week</button><button type="button" data-act="next" aria-label="Next week">›</button></div>':"")+
   '<div class="pill" role="group" aria-label="Show results in"><button type="button" data-unit="usd" class="'+(S.unit==="usd"?"on":"")+'">$</button><button type="button" data-unit="r" class="'+(S.unit==="r"?"on":"")+'">R</button></div>'+
@@ -3617,6 +3630,7 @@ document.addEventListener("click",async e=>{
   if(d.act==="exl"){S.exL=!S.exL;exSave("sfpExL",S.exL);render();return}
   if(d.exbt){EXBT=d.exbt;try{localStorage.setItem("sfpExBt",EXBT)}catch(x){}if(S.exB){S.exB=false;exSave("sfpExB",false)}render();return}/* MARKET DESK M14 */
   if(d.act==="exb"){S.exB=!S.exB;exSave("sfpExB",S.exB);render();return}
+  if(d.act==="sidecal"){S.sideCal=true;try{localStorage.setItem("sfpSideCal","1")}catch(x){}render();return}/* MARKET DESK M22 */
   if(d.act==="excal"){S.exL=false;exSave("sfpExL",false);S.sideCal=true;try{localStorage.setItem("sfpSideCal","1")}catch(x){}render();return}
   if(d.wgo){if(d.wgo==="exec"){EX.sym=d.exsym;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}S.view=d.wgo==="journal"?"week":d.wgo;try{localStorage.setItem("sfpView",S.view)}catch(x){}main.scrollTop=0;render();return}
   if(d.wtog){wtToggle(d.wtog);render();return}

@@ -42,7 +42,7 @@ async function open(o){o=o||{};const errs=[];const log=(k,e)=>errs.push(k+": "+(
   const dom=new JSDOM(o.base?BHTML:HTML,{url:"https://app.local/market-desk.html",runScripts:"dangerously",pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
     const RD=w.Date;function FD(...a){if(!new.target)return new RD(clk.t).toString();return a.length?new RD(...a):new RD(clk.t)}FD.prototype=RD.prototype;FD.now=()=>clk.t;FD.UTC=RD.UTC;FD.parse=RD.parse;w.Date=FD;
     Object.defineProperty(w,"innerWidth",{value:vw,configurable:true});Object.defineProperty(w,"innerHeight",{value:o.vh||900,configurable:true});
-    w.localStorage.clear();w.localStorage.setItem("sfpView","cal");for(const k in (o.ls||{}))w.localStorage.setItem(k,o.ls[k]);
+    w.localStorage.clear();w.localStorage.setItem("sfpView","cal");for(const k in (o.ls||{}))w.localStorage.setItem(k,o.ls[k]);if(process.env.MD_M22!=="strict"&&!(o.ls&&"sfpSideCal" in o.ls))w.localStorage.setItem("sfpSideCal","1");/* M22: the left column open, as wide as before */
     const SI=w.setInterval.bind(w);w.setInterval=(f,ms,...x)=>{if(ms===60000){ticks.push(f);return 0}return SI(f,ms,...x)};
     w.LightweightCharts={createChart:()=>new Proxy({},{get:()=>()=>({})})};
     w.fetch=()=>Promise.resolve({ok:false,status:404,json:async()=>({}),text:async()=>""});

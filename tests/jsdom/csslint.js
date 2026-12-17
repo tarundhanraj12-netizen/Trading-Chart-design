@@ -115,6 +115,12 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
       if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>/^\.side \.sidecal\[open\] \.(cal|mwrap)$/.test(x)))m11Keys.add(key(r));else{bad++;F("M20 rule not rooted at the open calendar fold: "+short(r.ctx+" "+r.sel))}}
     console.log("M20 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the open calendar fold (.side .sidecal[open])")}}
+// M22 (DECISIONS T-31): the "MARKET DESK M22" block; the shell's first column at 68 px while the calendar-only left column is collapsed (.shell.lcol), desktop widths only
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M22"),j=NH.indexOf("/* END MARKET DESK M22 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&/^@media\(min-width:861px\)( and \(max-width:1280px\))?$/.test(r.ctx)&&sels.every(x=>/^\.shell\.lcol(\.aihide|\.dkwide)?$/.test(x))&&/^grid-template-columns:68px /.test(r.body||""))m11Keys.add(key(r));else{bad++;F("M22 rule not a .shell.lcol column rule in the desktop media: "+short(r.ctx+" "+r.sel))}}
+    console.log("M22 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" .shell.lcol column widths (desktop only)")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
