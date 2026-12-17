@@ -71,7 +71,7 @@ London 02:00–05:00 ET is the default. Any ✗ suggests New York 07:00–10:00 
 
 ## Collaboration protocol
 - Claude builds and ChatGPT reviews (or the reverse when Tarun says so).
-- Work in stages. Each stage ends with screenshots, test results and the new SHA-256 in `docs/MARKET_DESK_LOG.md`, then stops for Tarun's approval.
+- Work in stages. Each stage ends with screenshots, test results and the new SHA-256 in `docs/market-desk/MARKET_DESK_BUILD_LOG.md`, then stops for Tarun's approval.
 - Tested changes go straight to `main`, so both assistants read the same code (Tarun's decision, 14 Dec). Each commit message lists the change, the tests and the new SHA-256. Reviews refer to the commit, or go in `docs/reviews/<date>-<topic>.md`. A rejected change is reverted in a new commit.
 - Never commit credentials or personal journal data (see `.gitignore`). Never publish over the live app without Tarun's go-ahead.
 
@@ -88,9 +88,8 @@ London 02:00–05:00 ET is the default. Any ✗ suggests New York 07:00–10:00 
   3. Every result carries an evidence level: L0 browser / L1 local Mac / L2 artifact runtime / L3 real cTrader.
   4. Failure recovery is tested.
   5. Chart-first: no clutter.
-  6. A known-good build with a rollback path is kept (`docs/RELEASES.md`).
+  6. A known-good build with a rollback path is kept (every released zip, and git history).
   7. The technical debt register is kept (`docs/TECH_DEBT.md`).
-- **The verification authority** is `docs/MAC_RUNTIME_CHECKLIST.md`. Afterwards comes a release-readiness report: Passed / Failed / Not tested / Blocked, with evidence.
 - **Next milestone after verification: Product Finish.**
   - First a visual gap assessment with screenshots and specific proposals across all nine tabs: hierarchy, typography, spacing, component sizing, one visual system, responsive layouts.
   - No new functionality and no trading-logic changes.

@@ -16,7 +16,7 @@ You are the **coder** on the Market Desk redesign. The tech lead (the main sessi
 ## How you build
 1. **Check state first.** Record:
    - the branch and HEAD;
-   - SHA-256 of `app/journal.html` (`e371b8db…`), both `baselines/*` (`890332de…`, `304eec7d…`) and `app/market-desk.html`.
+   - SHA-256 of `app/market-desk.html`.
    
    If the candidate SHA isn't the base SHA in the brief, stop and report.
 2. **One patch script per milestone:** `design/build/mN_<name>.py`, following `design/build/m1_tokens_font.py`:

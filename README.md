@@ -1,56 +1,37 @@
-# Trading Chart design: SFP Journal "Market Desk"
+# Market Desk
 
-This is the shared workspace for Tarun's SFP Journal trading app. Claude and ChatGPT both work here: one builds and the other reviews. Tarun is the owner, and nothing ships without his approval.
+Tarun's trading desk for the Mac: week plan, chart, calendar, journal and studies in one window, with an optional
+live price feed from cTrader, zone alerts, and a connector that lets Claude read the desk. Everything runs on the Mac;
+the journal never leaves it.
 
-The current project is **Market Desk**: a live charting workspace in the journal's **Chart** tab (formerly "Execution"). It's for moving between assets, weekly analysis, and executing in the session.
+## Install
+Market Desk ships as one zip, `Market-Desk-<version>.zip`. Unzip it, open Terminal, type `bash `, drag `install.sh`
+from the unzipped folder into the window and press Return. It installs `~/Market Desk` and `~/Applications/Market Desk.app`,
+needs no internet, and running a newer zip updates the program and keeps the journal. `READ ME FIRST.txt` in the zip
+covers the optional parts and the tidy-up script. The zip holds no journal, prices, keys or settings, so it can be
+handed to someone else.
+
+Build the zip: `package/build.sh` (needs python3, zip and npm). Test it: `tests/package/test_package.sh`.
 
 ## What's here
-
 | Folder | What it is |
 |---|---|
-| `app/journal.html` | The journal app: one self-contained HTML file (plain JS, Lightweight Charts 4.1.3). |
-| `baselines/` | Frozen approved versions, for comparison only. |
-| `local-app/` | `build_local.py` + `shim.js`: they turn an app file into the local Mac version, served by `server.py` on localhost:8765. |
-| `live-feed/` | `live_feed.py`: cTrader Open API → `~/TradingCharts/live/live.json` and `live_bars.json`. Also its macOS setup script and `fake_server.py` for tests. |
-| `cbot/` | `JournalExporter.cs`: the cTrader cBot that exports the CSV price files. |
-| `docs/PROJECT_CONTEXT.md` | **Start here:** rules, process, session rules, architecture, open decisions. |
-| `docs/` | Engine audit, Market Desk spec (v3, approved), opacity audit, build log (every stage, test result and SHA-256), screenshots. |
-| `tests/` | Playwright test scripts used for each stage, with `tests/harness/reg.sh` (the full regression). |
-
-### Which file is authoritative
-| File | Role | SHA-256 |
-|---|---|---|
-| **`app/journal.html`** | **The primary development candidate. All work happens here.** Stages 1–3B, timeframes 1m–M, time-placement fixes, input validation, empty states, UX pass. | `e371b8dbf8d6c6bcdac853db3d32e54665112f826c1bc5f04d79da3620b7cb04` |
-| `baselines/journal-primary-before-ux-890332de.html` | The primary just before the UX pass, kept for comparison. | `890332de8a6134ac542cc7e7262b4df15d8f00e557683cfb0a3cbc0c1a366e4e` |
-| `baselines/journal-stage3b-approved.html` | Frozen approved baseline (Stages 1–3B, 5m–D). For comparison only; never edited. | `304eec7d1fe1f8210dbd1e7f939056c269e73c98bbeb5b3eecf794180611d870` |
-
-**Live (published) app:** 11 Dec, artifact version `1796990986-d0e5`, SHA-256 `e4f8bdb15141049f9b02c8aeea994a645b23650b510f883775e26cf816d6e955`. It is not in this repository and is not changed from here.
-
-## Status (14 Dec 2026)
-- **Stage 0:** backups. Done.
-- **Stage 1:** layout shell, compact toolbar, Panels sidebar, Layers menu, Focus Mode. Done.
-- **Stage 2:** price scale (Auto, Manual, Fit visible / week / trading day / London / New York, Reset). Done.
-- **Stage 3A:** per-drawing line and fill opacity, tool defaults. Provisionally approved.
-- **Stage 3B:** ICT Everything, Zones and Positions strength. Provisionally approved.
-- **Timeframes 1m / W / M:** built and in the primary. 1m depends on the Open API feed, which is **not yet verified with real cTrader**.
-- **Reliability pass:** time placement on all timeframes, input validation, empty states. See the log.
-- **Not verified:** the installed Mac app and the real Open API feed (`docs/MAC_RUNTIME_CHECKLIST.md`).
-- **Next stages (need approval):** drawing management, comparison, visual memory snapshots, deep history.
-
-Details: `docs/MARKET_DESK_LOG.md`.
+| `app/market-desk.html` | The app: one self-contained HTML file (plain JS, Lightweight Charts 4.1.3), fonts in `app/fonts/`. |
+| `local-app/` | `shim.js` + `build_local.py`: turn the page into the Mac version, served by `mac-app/server.py` on 127.0.0.1:8765. |
+| `mac-app/` | The app's small local server, its opener and its icon. |
+| `live-feed/` | cTrader Open API live feed (`live_feed.py`), its setup, and a fake server for tests. |
+| `monitor/` | Zone monitor: alerts when price reaches a watched zone. |
+| `connector/` | Market Desk connector for Claude (MCP server with its own sign-in). |
+| `cbot/` | cTrader cBot that exports candle files. |
+| `package/` | The zip's build script, installer and tidy-up script. |
+| `design/build/` | One patch script per app milestone, applied to the previous build. |
+| `tests/` | jsdom app tests (`tests/jsdom/run_all.sh`), monitor, connector and package tests. |
+| `docs/` | Project context, design spec, review plan, decisions, build log, design boards. |
 
 ## Rules for working here
-1. **Tarun decides.** Build only what he has approved, in stages. Show screenshots and test results, then stop for review. Never change his trading rules: session rules, zone logic, ICT calculations and recommendations change only when he states them.
-2. **Never commit secrets or personal data.** That covers cTrader / Open API credentials (they live only on the Mac in `~/.sfp-openapi/`), journal data (trades, notes, plans, screenshots), price CSVs, and live files. See `.gitignore`.
-3. **Publish straight to `main`** (Tarun's decision, 14 Dec): after each tested change, push it to `main` so both assistants always read the same code. Each commit message lists what changed, the tests run and the new SHA-256; reviews refer to the commit. Tarun reviews there, and a change he rejects is reverted in a new commit.
-4. **Keep every existing feature** and data compatibility. New stored fields must be optional, so that older copies of the app ignore them.
-5. **Back up before changing an app file.** Record the before/after SHA-256 in `docs/MARKET_DESK_LOG.md`.
-6. **Don't publish or overwrite the live app** without Tarun's explicit go-ahead.
-
-## Running the tests (summary)
-- **Build a test copy:** `tests/mkfh.sh <app file>` builds a test copy of the local app with a test hook (`window.__T`). It needs a fake home folder (default `/tmp/fh`) holding the CSVs, the calendar and `local-journal/journal-data.json`, with `server.py` running on port 8765.
-- **Live-feed tests:** use `live-feed/fake_server.py`. It needs a self-signed `cert.pem` / `key.pem` next to it, which are not committed. Make them with:
-  `openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 30 -subj /CN=localhost`
-- **Full regression:** `tests/harness/reg.sh <app file> <label>`.
-
-The paths in the scripts match Claude's workspace; adjust them for yours.
+1. **Tarun decides.** Build only what he approved, then stop for review. Never change his trading rules (sessions,
+   zone logic, ICT calculations); direction is always his own weekly bias.
+2. **Never commit secrets or personal data:** cTrader keys, Telegram or GitHub tokens, journal data, price CSVs, live
+   files. See `.gitignore`; the package build refuses data and key files too.
+3. **Every change goes through a pull request** that Tarun merges. Decisions are recorded in `DECISIONS.md`.
+4. **Keep every feature and data compatibility.** New stored fields are optional, so older copies ignore them.
