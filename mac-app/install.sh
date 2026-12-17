@@ -18,5 +18,34 @@ python3 -I "$D/build/build_local.py" "$D/build/market-desk.html" "$D/build/shim.
 chmod +x "$D/Open Market Desk.command"
 # restart the server so it serves the new version
 pkill -f "$D/server.py" 2>/dev/null || true
-echo "Installed in $D"
-open "$D/Open Market Desk.command"
+# Market Desk.app in ~/Applications: starts the server if needed and opens the app in its own window
+# (Chrome, Edge or Brave in app mode, with its own profile; otherwise the default browser)
+A="$HOME/Applications/Market Desk.app"
+rm -rf "$A"; mkdir -p "$A/Contents/MacOS"
+cat > "$A/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Market Desk</string>
+  <key>CFBundleDisplayName</key><string>Market Desk</string>
+  <key>CFBundleIdentifier</key><string>com.sfpjournal.marketdesk</string>
+  <key>CFBundleExecutable</key><string>MarketDesk</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+</dict></plist>
+PLIST
+cat > "$A/Contents/MacOS/MarketDesk" <<'APP'
+#!/bin/bash
+D="$HOME/Market Desk"; URL="http://127.0.0.1:8765/"
+if ! curl -fs -o /dev/null "$URL"; then
+  nohup /usr/bin/env python3 -I "$D/server.py" >> "$D/data/server.log" 2>&1 &
+  for i in $(seq 1 20); do sleep 0.3; curl -fs -o /dev/null "$URL" && break; done
+fi
+for B in "Google Chrome" "Microsoft Edge" "Brave Browser"; do
+  if open -Ra "$B" 2>/dev/null; then open -na "$B" --args --app="$URL" --user-data-dir="$D/data/window" --no-first-run; exit 0; fi
+done
+open "$URL"
+APP
+chmod +x "$A/Contents/MacOS/MarketDesk"
+echo "Installed: Market Desk is in your Applications folder (Finder > Go > Home > Applications), and the app files are in $D"
+open "$A"
