@@ -103,6 +103,12 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
       if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>/^(\.drwbar \.wzp(?![\w-])|\.drwbar \.btn\.wzon$|\.exw2 \.exrpn \.wz[a-z](?![\w-]))/.test(x)))m11Keys.add(key(r));else{bad++;F("M17 rule not rooted at the Watch popover or tab: "+short(r.ctx+" "+r.sel))}}
     console.log("M17 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the Watch popover (.drwbar .wzp) or the Watch tab (.exw2 .exrpn .wz*)")}}
+// M18 (DECISIONS T-27): the "MARKET DESK M18" block; each rule rooted at the Week tab (.wk2) or the Chart tab's drawing bar with an open popover
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK M18"),j=NH.indexOf("/* END MARKET DESK M18 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>/^(\.wk2 \.wt-p(line|glow|halo)$|\.exbox \.drwbar:has\(\.drwop\)$)/.test(x)))m11Keys.add(key(r));else{bad++;F("M18 rule not rooted at the Week line or the drawing bar's popover: "+short(r.ctx+" "+r.sel))}}
+    console.log("M18 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the Week line (.wk2 .wt-p*) or the drawing bar's open popover")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
