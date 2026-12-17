@@ -1,5 +1,0 @@
-Rendered jsdom outputs, base M10c c6686b38 vs M10d ea17609a: 28 base files; 18 byte-identical; 3 differ; 7 retired (no candidate view).
-retired: charts.chsym-2nd.main.html charts.chsym-2nd.side.html charts.main.html charts.side.html desk.dk.html desk.main.html desk.side.html
-differs: plan.main.html (base with data-godesk= -> data-goex= and Review's empty line reworded equals the candidate byte for byte: True; data-godesk count in base 3)
-differs: plan.wsel-2nd.main.html (base with data-godesk= -> data-goex= and Review's empty line reworded equals the candidate byte for byte: True; data-godesk count in base 3)
-differs: review.main.html (base with data-godesk= -> data-goex= and Review's empty line reworded equals the candidate byte for byte: True; data-godesk count in base 0)

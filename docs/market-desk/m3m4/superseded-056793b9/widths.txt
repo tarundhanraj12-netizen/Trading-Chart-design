@@ -1,7 +1,0 @@
-1920 1080 {"top": [0, 28, 1920, 54], "side": [0, 82, 212, 998], "main": [212, 82, 1708, 998], "exbox": [286, 146, 1606, 906], "navOverflow": 0, "tabsFullyVisible": 9, "topOverflow": 0, "pageScrollH": 0, "errors": []}
-1440 900 {"top": [0, 28, 1440, 54], "side": [0, 82, 212, 818], "main": [212, 82, 1228, 818], "exbox": [286, 146, 1126, 726], "navOverflow": 0, "tabsFullyVisible": 9, "topOverflow": 0, "pageScrollH": 0, "errors": []}
-1280 800 {"top": [0, 28, 1280, 54], "side": [0, 82, 212, 718], "main": [212, 82, 1068, 718], "exbox": [284, 146, 971, 626], "navOverflow": 0, "tabsFullyVisible": 9, "topOverflow": 0, "pageScrollH": 0, "errors": []}
-1180 800 {"top": [0, 28, 1180, 54], "side": [0, 82, 212, 718], "main": [212, 82, 968, 718], "exbox": [282, 176, 875, 596], "navOverflow": 0, "tabsFullyVisible": 9, "topOverflow": 0, "pageScrollH": 0, "errors": []}
-960 800 {"top": [0, 28, 960, 54], "side": [0, 82, 212, 718], "main": [212, 82, 748, 718], "exbox": [277, 176, 664, 596], "navOverflow": 0, "tabsFullyVisible": 9, "topOverflow": 0, "pageScrollH": 0, "errors": []}
-760 900 {"top": [0, 28, 760, 54], "side": [0, 82, 760, 68], "main": [0, 150, 760, 838], "exbox": [62, 244, 682, 696], "navOverflow": 0, "tabsFullyVisible": 9, "topOverflow": 0, "pageScrollH": 88, "errors": []}
-exit 0

@@ -1,8 +1,0 @@
-1 feed running, legend: 189 -0.01832 (-1.70%) | toolbar: Offline
-2 feed stopped 20 s, legend: C1.06189 -0.01832 (-1.70%) | toolbar: Offline
-3 corrupt live.json: page errors so far 0 | chart bars 1056 | legend: C1.06189 -0.01832 (-1.70%) | toolbar: Offline
-4 NZDUSD 15m file missing: note = No cTrader prices for NZDUSD | bars 0 | legend: NZDUSD · 15 | toolbar: Offline
-5 file back + Refresh: note =  | bars 1056
-6 GBPUSD file with 2 junk rows: bars 1055 | any NaN in candles: False
-page errors: []
-exit 0

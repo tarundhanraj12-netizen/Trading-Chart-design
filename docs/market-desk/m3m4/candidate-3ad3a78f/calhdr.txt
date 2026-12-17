@@ -1,6 +1,0 @@
-1920x1080 card [6, 88, 212, 986] gutters L/R/T/B 6 6 6 6 radius 10px | months 13 min clearL 0.4 min clearR 0.4 ellipsis 0 widest September 2027
-1440x900 card [6, 88, 212, 806] gutters L/R/T/B 6 6 6 6 radius 10px | months 13 min clearL 0.4 min clearR 0.4 ellipsis 0 widest September 2027
-1280x800 card [6, 88, 212, 706] gutters L/R/T/B 6 6 6 6 radius 10px | months 13 min clearL 0.4 min clearR 0.4 ellipsis 0 widest September 2027
-1180x800 card [6, 88, 212, 706] gutters L/R/T/B 6 6 6 6 radius 10px | months 13 min clearL 0.4 min clearR 0.4 ellipsis 0 widest September 2027
-PASS []
-exit 0

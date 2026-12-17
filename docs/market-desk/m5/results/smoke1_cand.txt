@@ -1,3 +1,0 @@
-views: [('Week', 'plan', 3572), ('Journal', 'week', 4166), ('Insights', 'insights', 887), ('Chart desk', 'desk', 0), ('Calendar', 'cal', 2258), ('Chart', 'exec', 2945), ('Charts', 'charts', 430), ('Review', 'review', 7168), ('Studies', 'study', 0)]
-errors: []
-exit 0

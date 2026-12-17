@@ -1,0 +1,46 @@
+MARKET DESK
+
+A trading desk for your Mac: week plan, chart, calendar, journal and studies in one window, with an
+optional live price feed from your own cTrader account, zone alerts, and a connector for Claude.
+Everything runs on your Mac. Your journal stays in ~/Market Desk/data and never leaves it.
+
+
+INSTALL OR UPDATE
+
+1. Open Terminal (Applications > Utilities > Terminal).
+2. Type  bash  and a space, drag install.sh from this folder into the Terminal window, and press Return.
+   (Or double-click "Install Market Desk.command". If macOS says it can't check the file, use the Terminal
+   way: it does the same thing.)
+3. Market Desk opens. It's now in your Applications folder; Spotlight finds it.
+
+Running it again updates the program and keeps your journal. It needs no internet.
+
+
+OPTIONAL PARTS (each in ~/Market Desk after installing, each with its own README)
+
+- Live prices:  live-feed/Set up cTrader Live Feed.command
+  Needs your own cTrader Open API keys (openapi.ctrader.com). They are saved only on your Mac,
+  in ~/.sfp-openapi, readable by you only.
+- Price history: cbot/JournalExporter.cs is a cTrader cBot that exports candles (in UTC) after each
+  New York close. The step that turns them into the chart's New York-time files in ~/TradingCharts/data_live,
+  and the news calendar (~/TradingCharts/forexfactory_calendar_ET.csv), are not in this package yet.
+- Zone alerts:  monitor/Set up Zone Monitor.command  (Mac notifications; Telegram optional).
+- Claude connector:  connector/Set up Claude Connector.command  (lets Claude read your desk; needs Tailscale).
+
+
+TIDY UP
+
+"Tidy Market Desk leftovers.command" lists old Market Desk install files (temporary build files, old
+downloaded copies, background jobs whose program is gone). It shows the list first and moves them to
+the Trash only if you type yes. It never touches your journal, prices, zones or saved keys.
+
+
+WHAT GOES WHERE
+
+  ~/Market Desk                  the app, its server, and the optional parts' program files
+  ~/Market Desk/data             your journal (journal-data.json) and a daily backup
+  ~/Applications/Market Desk.app the app you open
+  ~/TradingCharts                prices, the live feed's files, the zone monitor's files, the news calendar
+  ~/.sfp-openapi, ~/.sfp-monitor, ~/.market-desk-connector   saved keys, readable by you only
+
+The chart is drawn with TradingView Lightweight Charts (Apache 2.0, licence in app/).
