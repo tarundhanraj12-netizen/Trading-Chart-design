@@ -211,6 +211,9 @@ class SignIn(Base):
         self.assertEqual(s, 200)
         self.assertIn(b"claude.ai", b)
         self.assertEqual(h["X-Frame-Options"], "DENY")
+        # the page's form-action has to let the browser follow the redirect back to Claude
+        fa = [d.strip() for d in h["Content-Security-Policy"].split(";") if d.strip().startswith("form-action")][0]
+        self.assertIn("https://claude.ai", fa.split())
 
     def test_lockout_after_five_wrong_passcodes(self):
         _, c = self.register()
