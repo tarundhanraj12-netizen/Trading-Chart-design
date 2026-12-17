@@ -1,0 +1,447 @@
+"""Market Desk connector tests: made-up prices and a made-up journal in a scratch home folder (no market data, no network
+beyond 127.0.0.1). Run:  python3 -m unittest discover -s tests/connector -v
+Covers the sign-in (OAuth 2.1 + PKCE, passcode lockout, token expiry and rotation), the MCP messages, every tool, and
+watch changes both through Market Desk's own server (mac-app/server.py, started here on a spare port) and into the file."""
+import base64, calendar, hashlib, http.client, json, os, shutil, socket, subprocess, sys, tempfile, threading, time, unittest
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "connector"))
+
+TMP = tempfile.mkdtemp(prefix="mdc-test-")
+os.environ.update(MDC_HOME=TMP, MDC_CONF=os.path.join(TMP, "conf"), MDC_QUIET="1", MDC_NOW="2026-12-15 10:00",
+                  MDC_NOW_UTC=str(calendar.timegm((2026, 12, 15, 15, 0, 5))), MDC_APP_URL="http://127.0.0.1:9")
+import market_desk_mcp as M  # noqa: E402
+
+PASS = "correct horse battery"
+CB = "https://claude.ai/api/mcp/auth_callback"
+NOW = calendar.timegm((2026, 12, 15, 15, 0, 5))
+
+
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+
+def w(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def csv15(code, start, n, p0):
+    rows = ["time_et,open,high,low,close"]
+    t = calendar.timegm(start)
+    for i in range(n):
+        o = p0 + i
+        rows.append("%s,%s,%s,%s,%s" % (M.wstr(t + i * 900), o, o + 2, o - 1, o + 1))
+    w(os.path.join(TMP, "TradingCharts", "data_live", code + "_15m_ET.csv"), "\n".join(rows) + "\n")
+
+
+DRAW_GOLD = {"type": "rect", "sym": "XAUUSD", "p1": 2650, "p2": 2640.5, "t1": calendar.timegm((2026, 12, 14, 9, 0, 0)),
+             "t2": calendar.timegm((2026, 12, 14, 13, 0, 0)), "color": "#2962ff", "text": "H1 demand"}
+DRAW_EU = {"type": "rect", "sym": "EURUSD", "p1": 1.0510, "p2": 1.0490, "t1": calendar.timegm((2026, 11, 2, 9, 0, 0)),
+           "t2": calendar.timegm((2026, 11, 2, 10, 0, 0)), "text": "old"}
+STORE = {
+    "settings/app": {"assets": ["EURUSD", "XAUUSD", "US100"], "folder": "~/SFP Journal"},
+    "drawings/dG": DRAW_GOLD, "drawings/dE": DRAW_EU,
+    "drawings/dL": {"type": "hline", "sym": "XAUUSD", "p": 2700},
+    "watchzones/wz1": {"did": "dG", "sym": "XAUUSD", "dir": "bull", "ctf": "1h", "news": "auto", "exp": "fri", "label": "H1 demand",
+                       "tf": "h1", "created": "2026-12-14 13:05", "on": True, "inv": False, "rev": 0, "cycle": 0, "hl": [2650, 2640.5]},
+    "weeks/2026-12-14": {"plans": {"XAUUSD": {"bias": "long", "note": "buy dips into H1 demand"}}, "events": "CPI Tue",
+                         "shot": "data:image/png;base64," + "A" * 5000},
+    "trades/t1": {"date": "2026-12-08", "time": "08:15", "asset": "XAUUSD", "side": "long", "r": "2"},
+    "trades/t2": {"date": "2026-12-11", "time": "09:40", "asset": "EURUSD", "side": "short", "r": "-1"},
+    "trades/t0": {"date": "2026-10-01", "time": "09:00", "asset": "EURUSD", "side": "long", "r": "1"},
+}
+
+
+def make_home():
+    tc = lambda *a: os.path.join(TMP, "TradingCharts", *a)
+    w(tc("live", "live.json"), json.dumps({"_utc": (NOW - 2) * 1000, "_t": "2026-12-15 10:00:03", "_src": "openapi",
+        "GC": {"bid": 2655.1, "ask": 2655.5, "t": "2026-12-15 10:00:03",
+               "bar1": {"t": "2026-12-15 10:00", "o": 2655, "h": 2656, "l": 2654, "c": 2655.3},
+               "bar5": {"t": "2026-12-15 10:00", "o": 2655, "h": 2656, "l": 2654, "c": 2655.3},
+               "bar15": {"t": "2026-12-15 10:00", "o": 2655, "h": 2656, "l": 2654, "c": 2655.3}},
+        "EURUSD": {"bid": 1.0500, "ask": 1.0502, "t": "2026-12-15 10:00:01", "bar15": {"t": "2026-12-15 10:00", "o": 1.05, "h": 1.0503, "l": 1.0499, "c": 1.0501}}}))
+    w(tc("live", "live_bars.json"), json.dumps({"_utc": (NOW - 30) * 1000, "GC": {"m1": [], "m5": [],
+        "m15": [["2026-12-15 09:30", 9000, 9001, 8999, 9000.5], ["2026-12-15 09:45", 9000.5, 9002, 9000, 9001]]}}))
+    csv15("GC", (2026, 12, 15, 4, 0, 0), 24, 2600)   # 04:00 .. 09:45, live_bars replaces 09:30 and 09:45
+    w(tc("monitor", "state.json"), json.dumps({"feed": {"ok": True}, "zones": {"wz1": {"status": "PRICE_ENTERED_ZONE", "rev": 0,
+        "cycle": 0, "detail": "entered at 09:12"}}}))
+    w(tc("monitor", "alerts.jsonl"), "\n".join(json.dumps(x) for x in [
+        {"key": "a1", "code": "GC", "label": "old", "confirmed": "2026-12-12 10:00", "sent": {"mac": {"ok": True}}},
+        {"key": "a2", "code": "GC", "label": "H1 demand", "confirmed": "2026-12-15 09:00", "late": False}]) + "\n")
+    w(tc("forexfactory_calendar_ET.csv"), "date,time,ccy,impact,event,forecast,previous\n"
+      "2026-12-15,08:30,USD,High,CPI m/m,0.3%,0.2%\n2026-12-15,04:00,EUR,High,German ZEW,10,7\n"
+      "2026-12-15,10:00,USD,Medium,Business Inventories,,\n2026-12-16,14:00,USD,High,FOMC Statement,,\n"
+      "2026-12-17,10:30,All,Medium,Crude Oil Inventories,,\n")
+    w(os.path.join(TMP, "Market Desk", "data", "journal-data.json"), json.dumps(STORE))
+
+
+def call(port, method, path, body=None, headers=None):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    if isinstance(body, dict) and (headers or {}).get("Content-Type") == "application/x-www-form-urlencoded":
+        body = urllib.parse.urlencode(body)
+    elif isinstance(body, (dict, list)):
+        body = json.dumps(body)
+    c.request(method, path, body=body, headers=headers or {})
+    r = c.getresponse()
+    data = r.read()
+    c.close()
+    return r.status, dict(r.getheaders()), data
+
+
+FORM = {"Content-Type": "application/x-www-form-urlencoded"}
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        make_home()
+        salt = "00" * 16
+        M.save_private("config.json", {"public_url": "https://desk.example.ts.net", "salt": salt, "iter": 1000,
+                                       "pass": M.pass_hash(PASS, salt, 1000), "port": 0})
+        M.save_private("auth.json", {})
+        cls.srv = M.ThreadingHTTPServer(("127.0.0.1", 0), M.H)
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    # ---- sign-in helpers
+    def register(self, uris=(CB,)):
+        s, _, b = call(self.port, "POST", "/register", {"redirect_uris": list(uris), "client_name": "Claude"}, {"Content-Type": "application/json"})
+        return s, json.loads(b)
+
+    def sign_in(self):
+        _, c = self.register()
+        ver = base64.urlsafe_b64encode(os.urandom(40)).rstrip(b"=").decode()
+        ch = base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).rstrip(b"=").decode()
+        q = {"response_type": "code", "client_id": c["client_id"], "redirect_uri": CB, "code_challenge": ch,
+             "code_challenge_method": "S256", "state": "xyz", "resource": "https://desk.example.ts.net/mcp"}
+        s, h, _ = call(self.port, "POST", "/authorize", dict(q, passcode=PASS), FORM)
+        self.assertEqual(s, 302)
+        loc = urllib.parse.urlsplit(h["Location"])
+        qs = dict(urllib.parse.parse_qsl(loc.query))
+        s, _, b = call(self.port, "POST", "/token", {"grant_type": "authorization_code", "code": qs["code"], "redirect_uri": CB,
+                                                      "client_id": c["client_id"], "code_verifier": ver}, FORM)
+        self.assertEqual(s, 200, b)
+        return json.loads(b), c, q, ver, qs
+
+    def tok(self):
+        if not getattr(type(self), "_tok", None):
+            type(self)._tok = self.sign_in()[0]["access_token"]
+        return type(self)._tok
+
+    def rpc(self, method, params=None, id_=1):
+        s, _, b = call(self.port, "POST", "/mcp", {"jsonrpc": "2.0", "id": id_, "method": method, "params": params or {}},
+                       {"Content-Type": "application/json", "Authorization": "Bearer " + self.tok(),
+                        "Accept": "application/json, text/event-stream"})
+        self.assertEqual(s, 200, b)
+        return json.loads(b)
+
+    def tool(self, name, **args):
+        r = self.rpc("tools/call", {"name": name, "arguments": args})["result"]
+        return r if r["isError"] else r["structuredContent"]
+
+
+class SignIn(Base):
+    def test_metadata(self):
+        s, _, b = call(self.port, "GET", "/.well-known/oauth-authorization-server")
+        m = json.loads(b)
+        self.assertEqual(m["issuer"], "https://desk.example.ts.net")
+        self.assertEqual(m["code_challenge_methods_supported"], ["S256"])
+        self.assertIn("none", m["token_endpoint_auth_methods_supported"])
+        for p in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
+            r = json.loads(call(self.port, "GET", p)[2])
+            self.assertEqual(r["resource"], "https://desk.example.ts.net/mcp")
+            self.assertEqual(r["authorization_servers"], ["https://desk.example.ts.net"])
+
+    def test_no_token_is_401_with_pointer(self):
+        s, h, _ = call(self.port, "POST", "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, {"Content-Type": "application/json"})
+        self.assertEqual(s, 401)
+        self.assertIn('resource_metadata="https://desk.example.ts.net/.well-known/oauth-protected-resource"', h["WWW-Authenticate"])
+        s, h, _ = call(self.port, "POST", "/mcp", "{}", {"Authorization": "Bearer nope"})
+        self.assertEqual(s, 401)
+        self.assertIn('error="invalid_token"', h["WWW-Authenticate"])
+
+    def test_register_only_claude_callbacks(self):
+        self.assertEqual(self.register(["https://evil.example/cb"])[0], 400)
+        self.assertEqual(self.register(["http://192.168.1.5:3000/callback"])[0], 400)
+        s, c = self.register(["http://localhost:51234/callback"])
+        self.assertEqual(s, 201)
+        self.assertEqual(c["token_endpoint_auth_method"], "none")
+
+    def test_full_flow_refresh_rotation_and_reuse(self):
+        t, c, q, ver, qs = self.sign_in()
+        self.assertEqual(qs["state"], "xyz")
+        self.assertEqual(qs["iss"], "https://desk.example.ts.net")
+        self.assertEqual(t["token_type"], "Bearer")
+        self.assertTrue(M.token_ok(t["access_token"]))
+        # a code works once
+        s, _, _ = call(self.port, "POST", "/token", {"grant_type": "authorization_code", "code": qs["code"], "redirect_uri": CB,
+                                                      "client_id": c["client_id"], "code_verifier": ver}, FORM)
+        self.assertEqual(s, 400)
+        # refresh rotates: the new one works, the old one is used up
+        s, _, b = call(self.port, "POST", "/token", {"grant_type": "refresh_token", "refresh_token": t["refresh_token"],
+                                                      "client_id": c["client_id"]}, FORM)
+        self.assertEqual(s, 200)
+        t2 = json.loads(b)
+        self.assertNotEqual(t2["refresh_token"], t["refresh_token"])
+        s, _, b = call(self.port, "POST", "/token", {"grant_type": "refresh_token", "refresh_token": t["refresh_token"]}, FORM)
+        self.assertEqual((s, json.loads(b)["error"]), (400, "invalid_grant"))
+
+    def test_wrong_verifier_and_wrong_redirect(self):
+        _, c = self.register()
+        ch = base64.urlsafe_b64encode(hashlib.sha256(b"right").digest()).rstrip(b"=").decode()
+        q = {"response_type": "code", "client_id": c["client_id"], "redirect_uri": CB, "code_challenge": ch, "code_challenge_method": "S256"}
+        s, h, _ = call(self.port, "POST", "/authorize", dict(q, passcode=PASS), FORM)
+        code = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(h["Location"]).query))["code"]
+        s, _, _ = call(self.port, "POST", "/token", {"grant_type": "authorization_code", "code": code, "redirect_uri": CB,
+                                                      "client_id": c["client_id"], "code_verifier": "wrong"}, FORM)
+        self.assertEqual(s, 400)
+        s, _, b = call(self.port, "GET", "/authorize?" + urllib.parse.urlencode(dict(q, redirect_uri="https://evil.example/cb")))
+        self.assertEqual(s, 400)
+        s, _, b = call(self.port, "GET", "/authorize?" + urllib.parse.urlencode(dict(q, code_challenge_method="plain")))
+        self.assertEqual(s, 400)
+        s, h, b = call(self.port, "GET", "/authorize?" + urllib.parse.urlencode(q))
+        self.assertEqual(s, 200)
+        self.assertIn(b"claude.ai", b)
+        self.assertEqual(h["X-Frame-Options"], "DENY")
+
+    def test_lockout_after_five_wrong_passcodes(self):
+        _, c = self.register()
+        q = {"response_type": "code", "client_id": c["client_id"], "redirect_uri": CB, "code_challenge": "x" * 43, "code_challenge_method": "S256"}
+        try:
+            for _ in range(5):
+                self.assertEqual(call(self.port, "POST", "/authorize", dict(q, passcode="wrong"), FORM)[0], 401)
+            s, _, b = call(self.port, "POST", "/authorize", dict(q, passcode=PASS), FORM)
+            self.assertEqual(s, 401)
+            self.assertIn(b"15 minutes", b)
+        finally:
+            M.FAILS.update(n=0, until=0)
+
+    def test_expired_access_token(self):
+        t = self.sign_in()[0]["access_token"]
+        db = M.auth_db()
+        db["access"][M.h(t)]["exp"] = NOW - 1
+        M.save_private("auth.json", db)
+        self.assertFalse(M.token_ok(t))
+
+
+class Protocol(Base):
+    def test_initialize_and_list(self):
+        r = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+        self.assertEqual(r["result"]["protocolVersion"], "2025-06-18")
+        self.assertIn("tools", r["result"]["capabilities"])
+        r = self.rpc("initialize", {"protocolVersion": "1999-01-01"})
+        self.assertEqual(r["result"]["protocolVersion"], M.PROTOCOLS[0])
+        names = [t["name"] for t in self.rpc("tools/list")["result"]["tools"]]
+        self.assertEqual(names, ["market_status", "get_price", "get_candles", "list_zones", "get_alerts", "get_week_plan",
+                                 "get_journal", "get_news", "watch_zone", "change_watch"])
+        for t in self.rpc("tools/list")["result"]["tools"]:
+            self.assertEqual(t["inputSchema"]["type"], "object")
+            self.assertIn("readOnlyHint", t["annotations"])
+
+    def test_notification_unknown_and_ping(self):
+        s, _, _ = call(self.port, "POST", "/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                       {"Authorization": "Bearer " + self.tok()})
+        self.assertEqual(s, 202)
+        self.assertEqual(self.rpc("ping")["result"], {})
+        self.assertEqual(self.rpc("nope/nope")["error"]["code"], -32601)
+        self.assertEqual(self.rpc("tools/call", {"name": "nope"})["error"]["code"], -32602)
+        s, _, _ = call(self.port, "GET", "/mcp")
+        self.assertEqual(s, 405)
+
+
+class Reading(Base):
+    def test_status(self):
+        r = self.tool("market_status")
+        self.assertTrue(r["live_feed"]["running"])
+        self.assertEqual(r["journal"], "journal file")
+        self.assertEqual(r["markets"], ["EURUSD", "XAUUSD", "US100"])
+
+    def test_price(self):
+        r = self.tool("get_price", symbol="gold")
+        p = r["prices"][0]
+        self.assertEqual((p["symbol"], p["bid"], p["ask"], p["mid"]), ("XAUUSD", 2655.1, 2655.5, 2655.3))
+        self.assertIn("running_15m", p)
+        self.assertFalse(r["stale"])
+        r = self.tool("get_price")
+        self.assertEqual([p["symbol"] for p in r["prices"]], ["EURUSD", "XAUUSD", "US100"])
+        self.assertIn("error", r["prices"][2])
+        self.assertTrue(self.tool("get_price", symbol="BTC")["isError"])
+
+    def test_candles(self):
+        r = self.tool("get_candles", symbol="XAUUSD", timeframe="15m", count=4)
+        c = r["candles"]
+        self.assertEqual([x["t"] for x in c], ["2026-12-15 09:15", "2026-12-15 09:30", "2026-12-15 09:45", "2026-12-15 10:00"])
+        self.assertEqual(c[1]["c"], 9000.5)          # live bars replace the file's candle
+        self.assertTrue(c[-1]["running"])
+        self.assertNotIn("running", c[-2])
+        h = self.tool("get_candles", symbol="XAUUSD", timeframe="1h", count=3)["candles"]
+        self.assertEqual([x["t"] for x in h], ["2026-12-15 08:00", "2026-12-15 09:00", "2026-12-15 10:00"])
+        self.assertEqual(h[1]["h"], 9002)
+        h4 = self.tool("get_candles", symbol="XAUUSD", timeframe="4H")["candles"]
+        self.assertEqual([x["t"] for x in h4], ["2026-12-15 02:00", "2026-12-15 06:00", "2026-12-15 10:00"])   # gold's 4H starts 18:00 ET
+        self.assertTrue(h4[-1]["running"])
+        self.assertTrue(self.tool("get_candles", symbol="EURUSD", timeframe="2h")["isError"])
+
+    def test_zones(self):
+        r = self.tool("list_zones")
+        z = r["zones"]
+        self.assertEqual([x["drawing_id"] for x in z], ["dG"])          # the November EURUSD box is older than 10 days
+        g = z[0]
+        self.assertEqual((g["high"], g["low"]), (2650, 2640.5))
+        self.assertEqual(g["price_vs_zone"]["where"], "above")
+        self.assertAlmostEqual(g["price_vs_zone"]["distance"], 5.3)
+        self.assertEqual(g["watch"]["status"], "In the zone")
+        self.assertEqual(g["watch"]["direction"], "bullish")
+        r = self.tool("list_zones", symbol="EURUSD", days=90)
+        self.assertEqual(r["zones"][0]["price_vs_zone"]["where"], "inside")
+
+    def test_alerts(self):
+        r = self.tool("get_alerts")
+        self.assertEqual([a["key"] for a in r["alerts"]], ["a2", "a1"])
+        self.assertNotIn("sent", r["alerts"][1])
+
+    def test_week_plan(self):
+        r = self.tool("get_week_plan")
+        self.assertEqual(r["week_of"], "2026-12-14")
+        self.assertEqual(r["week"]["plans"]["XAUUSD"]["bias"], "long")
+        self.assertEqual(r["week"]["shot"], "(picture left out)")
+        self.assertIsNone(self.tool("get_week_plan", week="2026-12-20")["plan"])   # a Sunday belongs to the next week
+
+    def test_journal(self):
+        r = self.tool("get_journal")
+        self.assertEqual([t["id"] for t in r["trades"]], ["t1", "t2"])
+        self.assertEqual(r["summary"], {"trades": 2, "with_r": 2, "total_r": 1.0, "wins": 1, "losses": 1})
+        self.assertEqual(len(self.tool("get_journal", symbol="EURUSD", days=120)["trades"]), 2)
+
+    def test_news(self):
+        r = self.tool("get_news")
+        self.assertEqual([e["event"] for e in r["events"]], ["CPI m/m", "German ZEW"])
+        r = self.tool("get_news", symbol="XAUUSD")
+        self.assertEqual([e["event"] for e in r["events"]], ["CPI m/m"])
+        r = self.tool("get_news", when="week", currencies="USD", impact="all")
+        self.assertEqual(len(r["events"]), 3)
+        r = self.tool("get_news", when="week", symbol="oil", impact="medium")
+        self.assertIn("Crude Oil Inventories", [e["event"] for e in r["events"]])
+        self.assertIn("only goes up to", self.tool("get_news", when="2026-12-22")["note"])
+
+
+class Watching(Base):
+    """Watch changes with Market Desk closed: straight into the journal file, like the app would."""
+
+    def setUp(self):
+        make_home()
+
+    def journal(self):
+        with open(os.path.join(TMP, "Market Desk", "data", "journal-data.json")) as f:
+            return json.load(f)
+
+    def zones_file(self):
+        with open(os.path.join(TMP, "TradingCharts", "monitor", "zones.json")) as f:
+            return json.load(f)
+
+    def test_new_watch_matches_app_format(self):
+        r = self.tool("watch_zone", drawing_id="dE", direction="short", confirm_on="15m", label="EU supply")
+        wid = r["watch_id"]
+        rec = self.journal()["watchzones/" + wid]
+        self.assertEqual({k: rec[k] for k in ("did", "sym", "dir", "ctf", "news", "exp", "label", "created", "on", "inv", "rev", "cycle")},
+                         {"did": "dE", "sym": "EURUSD", "dir": "bear", "ctf": "15m", "news": "auto", "exp": "fri", "label": "EU supply",
+                          "created": "2026-12-15 10:00", "on": True, "inv": False, "rev": 0, "cycle": 0})
+        z = self.zones_file()
+        self.assertEqual(z["_v"], 1)
+        self.assertEqual(z["_cal"], "~/TradingCharts/forexfactory_calendar_ET.csv")
+        e = [x for x in z["zones"] if x["id"] == wid][0]
+        self.assertEqual(list(e), ["id", "did", "sym", "hi", "lo", "dir", "ctf", "tf", "label", "created", "exp", "on", "inv", "rev", "cycle", "news"])
+        self.assertEqual((e["hi"], e["lo"], e["exp"]), (1.051, 1.049, ""))
+        self.assertTrue(os.path.exists(os.path.join(TMP, "Market Desk", "data", "backups")))
+        # the monitor's own reader accepts it
+        sys.path.insert(0, os.path.join(ROOT, "monitor"))
+        import zone_engine as E
+        zs, warn = E.load_zones(z)
+        self.assertEqual(warn, [])
+        self.assertEqual(zs[wid]["dir"], "bear")
+        self.assertTrue(self.tool("market_status")["watch_file_matches_journal"])
+
+    def test_change_direction_new_cycle_and_actions(self):
+        r = self.tool("watch_zone", drawing_id="dG", direction="bearish")
+        self.assertEqual(r["watch_id"], "wz1")
+        self.assertIn("new cycle", r["done"])
+        self.assertEqual(self.journal()["watchzones/wz1"]["rev"], 1)
+        self.tool("change_watch", watch_id="wz1", action="pause")
+        self.assertFalse(self.journal()["watchzones/wz1"]["on"])
+        self.assertFalse(self.zones_file()["zones"][0]["on"])
+        self.tool("change_watch", watch_id="wz1", action="invalidate")
+        self.assertTrue(self.zones_file()["zones"][0]["inv"])
+        self.tool("change_watch", watch_id="wz1", action="reset")
+        w = self.journal()["watchzones/wz1"]
+        self.assertEqual((w["cycle"], w["inv"], w["on"]), (1, False, True))
+        self.tool("change_watch", watch_id="wz1", action="stop")
+        self.assertNotIn("watchzones/wz1", self.journal())
+        self.assertEqual(self.zones_file()["zones"], [])
+        self.assertTrue(self.tool("change_watch", watch_id="wz1", action="pause")["isError"])
+
+    def test_moved_edges_bump_rev(self):
+        st = self.journal()
+        st["drawings/dG"]["p1"] = 2660
+        w(os.path.join(TMP, "Market Desk", "data", "journal-data.json"), json.dumps(st))
+        self.tool("change_watch", watch_id="wz1", action="pause")
+        z = self.zones_file()["zones"][0]
+        self.assertEqual((z["hi"], z["rev"]), (2660, 1))
+        self.assertEqual(self.journal()["watchzones/wz1"]["hl"], [2660, 2640.5])
+
+    def test_refusals(self):
+        self.assertTrue(self.tool("watch_zone", drawing_id="dL", direction="bullish")["isError"])   # a line, not a box
+        r = self.tool("watch_zone", drawing_id="dG", direction="")
+        self.assertTrue(r["isError"])
+        self.assertIn("bias", r["content"][0]["text"])
+        self.assertTrue(self.tool("watch_zone", drawing_id="dG", direction="bull", confirm_on="4h")["isError"])
+
+
+class WatchingThroughApp(Base):
+    """Watch changes while Market Desk runs: through its own server (mac-app/server.py), which holds the newest copy."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.app_dir = tempfile.mkdtemp(prefix="mdc-app-", dir=TMP)
+        shutil.copy(os.path.join(ROOT, "mac-app", "server.py"), cls.app_dir)
+        w(os.path.join(cls.app_dir, "data", "journal-data.json"), json.dumps(STORE))
+        cls.app_port = free_port()
+        cls.proc = subprocess.Popen([sys.executable, "-I", os.path.join(cls.app_dir, "server.py")],
+                                    env=dict(os.environ, MD_PORT=str(cls.app_port), HOME=TMP), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", cls.app_port), 0.2).close(); break
+            except OSError:
+                time.sleep(0.1)
+        os.environ["MDC_APP_URL"] = "http://127.0.0.1:%d" % cls.app_port
+
+    @classmethod
+    def tearDownClass(cls):
+        os.environ["MDC_APP_URL"] = "http://127.0.0.1:9"
+        cls.proc.terminate(); cls.proc.wait(5)
+        super().tearDownClass()
+
+    def test_watch_goes_through_the_app(self):
+        self.assertEqual(self.tool("market_status")["journal"], "Market Desk app")
+        r = self.tool("watch_zone", drawing_id="dE", direction="bullish", confirm_on="5m", expires="never")
+        self.assertIn("through the open app", r["note"])
+        _, _, b = call(self.app_port, "GET", "/api/data", headers={"Host": "127.0.0.1"})
+        rec = json.loads(b)["watchzones/" + r["watch_id"]]
+        self.assertEqual((rec["dir"], rec["ctf"], rec["exp"]), ("bull", "5m", "never"))
+        with open(os.path.join(self.app_dir, "data", "journal-data.json")) as f:
+            self.assertIn("watchzones/" + r["watch_id"], json.load(f))
+        with open(os.path.join(TMP, "TradingCharts", "monitor", "zones.json")) as f:
+            z = [x for x in json.load(f)["zones"] if x["id"] == r["watch_id"]][0]
+        self.assertEqual(z["exp"], "never")
+
+
+if __name__ == "__main__":
+    unittest.main()
