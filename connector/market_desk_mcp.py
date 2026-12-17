@@ -1059,8 +1059,15 @@ class H(BaseHTTPRequestHandler):
         host = urllib.parse.urlsplit(q["redirect_uri"]).hostname or "?"
         page = PAGE % {"who": html.escape(cl["name"]), "host": html.escape(host), "hidden": hidden,
                        "err": '<p class="e">%s</p>' % html.escape(err) if err else ""}
+        # form-action must also allow Claude's return address: browsers apply it to the redirect that follows
+        # the form, so 'self' alone stops the sign-in on this page after the passcode is accepted.
+        ru = urllib.parse.urlsplit(q["redirect_uri"])
+        back = "%s://%s" % (ru.scheme, ru.netloc)
+        if ru.hostname in ("claude.ai", "claude.com"):
+            back = "https://claude.ai https://claude.com"
         return self.out(200 if not err else 401, page.encode(), "text/html; charset=utf-8",
-                        {"X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"})
+                        {"X-Frame-Options": "DENY", "Content-Security-Policy":
+                         "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' %s; frame-ancestors 'none'" % back})
 
     def authorize_post(self):
         q = dict(urllib.parse.parse_qsl(self.body(16 * 1024).decode("utf-8", "replace")))
