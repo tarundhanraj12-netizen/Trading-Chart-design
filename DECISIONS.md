@@ -167,3 +167,8 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Watch changes** use the app's own record shape and rules (rev + 1 on a direction or timeframe change, cycle + 1 on reset) and rewrite `~/TradingCharts/monitor/zones.json` in wzSync's format from the whole journal, so the monitor sees them without the app open. Market Desk stays the main writer of that file; an open app window needs a reload to show a change made from chat.
 - **Not moved:** no change to the app, the monitor or the live feed. Cloud hosting waits for his yes (cost, sign-up, and his cTrader keys on a server).
 - **Runs on his Mac first** (his pick, 17 Dec): the setup script turns on Tailscale Funnel (port 443 to 127.0.0.1:8766) and fills in the Mac's ts.net address; it only works while the Mac is awake.
+
+## T-37 · Market Desk gets its own app icon (17 Dec 2026)
+- **Asked by Tarun:** "give an icon to the app".
+- **Decision:** the app's own "M" mark from its top-left logo (same paths and blue gradient, #3AA8FF to #1663D6, with the lighter #229AFA peak), on a dark navy tile in the app's dark theme (#05090E); his pick over a first draft with candles and a zone box. `mac-app/icon/make_icon.py` draws it (Pillow, numpy); `MarketDesk.icns` (16 to 1024 px) goes into `Market Desk.app/Contents/Resources` when `mac-app/install.sh` runs, named in Info.plist as CFBundleIconFile. Waits for his OK on the preview before merging.
+- **Not changed:** the app page itself. The app window opens in Chrome's app mode, so the window's own Dock tile can still show the browser's icon; the icon is on Market Desk.app in Applications and in Finder.
