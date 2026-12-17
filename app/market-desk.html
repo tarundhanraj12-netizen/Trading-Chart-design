@@ -1411,6 +1411,16 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2 .exrpn .wzs.bad{color:var(--warn)}
 .exw2 .exrpn .wzb{display:flex;flex-wrap:wrap;gap:4px}
 /* END MARKET DESK M17 */
+/* MARKET DESK M18 (T-27): the Week tab's main lane line in the theme's blue with a soft glow, a glowing head while prices are live;
+   the drawing bar on the Chart tab lets an open popover (Watch, Opacity) show instead of clipping it */
+.wk2 .wt-pline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.wk2 .wt-pglow{fill:none;stroke:var(--acc);stroke-width:6;stroke-opacity:.3;stroke-linejoin:round;stroke-linecap:round;filter:blur(3px)}
+.wk2 .wt-phalo{fill:var(--acc);opacity:.5;filter:blur(4px)}
+.exbox .drwbar:has(.drwop){overflow:visible}
+/* END MARKET DESK M18 */
+/* MARKET DESK M20 (T-29): the calendar fold at the bottom of every tab's left column; on narrow screens an open fold shows its calendar */
+.side .sidecal[open] .cal,.side .sidecal[open] .mwrap{display:block}
+/* END MARKET DESK M20 */
 </style>
 </head>
 <body>
@@ -1420,7 +1430,7 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 <div id="layer"></div>
 <script>
 {
-const DEFAULT_ASSETS=["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCHF","NZDUSD","XAUUSD","USOIL","US100","US500","US30"];
+const DEFAULT_ASSETS=["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCHF","NZDUSD","XAUUSD","USOIL","US100","US500","US30","DXY"];/* MARKET DESK M18: DXY */
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MONL=["January","February","March","April","May","June","July","August","September","October","November","December"],WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const $=id=>document.getElementById(id);
 const shell=$("shell"),side=$("side"),main=$("main"),aiEl=$("ai"),layer=$("layer");
@@ -1754,8 +1764,10 @@ function mdFlowStrip(){const a=EX.sym||"",L=mdFlow(a);MDFS=mdFlowSig(a,L);
 function mdLeftHtml(calb){const lb=S.settings&&S.settings.lastBackup;
   return'<button type="button" class="lcb" data-act="exl" aria-expanded="true" aria-label="Collapse the left panel" title="Collapse the left panel">'+exIp("lc")+'</button>'+
     '<div class="mdlc">'+mdWlCard()+mdFlowCard()+'<div class="mkd"></div>'+mdLinksCard()+
-    '<details class="sidecal mdfold"'+(S.sideCal?" open":"")+'><summary class="mdsum"><span>'+exIp("cal")+'Calendar \u00b7 month stats</span>'+mdLi("right",13)+'</summary>'+calb+'<p class="mdnote">Green and red days show that day\'s result.</p></details></div>'+
-    '<div class="sfoot mdft"><span>Charts: '+esc(folder())+'</span><span><button type="button" class="link" data-act="backup" style="padding:0">Back up now</button>'+(lb?' \u00b7 last '+esc(lb):"")+'</span></div>'}
+    mdCalFold(calb)+'</div>'+mdFootHtml()}
+/* MARKET DESK M20 (T-29): the calendar fold and the footer, on the Chart tab's left panel and at the bottom of every other tab's left column */
+function mdCalFold(calb){return'<details class="sidecal mdfold"'+(S.sideCal||S.showCal?" open":"")+'><summary class="mdsum"><span>'+exIp("cal")+'Calendar \u00b7 month stats</span>'+mdLi("right",13)+'</summary>'+calb+'<p class="mdnote">Green and red days show that day\'s result.</p></details>'}
+function mdFootHtml(){const lb=S.settings&&S.settings.lastBackup;return'<div class="sfoot mdft"><span>Charts: '+esc(folder())+'</span><span><button type="button" class="link" data-act="backup" style="padding:0">Back up now</button>'+(lb?' \u00b7 last '+esc(lb):"")+'</span></div>'}
 /* positions or the calendar can arrive while the Chart tab is open: rebuild only the workflow rows, and only when a state or sub-line changed */
 function mdFlowLive(){if(S.view!=="exec"||document.hidden)return;const box=document.querySelectorAll("#side [data-mdflow]");if(!box.length)return;if([...box].some(x=>x.contains(document.activeElement)))return;const a=EX.sym||"",L=mdFlow(a),sig=mdFlowSig(a,L);if(sig===MDFS)return;MDFS=sig;
   box.forEach(el=>{el.innerHTML=el.getAttribute("data-mdflow")==="strip"?mdFlowStripRows(a,L):mdFlowRows(a,L)})}
@@ -2633,7 +2645,7 @@ async function exMount(){const slot=$("exSlot");if(!slot)return;dkSubscribe();
   try{await dkLib()}catch(e){slot.insertAdjacentHTML("beforeend",'<p class="m">Couldn’t load the chart library.</p>');return}
   if(!EX.chart){/* MARKET DESK M10d: Chart tab axis text = --ink2 (Tarun: the dimmer grey) */const bg=MC("--plot"),fg=MC("--ink2");
     EX.chart=LightweightCharts.createChart(EX.box.querySelector(".exch"),{autoSize:true,layout:{background:{color:bg},textColor:fg,fontSize:12,fontFamily:"-apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,Ubuntu,sans-serif"},grid:{vertLines:{color:MC("--grid")},horzLines:{color:MC("--grid")}},
-      rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:0}});
+      rightPriceScale:{borderColor:MC("--line")},timeScale:{borderColor:MC("--line"),timeVisible:true,secondsVisible:false,rightOffset:12},crosshair:{mode:0},localization:{timeFormatter:exCrossTime}});
     EX.series=EX.chart.addCandlestickSeries({upColor:"#089981",downColor:"#f23645",borderVisible:false,wickUpColor:"#089981",wickDownColor:"#f23645"});
     /* the empty future time on the axis lives in its own invisible series, so live ticks can update the last candle in place */
     EX.wsS=EX.chart.addLineSeries({color:"rgba(0,0,0,0)",lineWidth:1,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
@@ -2825,7 +2837,10 @@ const MD_IC={week:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path 
  clock:'<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.3 1.5"/>'};
 const mdIc=(n,sz)=>'<svg width="'+(sz||15)+'" height="'+(sz||15)+'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+MD_IC[n]+'</svg>';
 const MD_TABS=[["plan","week","Week"],["cal","calendar","Calendar"],["study","studies","Studies"],["exec","chart","Chart"],["week","journal","Journal"],["review","review","Review"],["insights","insights","Insights"]];
-function mdNyTime(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date())}catch(e){return""}}
+function mdNyTime(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date())}catch(e){return""}}/* MARKET DESK M19: seconds */
+/* MARKET DESK M19 (T-28): the Chart tab's crosshair time with its weekday: "Thu 17 Dec '26 09:30" (New York wall clock, read as UTC like the axis) */
+function exCrossTime(t){const d=typeof t==="number"?new Date(t*1000):t&&t.year?new Date(Date.UTC(t.year,t.month-1,t.day)):null;if(!d||isNaN(d))return"";const p=n=>String(n).padStart(2,"0");
+  return WD[d.getUTCDay()]+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()]+" '"+p(d.getUTCFullYear()%100)+((EX_TF[EX.tf]||[0,0])[1]<86400?" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()):"")}
 /* status pill: a read-only view of the existing live-feed state (LV). The feed is only read while a chart tab is open. */
 function mdFeed(){const charts=S.view==="exec";
   if(S.view==="exec"&&EX.rp)return{c:"rp",t:"Replay",ti:"Replay: live prices paused"};
@@ -2854,8 +2869,7 @@ function sideHtml(){
   const calb='<div class="cal box"><div class="ch"><button type="button" data-mon="-12" aria-label="Previous year">«</button><button type="button" data-mon="-1" aria-label="Previous month">‹</button><b>'+MONL[+mm[1]-1]+" "+mm[0]+'</b><button type="button" data-mon="1" aria-label="Next month">›</button><button type="button" data-mon="12" aria-label="Next year">»</button></div><div class="g">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>'<span class="wd">'+x+'</span>').join("")+g+'</div>'+
    '<div class="mwrap"><div class="mstat"><div><div class="k">Month</div><div class="v mono '+cls(ms.net)+'">'+fmt(ms.net)+'</div></div><div><div class="k">Trades</div><div class="v mono">'+ms.n+'</div></div><div><div class="k">Win rate</div><div class="v mono">'+ms.wr+'</div></div><div><div class="k">Avg trade</div><div class="v mono '+cls(ms.avg)+'">'+fmt(ms.avg)+'</div></div></div></div></div>';
   if(S.view==="exec")return mdLeftHtml(calb);
-  return calb+
-   '<div class="sfoot"><span>Green and red days show that day\'s result.</span><span>Charts: '+esc(folder())+'</span><span><button type="button" class="link" data-act="backup" style="padding:0">Back up now</button>'+(S.settings&&S.settings.lastBackup?' · last '+esc(S.settings.lastBackup):"")+'</span></div>';
+  return'<div class="mdlc mdlc0">'+mdCalFold(calb)+'</div>'+mdFootHtml();/* MARKET DESK M20 */
 }
 function ico(n){const p={exec:'<circle cx="9" cy="9" r="6"/><circle cx="9" cy="9" r="2"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/>',cal:'<rect x="2.5" y="3.5" width="13" height="12" rx="3"/><path d="M2.5 7.5h13M6 2v3M12 2v3"/>',bars:'<path d="M3 15.5h12M5 12.5v-4M9 12.5v-8M13 12.5v-6"/>',spark:'<path d="M9 2.5l1.6 4.4 4.4 1.6-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6z"/>',list:'<path d="M6.5 5h8M6.5 9h8M6.5 13h8"/><circle cx="3.5" cy="5" r=".9"/><circle cx="3.5" cy="9" r=".9"/><circle cx="3.5" cy="13" r=".9"/>',chart:'<path d="M5 3v12M5 6h-1.5v6H5M11 5v10M11 8H9.5v4H11M14.5 3v3"/><path d="M3 15.5h12"/>',review:'<circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5M6 8h4M8 6v4"/>',grid:'<rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1"/><rect x="10" y="2.5" width="5.5" height="5.5" rx="1"/><rect x="2.5" y="10" width="5.5" height="5.5" rx="1"/><rect x="10" y="10" width="5.5" height="5.5" rx="1"/>',book:'<path d="M3 3.5h4.5a2 2 0 0 1 2 2V15a1.5 1.5 0 0 0-1.5-1.5H3z"/><path d="M15 3.5h-4.5a1.5 1.5 0 0 0-1 .5"/><path d="M15 3.5v10h-4.5"/>',study:'<path d="M3 3h12v8l-4 4H3z"/><path d="M11 15v-4h4"/><path d="M6 6.5h6M6 9.5h3"/>'}[n];return '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
 function toolsHtml(withWeek){return '<div class="tools">'+(withWeek?'<div class="pill"><button type="button" data-act="prev" aria-label="Previous week">‹</button><button type="button" data-act="today">This week</button><button type="button" data-act="next" aria-label="Next week">›</button></div>':"")+
@@ -2999,7 +3013,7 @@ function wtRefresh(){const a=document.activeElement;if(a&&main.contains(a)&&/^(T
 /* the side columns keep their scroll position through every re-render of the tab (one capture listener, added once) */
 main.addEventListener("scroll",e=>{const t=e.target;if(S.view==="plan"&&t&&t.classList&&t.classList.contains("wt-full")){const k=t.parentNode&&t.parentNode.classList.contains("wt-rc")?"rc":"lc";WT.sc[k]=t.scrollTop}},true);
 function wtScrollBack(){for(const k of ["lc","rc"]){const el=main.querySelector(".wk2.wt .wt-"+k+" .wt-full");if(el&&WT.sc[k]&&el.scrollTop!==WT.sc[k])el.scrollTop=WT.sc[k]}}
-function wtLane(a,mon){const D=DK.data[a];if(!D||!D.m15)return null;const k=mon+"|"+(D.at||0)+"|"+D.m15.length,c=WT.lane[a];if(c&&c.k===k)return c;
+function wtLane(a,mon){const D=DK.data[a];if(!D||!D.m15)return null;const k=mon+"|"+(D.at||0)+"|"+D.m15.length+"|"+(D.m15.length?D.m15[D.m15.length-1].join(","):""),c=WT.lane[a];if(c&&c.k===k)return c;
   const base=dt(add(mon,-1)).getTime()/1000,ws=base+17*3600,we=base+(5*1440+17*60)*60,toM=t=>(t-base)/60,dec=D.dec||2;
   const R=D.m15.filter(x=>x[0]>=ws&&x[0]<we),last=D.m15[D.m15.length-1],d1=D.d1||[];
   const o={k,a,dec,px:last?last[4]:null,dayChg:null,prev:null,empty:!R.length,src:"15m",first:Math.min(D.m15.length?D.m15[0][0]:Infinity,D.h4&&D.h4.length?D.h4[0][0]:Infinity)};if(o.first===Infinity)o.first=null;
@@ -3019,7 +3033,8 @@ function wtLane(a,mon){const D=DK.data[a];if(!D||!D.m15)return null;const k=mon+
 /* the New York trading day now (it rolls at 17:00), and "% today" in words: "Today +0.12% from the Mon close 1.08500" (a stale price names its own day) */
 function wtTradeDay(){const n=ecNowNY();if(!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(n))return nyToday();return +n.slice(11,13)>=17?add(n.slice(0,10),1):n.slice(0,10)}
 const wtDayChgTxt=L=>(L.pxDay===wtTradeDay()?"Today ":WD[dt(L.pxDay).getUTCDay()]+" "+(+L.pxDay.slice(8))+" "+MON[+L.pxDay.slice(5,7)-1]+" ")+wtPc(L.dayChg)+" from the "+WD[dt(L.prevDay).getUTCDay()]+" close "+wtFx(L.prev,L.dec);
-/* the prices of the open week and the picks are re-read every minute while the tab is open (the files the daily job and the live feed write) */
+/* the prices of the open week and the picks are re-read every minute while the tab is open (the files the daily job and the live feed write);
+   between those reads the running candle comes from live.json every second (M18, lvTick) */
 setInterval(()=>{if(S.view!=="plan"||document.hidden||!wtCanLoad()||!WT.C)return;const L=[WT.C.sel].concat(WT.C.picks).filter((a,i,x)=>a&&x.indexOf(a)===i&&DK.data[a]);
   WT.tick++;wtPackCheck(WT.C.mon,WT.C.sel,WT.tick%5===0);
   Promise.all(L.map(a=>dkLoadData(a,true).catch(()=>{}))).then(()=>{if(S.view==="plan")wtRefresh()})},60000);
@@ -3204,10 +3219,11 @@ function wtPrim(g,H,c){const {f,sm,PR,pw,X,xn,now,bands,nowLine,svg,C}=c,a=g.a,L
       if(tagY.every(ty=>Math.abs(ty-y)>f*1.15))s+='<text class="wt-x wt-pax" x="'+(pw+6)+'" y="'+(y+f*.33).toFixed(1)+'">'+fv(v)+'</text>'}
     for(const [v,t,k,da,op] of [[L.hi,L.hiT,"Week high","4 3",.55],[eq,Math.max(L.hiT,L.loT),"50%","1 3",.45],[L.lo,L.loT,"Week low","4 3",.55]]){const y=+Y(v).toFixed(1);
       s+='<line x1="'+X(t).toFixed(1)+'" x2="'+pw+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--ink);stroke-opacity:'+op+';stroke-dasharray:'+da+'"/><text class="wt-x wt-plv wt-halo" x="'+(pw-6)+'" y="'+(k==="Week low"?y+f*1.05:y-4).toFixed(1)+'" text-anchor="end">'+k+'</text>'}
-    s+='<polyline points="'+L.path.filter(p=>p[0]>=C.M0&&p[0]<=C.M1).map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")+'" style="fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round"/>';
+    {const pts=L.path.filter(p=>p[0]>=C.M0&&p[0]<=C.M1).map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");s+='<polyline class="wt-pglow" points="'+pts+'"/><polyline class="wt-pline" points="'+pts+'"/>'}/* MARKET DESK M18 */
     if(L.src!=="15m")s+='<g class="wt-src"><title>'+(L.src==="4H"?"This week is older than the 15m price history, so the lane is drawn from the 4H closes":"The 15m price history starts "+wtDayN(L.from)+" "+wtHm(L.from)+": the lane before it is drawn from the 4H closes")+'</title><text class="wt-x wt-plv wt-halo" x="6" y="'+(NB+f*1.3).toFixed(1)+'">'+(L.src==="4H"?"4H closes":"4H closes to "+wtDayN(L.from)+" "+wtHm(L.from))+'</text></g>';
     s+='<circle cx="'+X(L.hiT).toFixed(1)+'" cy="'+Y(L.hi).toFixed(1)+'" r="2.4" style="fill:var(--ink)"/><circle cx="'+X(L.loT).toFixed(1)+'" cy="'+Y(L.lo).toFixed(1)+'" r="2.4" style="fill:var(--ink)"/>';
     /* the last price sits at the last candle; when that is more than two bars before now, a faint connector runs to the now line and says when it was */
+    if(LV.on&&C.inWk&&now-L.lastM<=30)s+='<circle class="wt-phalo" cx="'+X(L.lastM).toFixed(1)+'" cy="'+Y(L.last).toFixed(1)+'" r="'+(f*.75).toFixed(1)+'"/>';/* MARKET DESK M18: live head */
     s+=wtLastSvg(L,c,Y,up,3.4,.7,true);
     s+=wtMarksSvg(L,marks,pos,c,Y,1,H)+nowLine(H);
     const T=tags.map((t,i)=>({y:tagY[i],v:t[0],bg:t[1],fg:t[2]})).sort((p,q)=>p.y-q.y),gap=f*1.3;for(let i=1;i<T.length;i++)if(T[i].y-T[i-1].y<gap)T[i].y=T[i-1].y+gap;const over=T[T.length-1].y-(H-f*.7);if(over>0)T.forEach(t=>t.y-=over);
@@ -3787,13 +3803,21 @@ function lvMerge(sym,D,m15,m5,m1){if(D.m1)for(const r of m1||[])lvPut(D.m1,r,tru
   for(const r of m15){const L=D.m15[D.m15.length-1];if(L&&r[0]<L[0])continue;lvPut(D.m15,r,true);const t=r[0],v=r.slice(1);
     lvPut(D.h1,[Math.floor(t/3600)*3600].concat(v));lvPut(D.h4,[Math.floor((t-off)/14400)*14400+off].concat(v));lvPut(D.d1,[Math.floor((t+25200)/86400)*86400].concat(v))}
   if(D.m5)for(const r of m5||[])lvPut(D.m5,r,true)}
-async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view==="desk"&&DK.series&&DK.sym;if(LV.busy||!(desk&&desk.fs)||document.hidden||!(ex||dk))return;LV.busy=true;
+async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view==="desk"&&DK.series&&DK.sym,pl=S.view==="plan"&&!!WT.C;if(LV.busy||!(desk&&desk.fs)||document.hidden||!(ex||dk||pl))return;LV.busy=true;
   try{let txt="";try{txt=await desk.fs.readFile(lvDir()+"/live.json","utf8")}catch(e){}
     const was=LV.on;if(txt&&txt!==LV.txt){LV.txt=txt;try{const j=JSON.parse(txt);LV.at=+j._utc||0;LV.j=j}catch(e){}}
-    LV.on=!!txt&&Date.now()-LV.at<15000;if(was!==LV.on||LV.first!==1){LV.first=1;exLegend()}lvDeskTag();if(!LV.on||!LV.j||LV.j._done===LV.at)return;LV.j._done=LV.at;
+    LV.on=!!txt&&Date.now()-LV.at<15000;if(was!==LV.on||LV.first!==1){LV.first=1;exLegend()}lvDeskTag();if(!LV.on||!LV.j||LV.j._done===LV.at){if(pl)wtLiveDraw();return}LV.j._done=LV.at;
     const c=x=>[lvT(x.t),+x.o,+x.h,+x.l,+x.c];
     for(const sym of Object.keys(DK.data)){const D=DK.data[sym],e=LV.j[DK_CODE[sym]||sym];if(D&&D.m15&&e&&e.bar15)lvMerge(sym,D,[c(e.bar15)],e.bar5?[c(e.bar5)]:[],e.bar1?[c(e.bar1)]:[])}
-    if(ex)exLiveDraw();if(dk)dkLiveDraw()}finally{LV.busy=false}}
+    if(ex)exLiveDraw();if(dk)dkLiveDraw();if(pl)wtLiveDraw()}finally{LV.busy=false}}
+/* MARKET DESK M18 (T-27): the Week tab follows the live feed every second. Only the timeline and the chart are redrawn (wtDraw), and only
+   when the last 15m candle of an asset the tab shows has changed or the feed goes live or stops; it waits while the focus or a hovered tooltip is inside them. */
+function wtLiveDraw(){const C=WT.C;if(!C||S.view!=="plan")return;
+  const sig=(LV.on?"on|":"off|")+C.order.map(g=>{const D=DK.data[g.a],r=D&&D.m15&&D.m15[D.m15.length-1];return r?g.a+":"+r.join(","):""}).join("|");
+  if(WT.liveSig==null&&!LV.on){WT.liveSig=sig;return}if(sig===WT.liveSig)return;
+  const a=document.activeElement,hov=b=>{try{return!!b.querySelector(":hover > title")}catch(e){return false}};
+  if([$("wtTl"),$("wtChart")].some(b=>b&&((a&&a!==document.body&&b.contains(a))||hov(b))))return;
+  WT.liveSig=sig;wtDraw()}
 /* feed status: "Live", or "Feed offline" with the time of the last price (New York) */
 function lvOffTxt(){const t=LV.j&&LV.j._t?String(LV.j._t).slice(11,19):"";return"Feed offline"+(t?" \u00b7 last "+t+" ET":"")}
 function lvDeskTag(){const el=$("dkLive"),tx=LV.on?"\u25cf Live":lvOffTxt();if(!el||el.textContent===tx)return;el.className="dk-live"+(LV.on?" on":"");el.textContent=tx;el.title=LV.on?"Live prices, every second":"No new prices for 15 seconds. Check the live feed (cTrader Open API) on your Mac."}

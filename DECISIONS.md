@@ -115,3 +115,18 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   7. Moving a zone's edges, or changing its direction or confirmation timeframe, restarts its cycle at WATCHING_ZONE. Pausing then resuming also starts a new cycle (candles during a pause are never checked).
 - Also: 1H candles are built from the four 15m candles of the New York hour, as the chart does. An hour with a missing 15m candle is never used. A candle counts only once a later candle exists or the feed wrote its file 30 s after the candle ended. One alert per cycle, kept in `alerts.jsonl`, so a lost `state.json` cannot repeat it.
 - **Rationale:** these are the narrowest readings of his rule that never fire on incomplete or missing data. Each one can be changed per zone, or here, if he prefers otherwise.
+
+## T-27 · Week tab live line, its look, and three fixes (M18, 17 Dec 2026)
+- **Asked by Tarun:** the Week tab's line chart should be live like the Chart tab; restyle it like his screen recording (a glowing line) in Market Desk's blue; Watch on the Chart tab did nothing; DXY was missing from Markets.
+- **Decision:** the one-second live tick also runs on the Week tab and redraws only its timeline and 4H chart, when a shown asset's last 15m candle changes or the feed goes live or stops. It waits while the focus or a hovered tooltip is inside them, then catches up. The rest of the tab (prices in the lists, % today) still re-reads every minute.
+- The main lane's line is --acc blue with a blurred underlay; a glowing head marks the last price only while the feed is live (fresh in the last 15 s) and the last candle is within 30 minutes of now.
+- Watch: the Chart tab's drawing bar scrolls sideways (overflow-x:auto), which clipped the popover below it. The bar now shows overflow while a popover is open (`:has(.drwop)`); the Opacity popover had the same problem.
+- DXY joins DEFAULT_ASSETS (a fresh install had no DXY, so the pairs' DXY check could never be set). A journal's own list is kept.
+
+## T-28 · Weekday on the crosshair time, seconds on the New York clock (M19, 17 Dec 2026)
+- **Asked by Tarun:** the Chart tab's crosshair date should show the day, and the New York clock should show seconds.
+- **Decision:** the crosshair time label reads "Thu 17 Dec '26 09:30" (daily and longer candles: no time). The top bar's clock reads HH:MM:SS; it already updates every second.
+
+## T-29 · The month calendar is a fold at the bottom left on every tab (M20, 17 Dec 2026)
+- **Asked by Tarun:** replace the calendar at the top of the left column with the Chart tab's collapsible bottom-left calendar, on every tab.
+- **Decision:** Journal, Calendar, Studies, Review and Insights show the same "Calendar · month stats" fold as the Chart tab, at the bottom of the left column, with the footer under it. One open/closed state for all tabs (sfpSideCal). The top bar's Month button (narrow screens) opens it. The Week tab keeps its own Markets column with its Month card; the Chart tab is unchanged. The calendar's content is byte-identical.
