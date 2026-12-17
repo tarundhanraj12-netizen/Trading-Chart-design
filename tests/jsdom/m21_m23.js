@@ -1,5 +1,5 @@
 // m21_m23.js <candidate.html> <base.html>: M21 (T-30) the Week line's travelling light, M22 (T-31) the collapsing left column, M23 (T-32) the Feed pill on every tab.
-//  L  M21: the Week lane line is the plain blue line with no glow and no glowing head; a light (two circles, no blur) starts at its first point and moves along it
+//  L  M21+M25: the Week lane line is the plain blue line with no glow; a sheen (M25, T-34) in the theme's blue sweeps along it
 //  C  M22: on Review / Journal / Calendar / Insights / Studies a closed calendar fold collapses the left column to a strip; its calendar button opens it; closing the fold collapses it; Chart and Week unchanged
 //  F  M23: on a tab without a chart the Feed pill is green "Live · cTrader" while live.json is fresh, amber when it is 15 s old, grey "Feed" with no feed
 //  R  with the calendar column open (as wide as before), the main area of Journal / Calendar / Insights = the base's; 0 page errors
@@ -95,20 +95,19 @@ const live=(X,age)=>{X.claude.files[LIVE]=JSON.stringify({_utc:NOW-(age||0),_t:"
 const wait=ms=>sleep(ms||2600);
 const lane=X=>(X.$("#wtTl .wt-prim")||{}).outerHTML||"";
 (async()=>{
-  console.log("== L: the Week line and its light");
+  console.log("== L: the Week line and its sheen (M21 glow removed; M25 sheen replaces the M21 dot)");
   let X=await open({view:"plan",svgLen:true});let h=lane(X);
   ok(/class="wt-pline"/.test(h),"the main lane has the blue line");
-  ok(!/wt-pglow|wt-phalo/.test(h),"no glow line and no glowing head");
-  const g=X.$("#wtTl .wt-prim .wt-plight"),pl=X.$("#wtTl .wt-prim .wt-pline");
-  ok(!!g&&g.querySelectorAll("circle").length===2&&g.previousElementSibling===pl,"a light (two circles) right after the line");
-  const tf=()=>g&&g.getAttribute("transform")||"";const t1=tf();await sleep(700);const t2=tf();
-  ok(/^translate\(\d+(\.\d)?,7(\.0)?\)$/.test(t1)&&t1!==t2,"the light moves along the line ("+t1+" then "+t2+")");
-  live(X);await wait();ok(!/wt-phalo|wt-pglow/.test(lane(X))&&!!X.$("#wtTl .wt-prim .wt-plight"),"while live: still no glow, the light is still there after the live redraw");
+  ok(!/wt-pglow|wt-phalo|wt-plight/.test(h),"no glow, no glowing head, no dot");
+  const sh=X.$("#wtTl .wt-prim .wt-psheen"),pl=X.$("#wtTl .wt-prim .wt-pline"),gid=sh&&sh.dataset.g,gr=gid&&X.d.getElementById(gid);
+  ok(!!sh&&sh.getAttribute("points")===pl.getAttribute("points")&&sh.getAttribute("stroke")==="url(#"+gid+")"&&!!gr&&gr.querySelectorAll("stop").length===3,"the sheen is the same line stroked with its own 3-stop gradient");
+  const gx=()=>{const g=X.d.getElementById((X.$("#wtTl .wt-prim .wt-psheen")||{dataset:{}}).dataset.g);return g?[+g.getAttribute("x1"),+g.getAttribute("x2")]:[NaN,NaN]};
+  const a=gx();await sleep(500);const b=gx();const x0=+sh.dataset.x0,x1=+sh.dataset.x1,w=(x1-x0)*.22;
+  ok(isFinite(a[0])&&Math.abs((a[1]-a[0])-2*w)<0.3&&(a[0]!==b[0]||a[0]===-10000||b[0]===-10000),"the band is 44% of the line wide and moves ("+a[0]+" then "+b[0]+")");
+  live(X);await wait();ok(/class="wt-psheen"/.test(lane(X))&&!/wt-phalo|wt-pglow|wt-plight/.test(lane(X)),"while live: the same line and sheen after the live redraw");
   done(X);
-  X=await open({view:"plan"});const g0=X.$("#wtTl .wt-prim .wt-plight"),p0=(X.$("#wtTl .wt-prim .wt-pline")||{getAttribute:()=>""}).getAttribute("points");
-  ok(!!g0&&g0.getAttribute("transform")==="translate("+p0.split(" ")[0]+")","without an SVG length (no layout) the light waits at the line's first point");done(X);
-  const css=HTML.slice(HTML.indexOf("/* MARKET DESK M18"),HTML.indexOf("/* END MARKET DESK M21 */"));
-  ok(!/blur\(/.test(css)&&/\.wk2 \.wt-plight \.wt-plc\{fill:var\(--onacc\)/.test(css),"the M18-M21 CSS has no blur; the light's centre uses the theme's light colour");
+  const css=HTML.slice(HTML.indexOf("/* MARKET DESK M25"),HTML.indexOf("/* END MARKET DESK M25 */"));
+  ok(/\.wk2 \.wt-pst1\{stop-color:color-mix\(in srgb,var\(--acc\),var\(--onacc\) 55%\)/.test(css)&&!/#[0-9a-f]{3,6}\b|\brgba?\(|\bhsla?\(|green/i.test(css)&&!/wt-plight|wtLight|WT_LIGHT_MS/.test(HTML),"the sheen uses the theme's blue only; no dot code left");
   console.log("== C: the left column collapses with its calendar");
   for(const v of ["review","week","cal","insights","study"]){X=await open({view:v});
     const c0=X.$("#shell").classList.contains("lcol")&&!!X.$("#side .mdls [data-act=sidecal]")&&!X.$("#side details.sidecal");
