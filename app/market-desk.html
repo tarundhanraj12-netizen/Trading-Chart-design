@@ -1411,16 +1411,19 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .exw2 .exrpn .wzs.bad{color:var(--warn)}
 .exw2 .exrpn .wzb{display:flex;flex-wrap:wrap;gap:4px}
 /* END MARKET DESK M17 */
-/* MARKET DESK M18 (T-27): the Week tab's main lane line in the theme's blue with a soft glow, a glowing head while prices are live;
+/* MARKET DESK M18 (T-27): the Week tab's main lane line in the theme's blue (its glow and glowing head removed in M21);
    the drawing bar on the Chart tab lets an open popover (Watch, Opacity) show instead of clipping it */
 .wk2 .wt-pline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.wk2 .wt-pglow{fill:none;stroke:var(--acc);stroke-width:6;stroke-opacity:.3;stroke-linejoin:round;stroke-linecap:round;filter:blur(3px)}
-.wk2 .wt-phalo{fill:var(--acc);opacity:.5;filter:blur(4px)}
 .exbox .drwbar:has(.drwop){overflow:visible}
 /* END MARKET DESK M18 */
 /* MARKET DESK M20 (T-29): the calendar fold at the bottom of every tab's left column; on narrow screens an open fold shows its calendar */
 .side .sidecal[open] .cal,.side .sidecal[open] .mwrap{display:block}
 /* END MARKET DESK M20 */
+/* MARKET DESK M21 (T-30): the light that travels along the Week tab's line: a soft blue dot with a white centre, no blur */
+.wk2 .wt-plight{pointer-events:none}
+.wk2 .wt-plight circle{fill:var(--acc);fill-opacity:.35}
+.wk2 .wt-plight .wt-plc{fill:var(--onacc);fill-opacity:1}
+/* END MARKET DESK M21 */
 </style>
 </head>
 <body>
@@ -3219,11 +3222,10 @@ function wtPrim(g,H,c){const {f,sm,PR,pw,X,xn,now,bands,nowLine,svg,C}=c,a=g.a,L
       if(tagY.every(ty=>Math.abs(ty-y)>f*1.15))s+='<text class="wt-x wt-pax" x="'+(pw+6)+'" y="'+(y+f*.33).toFixed(1)+'">'+fv(v)+'</text>'}
     for(const [v,t,k,da,op] of [[L.hi,L.hiT,"Week high","4 3",.55],[eq,Math.max(L.hiT,L.loT),"50%","1 3",.45],[L.lo,L.loT,"Week low","4 3",.55]]){const y=+Y(v).toFixed(1);
       s+='<line x1="'+X(t).toFixed(1)+'" x2="'+pw+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--ink);stroke-opacity:'+op+';stroke-dasharray:'+da+'"/><text class="wt-x wt-plv wt-halo" x="'+(pw-6)+'" y="'+(k==="Week low"?y+f*1.05:y-4).toFixed(1)+'" text-anchor="end">'+k+'</text>'}
-    {const pts=L.path.filter(p=>p[0]>=C.M0&&p[0]<=C.M1).map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");s+='<polyline class="wt-pglow" points="'+pts+'"/><polyline class="wt-pline" points="'+pts+'"/>'}/* MARKET DESK M18 */
+    {const pts=L.path.filter(p=>p[0]>=C.M0&&p[0]<=C.M1).map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");s+='<polyline class="wt-pline" points="'+pts+'"/>'+(pts.indexOf(" ")>0?'<g class="wt-plight" transform="translate('+pts.slice(0,pts.indexOf(" "))+')"><circle r="'+(f*.55).toFixed(1)+'"/><circle class="wt-plc" r="'+(f*.2).toFixed(1)+'"/></g>':"")}/* MARKET DESK M21: plain line, travelling light */
     if(L.src!=="15m")s+='<g class="wt-src"><title>'+(L.src==="4H"?"This week is older than the 15m price history, so the lane is drawn from the 4H closes":"The 15m price history starts "+wtDayN(L.from)+" "+wtHm(L.from)+": the lane before it is drawn from the 4H closes")+'</title><text class="wt-x wt-plv wt-halo" x="6" y="'+(NB+f*1.3).toFixed(1)+'">'+(L.src==="4H"?"4H closes":"4H closes to "+wtDayN(L.from)+" "+wtHm(L.from))+'</text></g>';
     s+='<circle cx="'+X(L.hiT).toFixed(1)+'" cy="'+Y(L.hi).toFixed(1)+'" r="2.4" style="fill:var(--ink)"/><circle cx="'+X(L.loT).toFixed(1)+'" cy="'+Y(L.lo).toFixed(1)+'" r="2.4" style="fill:var(--ink)"/>';
     /* the last price sits at the last candle; when that is more than two bars before now, a faint connector runs to the now line and says when it was */
-    if(LV.on&&C.inWk&&now-L.lastM<=30)s+='<circle class="wt-phalo" cx="'+X(L.lastM).toFixed(1)+'" cy="'+Y(L.last).toFixed(1)+'" r="'+(f*.75).toFixed(1)+'"/>';/* MARKET DESK M18: live head */
     s+=wtLastSvg(L,c,Y,up,3.4,.7,true);
     s+=wtMarksSvg(L,marks,pos,c,Y,1,H)+nowLine(H);
     const T=tags.map((t,i)=>({y:tagY[i],v:t[0],bg:t[1],fg:t[2]})).sort((p,q)=>p.y-q.y),gap=f*1.3;for(let i=1;i<T.length;i++)if(T[i].y-T[i-1].y<gap)T[i].y=T[i-1].y+gap;const over=T[T.length-1].y-(H-f*.7);if(over>0)T.forEach(t=>t.y-=over);
@@ -3812,6 +3814,13 @@ async function lvTick(){const ex=S.view==="exec"&&EX.series&&EX.sym,dk=S.view===
     if(ex)exLiveDraw();if(dk)dkLiveDraw();if(pl)wtLiveDraw()}finally{LV.busy=false}}
 /* MARKET DESK M18 (T-27): the Week tab follows the live feed every second. Only the timeline and the chart are redrawn (wtDraw), and only
    when the last 15m candle of an asset the tab shows has changed or the feed goes live or stops; it waits while the focus or a hovered tooltip is inside them. */
+/* MARKET DESK M21 (T-30): the light runs along each lane line from its first point to its last every WT_LIGHT_MS, at an even speed.
+   Its place comes from the clock, so a redraw (every second while live) doesn't restart it; nothing runs off the Week tab or in a hidden window. */
+const WT_LIGHT_MS=4000;
+function wtLight(){requestAnimationFrame(wtLight);if(S.view!=="plan"||document.hidden)return;const fr=(performance.now()%WT_LIGHT_MS)/WT_LIGHT_MS;
+  document.querySelectorAll(".wk2 .wt-plight").forEach(g=>{const p=g.previousElementSibling;if(!p||typeof p.getTotalLength!=="function")return;
+    try{const n=p.getAttribute("points");if(g._n!==n){g._n=n;g._l=p.getTotalLength()}const q=p.getPointAtLength(g._l*fr);g.setAttribute("transform","translate("+q.x.toFixed(1)+","+q.y.toFixed(1)+")")}catch(e){}})}
+if(typeof requestAnimationFrame==="function")requestAnimationFrame(wtLight);
 function wtLiveDraw(){const C=WT.C;if(!C||S.view!=="plan")return;
   const sig=(LV.on?"on|":"off|")+C.order.map(g=>{const D=DK.data[g.a],r=D&&D.m15&&D.m15[D.m15.length-1];return r?g.a+":"+r.join(","):""}).join("|");
   if(WT.liveSig==null&&!LV.on){WT.liveSig=sig;return}if(sig===WT.liveSig)return;
