@@ -21,7 +21,8 @@ pkill -f "$D/server.py" 2>/dev/null || true
 # Market Desk.app in ~/Applications: starts the server if needed and opens the app in its own window
 # (Chrome, Edge or Brave in app mode, with its own profile; otherwise the default browser)
 A="$HOME/Applications/Market Desk.app"
-rm -rf "$A"; mkdir -p "$A/Contents/MacOS"
+rm -rf "$A"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
+curl -fsSL "$B/mac-app/icon/MarketDesk.icns" -o "$A/Contents/Resources/AppIcon.icns" || echo "(icon not downloaded; the app works without it)"
 cat > "$A/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -32,6 +33,7 @@ cat > "$A/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>MarketDesk</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
 </dict></plist>
 PLIST
 cat > "$A/Contents/MacOS/MarketDesk" <<'APP'
@@ -47,5 +49,6 @@ done
 open "$URL"
 APP
 chmod +x "$A/Contents/MacOS/MarketDesk"
+touch "$A"   # so Finder and the Dock pick up the icon
 echo "Installed: Market Desk is in your Applications folder (Finder > Go > Home > Applications), and the app files are in $D"
 open "$A"
