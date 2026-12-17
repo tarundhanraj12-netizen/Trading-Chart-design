@@ -126,3 +126,7 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 ## T-28 · Weekday on the crosshair time, seconds on the New York clock (M19, 17 Dec 2026)
 - **Asked by Tarun:** the Chart tab's crosshair date should show the day, and the New York clock should show seconds.
 - **Decision:** the crosshair time label reads "Thu 17 Dec '26 09:30" (daily and longer candles: no time). The top bar's clock reads HH:MM:SS; it already updates every second.
+
+## T-29 · The month calendar is a fold at the bottom left on every tab (M20, 17 Dec 2026)
+- **Asked by Tarun:** replace the calendar at the top of the left column with the Chart tab's collapsible bottom-left calendar, on every tab.
+- **Decision:** Journal, Calendar, Studies, Review and Insights show the same "Calendar · month stats" fold as the Chart tab, at the bottom of the left column, with the footer under it. One open/closed state for all tabs (sfpSideCal). The top bar's Month button (narrow screens) opens it. The Week tab keeps its own Markets column with its Month card; the Chart tab is unchanged. The calendar's content is byte-identical.
