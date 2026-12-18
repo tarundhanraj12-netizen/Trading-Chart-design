@@ -366,7 +366,10 @@ def candles(store, sym, tf):
         return resample(m15, 3600, 0)
     off = (7200 if sym in CODE else 3600) if tf == "4h" else 0
     hist = csv_rows(base(tf))
-    built = resample(m15, TF[tf], off)
+    if tf == "1d":   # a trading day runs 17:00 to 17:00 New York (18:00 for CME markets) and is labelled with its date
+        built = resample([[r[0] + 25200] + r[1:] for r in m15], TF[tf], 0)
+    else:
+        built = resample(m15, TF[tf], off)
     last = hist[-1][0] if hist else None
     return merge(hist, [r for r in built if last is None or r[0] >= last]) if hist else built
 

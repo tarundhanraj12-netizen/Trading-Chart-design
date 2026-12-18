@@ -290,6 +290,16 @@ class Reading(Base):
         self.assertTrue(h4[-1]["running"])
         self.assertTrue(self.tool("get_candles", symbol="EURUSD", timeframe="2h")["isError"])
 
+    def test_daily_candles_run_from_the_session_open(self):
+        csv15("CL", (2026, 12, 14, 16, 0, 0), 72, 70)    # 14 Dec 16:00 .. 15 Dec 09:45, no daily file
+        try:
+            d = self.tool("get_candles", symbol="USOIL", timeframe="1d")["candles"]
+            self.assertEqual([x["t"] for x in d], ["2026-12-14 00:00", "2026-12-15 00:00"])
+            self.assertEqual((d[0]["o"], d[0]["c"]), (70, 74))     # 16:00 .. 16:45
+            self.assertEqual((d[1]["o"], d[1]["c"]), (74, 142))    # from 17:00 on 14 Dec, like cTrader
+        finally:
+            os.remove(os.path.join(TMP, "TradingCharts", "data_live", "CL_15m_ET.csv"))
+
     def test_zones(self):
         r = self.tool("list_zones")
         z = r["zones"]
