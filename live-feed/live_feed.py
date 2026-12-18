@@ -6,6 +6,9 @@ subscribes to live prices for the journal's symbols and writes, in New York time
   live.json        about every half second: bid, ask, and the running 1m, 5m and 15m candle per symbol
   live_bars.json   every minute: 1m candles for the last 24 hours, 5m for 7 days and 15m for 21 days
                    (fills the gap since the last cBot export, however long ago that was, up to those limits)
+  trades.json      every 5 minutes: your closed trades of the last 21 days from the account's deal history
+                   (positions of one symbol and side that were open at the same time, a scale-in, are one trade).
+                   Market Desk's server.py adds each new one to the Journal.
 Same format the JournalExporter cBot wrote, so the journal reads either one.
 
 Credentials stay on this Mac only, in ~/.sfp-openapi/credentials.json (readable by you only).
@@ -33,7 +36,8 @@ PT = dict(HEARTBEAT=51, ERROR=50, APP_AUTH=2100, APP_AUTH_RES=2101, ACC_AUTH=210
           SYMBOLS=2114, SYMBOLS_RES=2115, SYMBOL_BY_ID=2116, SYMBOL_BY_ID_RES=2117, SUB_SPOTS=2127,
           SUB_SPOTS_RES=2128, SPOT=2131, TRENDBARS=2137, TRENDBARS_RES=2138, OA_ERROR=2142,
           TOKEN_INVALIDATED=2147, CLIENT_DISCONNECT=2148, ACCOUNTS=2149, ACCOUNTS_RES=2150,
-          ACCOUNT_DISCONNECT=2164, REFRESH=2173, REFRESH_RES=2174)
+          ACCOUNT_DISCONNECT=2164, REFRESH=2173, REFRESH_RES=2174, ASSETS=2112, ASSETS_RES=2113,
+          TRADER=2121, TRADER_RES=2122, DEALS=2133, DEALS_RES=2134)
 M1, M5, M15 = 1, 5, 7                # ProtoOATrendbarPeriod
 STEP = {M1: 60, M5: 300, M15: 900}
 KEY = {M1: "m1", M5: "m5", M15: "m15"}
@@ -45,6 +49,12 @@ DEEP_EVERY = 1800                    # seconds between refreshes of the whole KE
 KEEP = {"m1": 86400, "m5": 7 * 86400, "m15": 21 * 86400}
 # cTrader limits the time span of one trendbar request by period (M1 to M5: 3.5 days), so long spans are split.
 CHUNK = {M1: 3 * 86400, M5: 3 * 86400, M15: 28 * 86400}
+# 18 Dec 2026 (T-40): closed trades for the Journal, read from the account's deal history.
+DEALS_EVERY = 300                    # seconds between reads (and once on connect)
+DEALS_BACK = 21 * 86400              # how far back each read reaches
+DEALS_CHUNK = 7 * 86400              # one request per week of that window
+BUY = (1, "BUY")                     # ProtoOATradeSide BUY (the JSON API sends enum numbers; names accepted too)
+FILLED = (2, 3, "FILLED", "PARTIALLY_FILLED")
 TEST = {}                            # --test-host / --test-port / --insecure for the fake server
 
 
@@ -187,6 +197,75 @@ def merge(old, rows, keep_from):
     return [m[k] for k in sorted(m) if k >= keep_from]
 
 
+# ---------------------------------------------------------------- closed trades from deals (T-40)
+def _i(v, d=0):
+    try: return int(v)
+    except (TypeError, ValueError): return d
+
+
+def _wavg(pairs):
+    w = sum(v for _, v in pairs)
+    return sum(p * v for p, v in pairs) / w if w else None
+
+
+def closed_trades(deals, names, digits=None):
+    """cTrader deals -> closed trades, oldest first.
+    A position is closed when its closing deals' closed volume reaches the volume its opening deals filled.
+    Positions of one symbol and side that were open at the same time (a scale-in) make one trade; a trade is
+    listed only once every position in it is closed. Positions whose opening deal is older than the deals read
+    are left out, since their entry time isn't known. Money is in the account currency."""
+    digits = digits or {}
+    pos = {}
+    for d in deals:
+        if d.get("dealStatus", 2) not in FILLED or not d.get("positionId"): continue
+        P = pos.setdefault(_i(d["positionId"]), {"open": [], "close": []})
+        (P["close"] if d.get("closePositionDetail") else P["open"]).append(d)
+    one = []
+    for pid, P in pos.items():
+        if not P["open"]: continue
+        ov = sum(_i(d.get("filledVolume") or d.get("volume")) for d in P["open"])
+        cv = sum(_i(d["closePositionDetail"].get("closedVolume")) for d in P["close"])
+        o = min(P["open"], key=lambda d: _i(d.get("executionTimestamp") or d.get("createTimestamp")))
+        sid = _i(o.get("symbolId"))
+        t_open = min(_i(d.get("executionTimestamp") or d.get("createTimestamp")) for d in P["open"]) / 1000
+        done = ov > 0 and cv >= ov
+        x = {"pid": pid, "sym": names.get(sid, "symbol %d" % sid), "sid": sid,
+             "side": "long" if o.get("tradeSide") in BUY else "short", "t_open": t_open, "done": done,
+             "t_close": max(_i(d.get("executionTimestamp") or d.get("createTimestamp")) for d in P["close"]) / 1000
+             if done else float("inf"),
+             "entry": [(float(d.get("executionPrice") or 0), _i(d.get("filledVolume") or d.get("volume"))) for d in P["open"]],
+             "exit": [(float(d.get("executionPrice") or 0), _i(d["closePositionDetail"].get("closedVolume"))) for d in P["close"]],
+             "vol": ov, "gross": 0.0, "swap": 0.0, "commission": 0.0}
+        for d in P["open"] + P["close"]:
+            c = d.get("closePositionDetail") or {}
+            md = 10 ** _i(d.get("moneyDigits") or c.get("moneyDigits"), 2)
+            x["gross"] += _i(c.get("grossProfit")) / md
+            x["swap"] += _i(c.get("swap")) / md
+            x["commission"] += (_i(d["commission"]) if d.get("commission") is not None else _i(c.get("commission"))) / md
+            x["commission"] += _i(c.get("pnlConversionFee")) / md
+        one.append(x)
+    groups = []
+    for x in sorted(one, key=lambda x: (x["t_open"], x["pid"])):
+        g = next((g for g in groups if g["sym"] == x["sym"] and g["side"] == x["side"]
+                  and g["t_open"] <= x["t_open"] < g["t_close"]), None)
+        if g is None: groups.append(dict(x, members=[x])); continue
+        g["members"].append(x); g["t_close"] = max(g["t_close"], x["t_close"])
+    out = []
+    for g in groups:
+        M = g["members"]
+        if not all(m["done"] for m in M): continue
+        dg = digits.get(g["sid"], 5)
+        r = lambda v: None if v is None else round(v, dg)
+        out.append({"id": "ct-%d" % min(m["pid"] for m in M), "positions": sorted(m["pid"] for m in M),
+                    "sym": g["sym"], "side": g["side"], "open": nys(g["t_open"]), "close": nys(g["t_close"]),
+                    "entry": r(_wavg([e for m in M for e in m["entry"]])), "exit": r(_wavg([e for m in M for e in m["exit"]])),
+                    "volume": round(sum(m["vol"] for m in M) / 100, 2),
+                    "gross": round(sum(m["gross"] for m in M), 2), "swap": round(sum(m["swap"] for m in M), 2),
+                    "commission": round(sum(m["commission"] for m in M), 2),
+                    "net": round(sum(m["gross"] + m["swap"] + m["commission"] for m in M), 2)})
+    return out
+
+
 # ---------------------------------------------------------------- one connection session
 class Feed:
     def __init__(self, cred):
@@ -200,6 +279,12 @@ class Feed:
         self.last_deep = 0
         self.queue = []        # trendbar requests waiting (rate limit 5/s for history)
         self.last_req = 0
+        self.names = {}        # symbolId -> journal name (cTrader name for symbols the journal doesn't list)
+        self.ccy = None        # account currency, e.g. USD or INR
+        self.deals = {}        # dealId -> deal, for the read under way
+        self.deal_wait = {}    # clientMsgId -> (from ms, to ms) of deal requests not answered yet
+        self.deal_fail = False
+        self.last_deals = 0
 
     def send(self, pt, payload=None, mid=None):
         self.n += 1
@@ -218,7 +303,7 @@ class Feed:
             if pt in (PT["OA_ERROR"], PT["ERROR"]):
                 raise RuntimeError("%s: %s" % (p.get("errorCode"), p.get("description", "")))
             if pt == want: return p
-            self.handle(pt, p)
+            self.handle(pt, p, m.get("clientMsgId"))
         raise TimeoutError("no answer from cTrader (waiting for %d)" % want)
 
     def connect(self):
@@ -237,6 +322,7 @@ class Feed:
             self.send(PT["ACC_AUTH"], {"ctidTraderAccountId": self.c["ctidTraderAccountId"], "accessToken": self.c["accessToken"]})
             self.wait(PT["ACC_AUTH_RES"])
         log("Connected to %s, account %s" % (host, self.c.get("accountNumber")))
+        self.currency()
         self.symbols()
 
     def find_account(self):
@@ -269,6 +355,9 @@ class Feed:
         self.send(PT["SYMBOLS"], {"ctidTraderAccountId": acc, "includeArchivedSymbols": False})
         lst = self.wait(PT["SYMBOLS_RES"]).get("symbol") or []
         by = {s.get("symbolName", "").upper(): s for s in lst}
+        back = {ct.upper(): name for name, ct in SYMBOLS.items()}
+        self.names = {int(s["symbolId"]): back.get(s.get("symbolName", "").upper(), s.get("symbolName", ""))
+                      for s in lst if s.get("symbolId") is not None}
         self.sym = {}
         for name, ct in SYMBOLS.items():
             s = by.get(ct.upper())
@@ -292,6 +381,57 @@ class Feed:
         log("Live prices on for %d symbols: %s" % (len(ids), ", ".join(v["code"] for v in self.sym.values())))
         self.ask_bars(deep=True)
 
+    def currency(self):
+        """The account's deposit currency (for the trades' money), or None if cTrader doesn't say."""
+        try:
+            acc = self.c["ctidTraderAccountId"]
+            self.send(PT["TRADER"], {"ctidTraderAccountId": acc})
+            aid = (self.wait(PT["TRADER_RES"]).get("trader") or {}).get("depositAssetId")
+            self.send(PT["ASSETS"], {"ctidTraderAccountId": acc})
+            for a in self.wait(PT["ASSETS_RES"]).get("asset") or []:
+                if aid is not None and _i(a.get("assetId"), -1) == _i(aid, -2):
+                    self.ccy = a.get("name") or a.get("displayName")
+        except Exception as e:
+            log("Account currency not read (%s)" % e)
+
+    def ask_deals(self):
+        """Read the deal history of the last DEALS_BACK seconds, one request per DEALS_CHUNK."""
+        now = int(time.time() * 1000)
+        self.deals, self.deal_wait, self.deal_fail = {}, {}, False
+        to = now + 60000
+        frm = to - DEALS_BACK * 1000
+        while to > frm:
+            a = max(frm, to - DEALS_CHUNK * 1000)
+            self.ask_deal_span(a, to)
+            to = a
+        self.last_deals = time.time()
+
+    def ask_deal_span(self, a, b):
+        self.n += 1
+        mid = "deals%d" % self.n
+        self.deal_wait[mid] = (a, b)
+        self.send(PT["DEALS"], {"ctidTraderAccountId": self.c["ctidTraderAccountId"], "fromTimestamp": a, "toTimestamp": b}, mid)
+
+    def got_deals(self, p, mid):
+        span = self.deal_wait.pop(mid, None)
+        got = p.get("deal") or []
+        for d in got:
+            if d.get("dealId") is not None: self.deals[_i(d["dealId"])] = d
+        if p.get("hasMore") and span and got:            # the answer was cut: ask for the part not returned
+            ts = [_i(d.get("executionTimestamp") or d.get("createTimestamp")) for d in got]
+            lo, hi = min(ts), max(ts)
+            if span[0] < lo < span[1]: self.ask_deal_span(span[0], lo)
+            elif span[0] < hi < span[1]: self.ask_deal_span(hi, span[1])
+        if not self.deal_wait and not self.deal_fail:
+            self.write_trades()
+
+    def write_trades(self):
+        digits = {sid: s["digits"] for sid, s in self.sym.items()}
+        trades = closed_trades(list(self.deals.values()), self.names, digits)
+        out = {"_utc": int(time.time() * 1000), "_t": nys(time.time(), True), "_src": "openapi",
+               "ccy": self.ccy, "days": DEALS_BACK // 86400, "trades": trades}
+        swap(os.path.join(OUT, "trades.json"), json.dumps(out, separators=(",", ":")) + "\n")
+
     def ask_bars(self, deep=False):
         """Queue trendbar requests: the last 24 hours, or with deep=True each period's whole KEEP window,
         split into spans cTrader accepts. Answers are merged into what is already held (see merge)."""
@@ -309,8 +449,13 @@ class Feed:
         if deep: self.last_deep = self.last_bars
 
     # ---------------- incoming
-    def handle(self, pt, p):
-        if pt == PT["SPOT"]:
+    def handle(self, pt, p, mid=None):
+        if pt == PT["DEALS_RES"]:
+            self.got_deals(p, mid)
+        elif pt in (PT["OA_ERROR"], PT["ERROR"]) and mid in self.deal_wait:
+            self.deal_wait.pop(mid, None); self.deal_fail = True
+            log("Trades not read this time:", p.get("errorCode"), p.get("description", ""))
+        elif pt == PT["SPOT"]:
             s = self.sym.get(int(p.get("symbolId", -1)))
             if not s: return
             if p.get("bid") is not None: s["bid"] = int(p["bid"]) / 1e5
@@ -384,7 +529,7 @@ class Feed:
             t = self.ws.recv()
             if t is not None:
                 m = json.loads(t)
-                self.handle(m.get("payloadType"), m.get("payload") or {})
+                self.handle(m.get("payloadType"), m.get("payload") or {}, m.get("clientMsgId"))
             now = time.time()
             if now - last_hb >= 10:
                 self.send(PT["HEARTBEAT"]); last_hb = now
@@ -394,6 +539,9 @@ class Feed:
                 self.ask_bars(deep=True)
             elif now - self.last_bars >= BARS_EVERY and not self.queue:
                 self.ask_bars()
+            if now - self.last_deals >= DEALS_EVERY:
+                if self.deal_wait: log("Trades not read this time: no answer from cTrader")
+                self.ask_deals()
             if self.dirty and now - self.last_write >= WRITE_EVERY:
                 self.write_live(); self.dirty = False; self.last_write = now
             if not self.queue and self.last_bars > bars_written and now - self.last_req > 2:
