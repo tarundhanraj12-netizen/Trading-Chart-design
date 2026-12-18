@@ -4,7 +4,8 @@
 Connects to the cTrader Open API (JSON over WebSocket, port 5036) with your own app credentials,
 subscribes to live prices for the journal's symbols and writes, in New York time:
   live.json        about every half second: bid, ask, and the running 1m, 5m and 15m candle per symbol
-  live_bars.json   every minute: the last 24 hours of 1m, 5m and 15m candles (fills the gap since the last export)
+  live_bars.json   every minute: 1m candles for the last 24 hours, 5m for 7 days and 15m for 21 days
+                   (fills the gap since the last cBot export, however long ago that was, up to those limits)
 Same format the JournalExporter cBot wrote, so the journal reads either one.
 
 Credentials stay on this Mac only, in ~/.sfp-openapi/credentials.json (readable by you only).
@@ -37,7 +38,13 @@ M1, M5, M15 = 1, 5, 7                # ProtoOATrendbarPeriod
 STEP = {M1: 60, M5: 300, M15: 900}
 KEY = {M1: "m1", M5: "m5", M15: "m15"}
 WRITE_EVERY = 0.5                    # seconds between live.json writes (only when something changed)
-BARS_EVERY = 60                      # seconds between live_bars.json refreshes from the server
+BARS_EVERY = 60                      # seconds between live_bars.json refreshes from the server (last 24 hours)
+DEEP_EVERY = 1800                    # seconds between refreshes of the whole KEEP window (and once on connect)
+# 18 Dec 2026 (T-39): how far back live_bars.json reaches. The price CSVs only move when the cBot exports, so when
+# cTrader was closed for a few days the charts jumped from the last export straight to the last 24 hours.
+KEEP = {"m1": 86400, "m5": 7 * 86400, "m15": 21 * 86400}
+# cTrader limits the time span of one trendbar request by period (M1 to M5: 3.5 days), so long spans are split.
+CHUNK = {M1: 3 * 86400, M5: 3 * 86400, M15: 28 * 86400}
 TEST = {}                            # --test-host / --test-port / --insecure for the fake server
 
 
@@ -166,6 +173,20 @@ def swap(path, text):
     os.replace(tmp, path)
 
 
+def merge(old, rows, keep_from):
+    """Candles from the server merged into the ones held, by open time, oldest first, none before keep_from.
+    The server's candle replaces a held one, except the newest held candle (the running one), where the
+    high, low and close the ticks already saw are kept. Held candles the answer doesn't cover stay."""
+    m = {r[0]: r for r in old}
+    last = old[-1][0] if old else None
+    for r in sorted(rows):
+        o = m.get(r[0])
+        if o is not None and r[0] == last:
+            r = [r[0], r[1], max(r[2], o[2]), min(r[3], o[3]), o[4]]
+        m[r[0]] = r
+    return [m[k] for k in sorted(m) if k >= keep_from]
+
+
 # ---------------------------------------------------------------- one connection session
 class Feed:
     def __init__(self, cred):
@@ -176,6 +197,7 @@ class Feed:
         self.dirty = False
         self.last_write = 0
         self.last_bars = 0
+        self.last_deep = 0
         self.queue = []        # trendbar requests waiting (rate limit 5/s for history)
         self.last_req = 0
 
@@ -268,15 +290,23 @@ class Feed:
         self.send(PT["SUB_SPOTS"], {"ctidTraderAccountId": acc, "symbolId": ids, "subscribeToSpotTimestamp": True})
         self.wait(PT["SUB_SPOTS_RES"])
         log("Live prices on for %d symbols: %s" % (len(ids), ", ".join(v["code"] for v in self.sym.values())))
-        self.ask_bars()
+        self.ask_bars(deep=True)
 
-    def ask_bars(self):
+    def ask_bars(self, deep=False):
+        """Queue trendbar requests: the last 24 hours, or with deep=True each period's whole KEEP window,
+        split into spans cTrader accepts. Answers are merged into what is already held (see merge)."""
         now = int(time.time() * 1000)
         for sid in self.sym:
             for per in (M1, M5, M15):
-                self.queue.append({"ctidTraderAccountId": self.c["ctidTraderAccountId"], "symbolId": sid, "period": per,
-                                   "fromTimestamp": now - 24 * 3600 * 1000, "toTimestamp": now + 60000})
+                span = (KEEP[KEY[per]] if deep else 86400) * 1000
+                to, frm = now + 60000, now - span
+                while to > frm:
+                    a = max(frm, to - CHUNK[per] * 1000)
+                    self.queue.append({"ctidTraderAccountId": self.c["ctidTraderAccountId"], "symbolId": sid,
+                                       "period": per, "fromTimestamp": a, "toTimestamp": to})
+                    to = a
         self.last_bars = time.time()
+        if deep: self.last_deep = self.last_bars
 
     # ---------------- incoming
     def handle(self, pt, p):
@@ -298,15 +328,8 @@ class Feed:
                 lo = int(b.get("low", 0))
                 rows.append([int(b["utcTimestampInMinutes"]) * 60, (lo + int(b.get("deltaOpen", 0))) / 1e5,
                              (lo + int(b.get("deltaHigh", 0))) / 1e5, lo / 1e5, (lo + int(b.get("deltaClose", 0))) / 1e5])
-            rows.sort()
             key = KEY[per]
-            old = s[key]
-            if old and rows and old[-1][0] == rows[-1][0]:          # keep what the ticks saw in the running candle
-                r, o = rows[-1], old[-1]
-                r[2], r[3], r[4] = max(r[2], o[2]), min(r[3], o[3]), o[4]
-            if old and rows and old[-1][0] > rows[-1][0]:            # ticks already started a newer candle
-                rows.append(old[-1])
-            s[key] = rows
+            s[key] = merge(s[key], rows, time.time() - KEEP[key])
             self.dirty = True
         elif pt == PT["HEARTBEAT"]:
             pass
@@ -323,7 +346,7 @@ class Feed:
                 r = rows[-1]; r[2] = max(r[2], price); r[3] = min(r[3], price); r[4] = price
             elif not rows or rows[-1][0] < k:
                 rows.append([k, price, price, price, price])
-                if len(rows) > 1600: del rows[:-1500]
+                if len(rows) > KEEP[key] // step + 400: del rows[:-(KEEP[key] // step + 200)]
 
     # ---------------- outgoing files
     def num(self, v, d):
@@ -347,12 +370,11 @@ class Feed:
 
     def write_bars(self):
         now = time.time()
-        frm = now - 24 * 3600
         out = {"_utc": int(now * 1000), "_src": "openapi"}
         for s in self.sym.values():
             d = s["digits"]
             out[s["code"]] = {k: [[nys(r[0]), self.num(r[1], d), self.num(r[2], d), self.num(r[3], d), self.num(r[4], d)]
-                                  for r in s[k] if r[0] >= frm] for k in ("m1", "m5", "m15")}
+                                  for r in s[k] if r[0] >= now - KEEP[k]] for k in ("m1", "m5", "m15")}
         swap(os.path.join(OUT, "live_bars.json"), json.dumps(out, separators=(",", ":")) + "\n")
 
     def run(self):
@@ -368,7 +390,9 @@ class Feed:
                 self.send(PT["HEARTBEAT"]); last_hb = now
             if self.queue and now - self.last_req >= 0.3:
                 self.send(PT["TRENDBARS"], self.queue.pop(0)); self.last_req = now
-            if now - self.last_bars >= BARS_EVERY:
+            if now - self.last_deep >= DEEP_EVERY:
+                self.ask_bars(deep=True)
+            elif now - self.last_bars >= BARS_EVERY and not self.queue:
                 self.ask_bars()
             if self.dirty and now - self.last_write >= WRITE_EVERY:
                 self.write_live(); self.dirty = False; self.last_write = now

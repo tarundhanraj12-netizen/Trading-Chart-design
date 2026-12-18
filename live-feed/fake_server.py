@@ -69,7 +69,10 @@ def serve(c):
             elif pt == 2127: subs.extend(p["symbolId"]); r(2128, {})
             elif pt == 2137:
                 step = {1: 60, 5: 300, 7: 900}[p["period"]]; sid = p["symbolId"]; t0 = (p["fromTimestamp"] // 1000) // step * step
-                now = time.time(); bars = []; px = BASE[NAMES[sid - 1]]
+                span = (p.get("toTimestamp", time.time() * 1000) - p["fromTimestamp"]) / 1000
+                if span > {1: 302400, 5: 302400, 7: 21168000}[p["period"]]:     # cTrader's span limit per request
+                    print("refused trendbars: period %d, span %.0f s" % (p["period"], span), flush=True); r(2142, {"errorCode": "INCORRECT_BOUNDARIES", "description": "period too long"}); continue
+                now = min(time.time(), p.get("toTimestamp", time.time() * 1000) / 1000); bars = []; px = BASE[NAMES[sid - 1]]
                 t = t0
                 while t <= now:
                     lo = int(px * 0.999 * 1e5); bars.append({"volume": 10, "low": lo, "deltaOpen": int(px * 1e5) - lo, "deltaHigh": int(px * 1.001 * 1e5) - lo, "deltaClose": int(px * 1.0002 * 1e5) - lo, "utcTimestampInMinutes": t // 60})
