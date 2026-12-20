@@ -49,6 +49,195 @@ def home_path(p):
     return q
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# News and earnings calendar (20 Dec 2026, DECISIONS T-44). The app's Calendar, the zone monitor and the connector read
+# ~/TradingCharts/forexfactory_calendar_ET.csv and earnings_calendar_ET.csv. Until now only daily_update.py on the Mac wrote them, and
+# it isn't in this repository or on a cloud server. This keeps them filled: at start (after 20 s) and every 4 hours it reads Forex
+# Factory's weekly feed (this week and next) and Nasdaq's earnings calendar (the next 14 days) and MERGES them in: rows are added or
+# updated (time, forecast, previous), an actual already in the file is kept, and nothing is removed, so it can run beside
+# daily_update.py. A failed fetch changes nothing. MD_CAL_OFF=1 turns it off; MD_EARNINGS_OFF=1 turns off the earnings part.
+CAL_DIR = os.environ.get("MD_CAL_DIR") or os.path.join(HOME, "TradingCharts")
+CAL_NEWS = os.path.join(CAL_DIR, "forexfactory_calendar_ET.csv")
+CAL_EARN = os.path.join(CAL_DIR, "earnings_calendar_ET.csv")
+CAL_EVERY = 4 * 3600
+CAL_FF = ("https://nfs.faireconomy.media/ff_calendar_thisweek.json", "https://nfs.faireconomy.media/ff_calendar_nextweek.json")
+CAL_NQ = "https://api.nasdaq.com/api/calendar/earnings?date=%s"
+NEWS_HEAD = ["date", "time_et", "currency", "impact", "event", "forecast", "previous", "actual"]
+EARN_HEAD = ["date", "time", "ticker", "company", "market_cap_b", "indices"]
+EARN_MIN_B = 10      # earnings of companies worth at least $10B
+SPX_MIN_B = 15       # US500 tag: worth $15B or more (a stand-in for S&P 500 membership; Nasdaq's list gives no index)
+# index lists for the US100 and US30 tags (check once a year; a company missing here still shows under US500 if large enough)
+DOW30 = set("AAPL AMGN AMZN AXP BA CAT CRM CSCO CVX DIS GS HD HON IBM JNJ JPM KO MCD MMM MRK MSFT NKE NVDA PG SHW TRV UNH V VZ WMT".split())
+NDX100 = set(("AAPL ABNB ADBE ADI ADP ADSK AEP AMAT AMD AMGN AMZN ANSS APP ARM ASML AVGO AXON AZN BIIB BKNG BKR CCEP CDNS CDW CEG CHTR CMCSA "
+              "COST CPRT CRWD CSCO CSGP CSX CTAS CTSH DASH DDOG DXCM EA EXC FANG FAST FTNT GEHC GFS GILD GOOG GOOGL HON IDXX INTC INTU ISRG "
+              "KDP KHC KLAC LIN LRCX LULU MAR MCHP MDB MDLZ MELI META MNST MRVL MSFT MSTR MU NFLX NVDA NXPI ODFL ON ORLY PANW PAYX PCAR PDD "
+              "PEP PLTR PYPL QCOM REGN ROP ROST SBUX SHOP SNPS TEAM TMUS TSLA TTD TTWO TXN VRSK VRTX WBD WDAY XEL ZS").split())
+
+
+def ny_wall(utc):
+    """New York wall clock for a UTC datetime (US daylight time: second Sunday of March 07:00 UTC to first Sunday of November 06:00 UTC)."""
+    y = utc.year
+    mar = datetime.datetime(y, 3, 8 + (6 - datetime.date(y, 3, 8).weekday()) % 7, 7)
+    nov = datetime.datetime(y, 11, 1 + (6 - datetime.date(y, 11, 1).weekday()) % 7, 6)
+    u = utc.replace(tzinfo=None)
+    return u - datetime.timedelta(hours=4 if mar <= u < nov else 5)
+
+
+def cal_http(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) MarketDesk/1.0", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def ff_rows(items):
+    """Forex Factory feed items ({title, country, date ISO with offset, impact, forecast, previous}) as calendar rows in New York time."""
+    out = []
+    for it in items or []:
+        try:
+            d = datetime.datetime.fromisoformat(str(it["date"]).replace("Z", "+00:00"))
+            if d.tzinfo is None: raise ValueError("no offset")
+            w = ny_wall(d.astimezone(datetime.timezone.utc))
+        except (KeyError, ValueError, TypeError):
+            continue
+        imp = str(it.get("impact") or "").strip()
+        allday = imp in ("Holiday", "Non-Economic") or (w.hour == 0 and w.minute == 0 and imp == "Holiday")
+        out.append({"date": w.strftime("%Y-%m-%d"), "time_et": "" if allday else w.strftime("%H:%M"), "currency": str(it.get("country") or "").strip(),
+                    "impact": imp, "event": str(it.get("title") or "").strip(), "forecast": str(it.get("forecast") or "").strip(),
+                    "previous": str(it.get("previous") or "").strip(), "actual": ""})
+    return [r for r in out if r["event"] and r["currency"]]
+
+
+def nq_rows(day, j):
+    """Nasdaq earnings rows for one day ({data:{rows:[{symbol,name,marketCap,time}]}}) as calendar rows; small companies left out."""
+    import re
+    out = []
+    for it in ((j or {}).get("data") or {}).get("rows") or []:
+        tk = str(it.get("symbol") or "").strip().upper()
+        try:
+            cap = float(re.sub(r"[^\d.]", "", str(it.get("marketCap") or "")) or 0) / 1e9
+        except ValueError:
+            cap = 0
+        if not tk or (cap < EARN_MIN_B and tk not in NDX100 and tk not in DOW30): continue
+        t = str(it.get("time") or "")
+        ix = [k for k, ok in (("US100", tk in NDX100), ("US500", cap >= SPX_MIN_B or tk in DOW30), ("US30", tk in DOW30)) if ok]
+        out.append({"date": day, "time": "Before open" if "pre" in t else "After close" if "after" in t else "", "ticker": tk,
+                    "company": str(it.get("name") or "").strip(), "market_cap_b": str(int(round(cap))), "indices": " ".join(ix)})
+    return out
+
+
+def csv_read(path, head):
+    import csv
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            r = csv.reader(f)
+            h = next(r, None)
+            if not h: return head, []
+            return h, [dict(zip(h, row)) for row in r if row]
+    except FileNotFoundError:
+        return head, []
+
+
+def csv_write(path, head, rows):
+    import csv, io
+    b = io.StringIO()
+    w = csv.writer(b, lineterminator="\n")
+    w.writerow(head)
+    for x in rows: w.writerow([x.get(k, "") for k in head])
+    txt = b.getvalue()
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == txt: return False
+    except FileNotFoundError:
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp-md"
+    with open(tmp, "w", encoding="utf-8", newline="") as f: f.write(txt)
+    os.replace(tmp, path)
+    return True
+
+
+def merge_news(path, new):
+    head, rows = csv_read(path, NEWS_HEAD)
+    key = lambda r: (r.get("date", ""), r.get("currency", ""), r.get("event", ""))
+    at = {key(r): r for r in rows}
+    added = changed = 0
+    for n in new:
+        o = at.get(key(n))
+        if o is None:
+            rows.append(dict(n)); at[key(n)] = rows[-1]; added += 1; continue
+        for k in ("time_et", "impact", "forecast", "previous"):
+            if n.get(k) and o.get(k) != n[k]: o[k] = n[k]; changed += 1
+    rows.sort(key=lambda r: (r.get("date", ""), r.get("time_et", "") or "00:00"))
+    wrote = csv_write(path, head, rows)
+    return added, changed, wrote
+
+
+def merge_earn(path, new):
+    head, rows = csv_read(path, EARN_HEAD)
+    key = lambda r: (r.get("date", ""), r.get("ticker", ""))
+    have = {key(r): r for r in rows}
+    tk_day = {}
+    for r in rows: tk_day.setdefault(r.get("ticker", ""), set()).add(r.get("date", ""))
+    added = 0
+    for n in new:
+        o = have.get(key(n))
+        if o is not None:
+            if not o.get("time") and n["time"]: o["time"] = n["time"]
+            continue
+        rows.append(dict(n)); have[key(n)] = rows[-1]; added += 1
+    rows.sort(key=lambda r: (r.get("date", ""), r.get("ticker", "")))
+    wrote = csv_write(path, head, rows)
+    return added, wrote
+
+
+def cal_refresh(get=None, today=None):
+    """One pass. Returns {"news": (added, changed, wrote) or error text, "earnings": ...}."""
+    get = get or cal_http
+    res = {}
+    try:
+        new, ok = [], 0
+        for u in CAL_FF:
+            try:
+                new += ff_rows(get(u)); ok += 1
+            except Exception as e:
+                if u == CAL_FF[0]: raise
+        res["news"] = merge_news(CAL_NEWS, new) if ok else "no feed"
+    except Exception as e:
+        res["news"] = "not updated (%s)" % e
+    if os.environ.get("MD_EARNINGS_OFF") != "1":
+        try:
+            d0 = today or ny_wall(datetime.datetime.now(datetime.timezone.utc)).date()
+            new, ok, err = [], 0, None
+            for i in range(14):
+                d = d0 + datetime.timedelta(days=i)
+                if d.weekday() >= 5: continue
+                try:
+                    new += nq_rows(d.isoformat(), get(CAL_NQ % d.isoformat())); ok += 1
+                except Exception as e:
+                    err = e
+            res["earnings"] = merge_earn(CAL_EARN, new) if ok else "not updated (%s)" % err
+        except Exception as e:
+            res["earnings"] = "not updated (%s)" % e
+    return res
+
+
+def cal_loop():
+    import time
+    time.sleep(20)
+    while True:
+        try:
+            print("Calendar: %s" % json.dumps(cal_refresh()), flush=True)
+        except Exception as e:
+            print("Calendar: not updated (%s)" % e, flush=True)
+        time.sleep(CAL_EVERY)
+
+
+def cal_start():
+    if os.environ.get("MD_CAL_OFF") != "1":
+        threading.Thread(target=cal_loop, daemon=True).start()
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -127,6 +316,7 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    cal_start()
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     except OSError as e:

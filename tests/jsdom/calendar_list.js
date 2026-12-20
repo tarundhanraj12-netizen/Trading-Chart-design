@@ -241,10 +241,10 @@ const LS=(o)=>Object.assign({sfpAiHide:"1"},o||{});
   const cw=store=>{const inW=(l,a)=>{const d=l.slice(0,10);return d>=a&&d<=add(a,6)};store["calweeks/2026-12-13"]={news:FIX.calendar.filter(l=>inW(l,"2026-12-13")),earn:FIX.earnings.filter(l=>inW(l,"2026-12-13")),at:"2026-12-15T12:55:00.000Z"}};
   function add(s,k){const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+k);return d.toISOString().slice(0,10)}
   P=await open({vw:1440,ls:LS({mdCalUi:JSON.stringify({lc:true,rc:true})}),noDesk:true,db:cw});
-  ok(/^Copied from your Mac .+\. It updates whenever the SFP Journal app is open on your Mac\.$/.test(T(P.$(".el-notes .el-ns"))),"another device: "+T(P.$(".el-notes .el-ns")));
+  ok(/^Copied from your Mac .+\. It updates whenever Market Desk is open on your Mac\.$/.test(T(P.$(".el-notes .el-ns"))),"another device: "+T(P.$(".el-notes .el-ns")));
   ok(P.$$("tr.el-r").length>20,"another device lists the week from the copy");
-  await P.click('[data-cx="wk"][data-n="7"]');ok(T(P.$(".el-notes .el-ns"))==="This week isn't on this device yet. Open the SFP Journal app on your Mac once and it will appear here."&&T(P.$(".el-lmsg"))==="No calendar for this week here yet.","another device, a week not copied: the app's words");
-  await P.click('[data-cx="asset"][data-a="EURUSD"]');ok(T(P.$("#el-s-act .el-evr"))==="Open the SFP Journal app on your Mac once to load this week’s calendar.","Be active without a calendar: the app's words");
+  await P.click('[data-cx="wk"][data-n="7"]');ok(T(P.$(".el-notes .el-ns"))==="This week isn't on this device yet. Open Market Desk on your Mac once and it will appear here."&&T(P.$(".el-lmsg"))==="No calendar for this week here yet.","another device, a week not copied: the app's words");
+  await P.click('[data-cx="asset"][data-a="EURUSD"]');ok(T(P.$("#el-s-act .el-evr"))==="Open Market Desk on your Mac once to load this week’s calendar.","Be active without a calendar: the app's words");
   ok(!bad(P).length&&!P.errs.length,"no bad text or errors on another device");P.close();
 
   /* 5b. the M10c fixes (T-20 review) */

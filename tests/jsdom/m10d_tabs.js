@@ -296,7 +296,7 @@ function badHooks(P){const out=[];for(const el of P.$$("*")){const D=el.dataset;
   const sync=async html=>{const Q=await open({html,view:"cal",noDesk:true,db:cw});const t=(Q.$(".el-notes .el-ns")||{textContent:""}).textContent.replace(/\s+/g," ").trim(),e=Q.errs.length;Q.close();return[t,e]};
   const [sb,se]=await sync(BHTML),[sc,sce]=await sync(HTML);
   const hh=new Date("2026-12-15T12:55:00.000Z").toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
-  ok(/^Copied from your Mac [A-Z][a-z]{2} \d\d:\d\d\. It updates whenever the SFP Journal app is open on your Mac\.$/.test(sc)&&sc.includes(hh)&&!/AM|PM/.test(sc),"sync note in 24-hour time: \""+sc+"\"");
+  ok(/^Copied from your Mac [A-Z][a-z]{2} \d\d:\d\d\. It updates whenever Market Desk is open on your Mac\.$/.test(sc)&&sc.includes(hh)&&!/AM|PM/.test(sc),"sync note in 24-hour time: \""+sc+"\"");
   ok(/ (AM|PM)\./.test(sb)&&sb.replace(/ \d+:\d\d (AM|PM)\./,"")===sc.replace(/ \d\d:\d\d\./,""),"base: the same words with a 12-hour time (\""+sb.slice(0,40)+"\u2026\")");
   ok(se===0&&sce===0,"no page errors");
   const CAL={sfpCal:JSON.stringify({asset:"US500",imp:{High:1,Medium:1,Low:0,Holiday:1,Earn:1}})};

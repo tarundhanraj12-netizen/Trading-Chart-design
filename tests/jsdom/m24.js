@@ -87,7 +87,10 @@ async function open(o){o=o||{};NOW=o.now||NOW0;const errs=[];const log=(k,e)=>er
 let n=0,fails=0;const ALLERR=[];const ok=(c,m)=>{n++;if(!c)fails++;console.log((c?"ok   ":"FAIL ")+m)};
 const done=X=>{ALLERR.push(...X.errs);X.close()};
 const W1="weeks/2026-12-14";
-const notes=X=>Object.keys(X.claude.store).filter(k=>k.startsWith("studynotes/"));
+/* M30 (T-43): in the Mac app notes live in <folder>/studies/studies.json; without file access, in the journal's studynotes records */
+const SN=X=>{const f=Object.keys(X.claude.files).find(k=>/\/studies\/studies\.json$/.test(k));if(f&&typeof X.claude.files[f]==="string"){const m={};for(const [k,v] of Object.entries(JSON.parse(X.claude.files[f]).notes||{}))m["studynotes/"+k]=v;return m}
+  const m={};for(const k of Object.keys(X.claude.store))if(k.startsWith("studynotes/"))m[k]=X.claude.store[k];return m};
+const notes=X=>Object.keys(SN(X));
 const img=async X=>{const e=new X.w.Event("paste",{bubbles:true,cancelable:true}),f={type:"image/png",arrayBuffer:async()=>new ArrayBuffer(4)};Object.defineProperty(e,"clipboardData",{value:{items:[{kind:"file",type:"image/png",getAsFile:()=>f}]}});X.d.body.dispatchEvent(e);await sleep(300)};
 const setv=async(X,sel,v,type)=>{const el=X.$(sel);if(!el)throw new Error("not found: "+sel);el.focus();el.value=v;await X.fire(el,type||"change")};
 (async()=>{
@@ -115,19 +118,19 @@ const setv=async(X,sel,v,type)=>{const el=X.$(sel);if(!el)throw new Error("not f
   X=await open({view:"study",ls:{sfpStTab:"notes"}});
   ok(/No notes yet/.test(X.$("#main .stempty").textContent),"empty notes say what they are for");
   await X.click("#main [data-st=new]");let ids=notes(X);const id=ids[0]&&ids[0].split("/")[1];
-  ok(ids.length===1&&X.claude.store[ids[0]].ws==="2026-12-14"&&X.d.activeElement.dataset.stn==="title","New note is saved, linked to the week shown, and the title is focused");
+  ok(ids.length===1&&SN(X)[ids[0]].ws==="2026-12-14"&&X.d.activeElement.dataset.stn==="title","New note is saved, linked to the week shown, and the title is focused");
   await setv(X,'[data-stn=title]',"Patience at the London open");
   await setv(X,'[data-stn=tags]',"london, patience, london ,");
   await setv(X,'[data-stn=body]',"Waited for the 15m close inside my zone.");
-  let N=X.claude.store["studynotes/"+id];
+  let N=SN(X)["studynotes/"+id];
   ok(N.title==="Patience at the London open"&&JSON.stringify(N.tags)==='["london","patience"]'&&/15m close/.test(N.body),"title, tags (trimmed, no repeats) and text are saved");
   await setv(X,'[data-stn=asset]',"US100");
   const chips=X.$$('#main [data-st=trade]').map(b=>b.dataset.tid);
-  ok(X.claude.store["studynotes/"+id].asset==="US100"&&chips.join()==="t3","linking US100 lists that week's US100 trades ("+chips+")");
-  await X.click('#main [data-st=trade][data-tid=t3]');ok(JSON.stringify(X.claude.store["studynotes/"+id].trades)==='["t3"]'&&X.$('#main [data-tid=t3]').getAttribute("aria-pressed")==="true","a trade can be linked");
+  ok(SN(X)["studynotes/"+id].asset==="US100"&&chips.join()==="t3","linking US100 lists that week's US100 trades ("+chips+")");
+  await X.click('#main [data-st=trade][data-tid=t3]');ok(JSON.stringify(SN(X)["studynotes/"+id].trades)==='["t3"]'&&X.$('#main [data-tid=t3]').getAttribute("aria-pressed")==="true","a trade can be linked");
   await setv(X,'[data-stn=ws]',"2026-12-07");const ch2=X.$$('#main [data-st=trade]').map(b=>b.dataset.tid).sort().join();
-  ok(X.claude.store["studynotes/"+id].ws==="2026-12-07"&&ch2==="t1,t3","moving it to last week lists last week's US100 trade and keeps the linked one ("+ch2+")");
-  await X.click('#main [data-st=paste][data-t=stnote]');await img(X);await X.settle();N=X.claude.store["studynotes/"+id];
+  ok(SN(X)["studynotes/"+id].ws==="2026-12-07"&&ch2==="t1,t3","moving it to last week lists last week's US100 trade and keeps the linked one ("+ch2+")");
+  await X.click('#main [data-st=paste][data-t=stnote]');await img(X);await X.settle();N=SN(X)["studynotes/"+id];
   ok((N.shots||[]).length===1&&new RegExp("^studies/"+id+"/shot-\\d{8}-\\d{6}\\.png$").test(N.shots[0])&&!!X.$("#main .sted .shot"),"a pasted screenshot is saved under studies/<note>/ and shown");
   await X.click("#main [data-st=new]");await setv(X,'[data-stn=title]',"Second");
   const q=X.$('#main [data-stk=q]');q.focus();q.value="pati";await X.fire(q,"input");
@@ -135,11 +138,11 @@ const setv=async(X,sel,v,type)=>{const el=X.$(sel);if(!el)throw new Error("not f
   const q2=X.$('#main [data-stk=q]');q2.value="zzz";await X.fire(q2,"input");ok(/No notes match/.test(X.$("#main .stli").textContent),"no match says so");
   const q3=X.$('#main [data-stk=q]');q3.value="";await X.fire(q3,"input");
   await X.click('#main [data-st=tag][data-v=london]');ok(X.$$("#main .stit").length===1,"a tag chip filters the list");
-  await X.click('#main [data-st=open][data-id="'+id+'"]');await X.click("#main [data-st=del]");ok(!!X.$("#main [data-st=delyes]")&&!!X.claude.store["studynotes/"+id],"Delete asks first");
-  await X.click("#main [data-st=delyes]");ok(!X.claude.store["studynotes/"+id]&&notes(X).length===1,"then removes only that note");
+  await X.click('#main [data-st=open][data-id="'+id+'"]');await X.click("#main [data-st=del]");ok(!!X.$("#main [data-st=delyes]")&&!!SN(X)["studynotes/"+id],"Delete asks first");
+  await X.click("#main [data-st=delyes]");ok(!SN(X)["studynotes/"+id]&&notes(X).length===1,"then removes only that note");
   done(X);
   X=await open({view:"study"});await X.click('#main .stc[aria-label="XAUUSD"] [data-st=notesfor]');
-  const nx=notes(X).map(k=>X.claude.store[k]);ok(X.ls("sfpStTab")==="notes"&&nx.length===1&&nx[0].asset==="XAUUSD"&&nx[0].ws==="2026-12-14"&&(X.$("#main .stit.on")||{dataset:{}}).dataset.id===nx[0].id,"Write a note on a market opens a new note for that market and week");done(X);
+  const nx=notes(X).map(k=>SN(X)[k]);ok(X.ls("sfpStTab")==="notes"&&nx.length===1&&nx[0].asset==="XAUUSD"&&nx[0].ws==="2026-12-14"&&(X.$("#main .stit.on")||{dataset:{}}).dataset.id===nx[0].id,"Write a note on a market opens a new note for that market and week");done(X);
   console.log("== V: week vs plan");
   X=await open({view:"study"});await X.click('#main [data-st=tab][data-v=rv]');await sleep(500);await X.settle();
   ok(/week of 7\u201311 Dec 2026/.test(X.$("#main h1").textContent)&&/week of 7\u201311 Dec 2026/.test(X.$("#main .stlead").textContent),"opening it from this week shows last week");
@@ -149,7 +152,7 @@ const setv=async(X,sel,v,type)=>{const el=X.$(sel);if(!el)throw new Error("not f
   ok(/Long/.test(tds[0]||"")&&tds.slice(2,6).length===4&&tds.slice(2,6).every(t=>/^\d+\.\d\d/.test(t))&&/^(Up|Down|Flat) [+\u2212]?\d+\.\d\d%/.test(tds[6]||""),"US100: his bias, the week's open, high, low, close and move ("+tds.slice(2,7).join(" | ")+")");
   ok(/1 trade \u00b7 \+\$500/.test(tds[7]||""),"and his trade ("+tds[7]+")");
   ok(/(in your bias\u2019s direction|against your bias)/.test(tds[6]||"")&&!/suggest|you should|go long|go short/i.test(X.$("#main").textContent),"it compares with his own bias and suggests none");
-  await X.click('#main [data-st=newfor][data-a=US100]');const nr=notes(X).map(k=>X.claude.store[k])[0];
+  await X.click('#main [data-st=newfor][data-a=US100]');const nr=notes(X).map(k=>SN(X)[k])[0];
   ok(!!nr&&nr.ws==="2026-12-07"&&nr.asset==="US100"&&/Week of 7\u201311 Dec 2026/.test(nr.title)&&X.ls("sfpStTab")==="notes"&&!!X.$("#main .sted"),"Write a review note opens a note for that week and market");done(X);
   X=await open({view:"study",ls:{sfpStTab:"rv"}});ok(/still open/.test(X.$("#main .stlead").textContent),"this week shown directly says it is still open");
   await X.click("#main [data-st=lastwk]");ok(/week of 7\u201311 Dec 2026/.test(X.$("#main h1").textContent),"Show last week goes to it");done(X);
