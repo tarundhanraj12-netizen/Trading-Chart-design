@@ -1486,6 +1486,22 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 .stdy .strow label{display:flex;flex-direction:column;gap:4px}
 .stdy .sttr{display:flex;flex-wrap:wrap;gap:5px}
 .stdy .stempty{padding:18px;color:var(--mut);font-size:13.5px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+/* MARKET DESK M30 (T-43): Studies storage line and the Playbook view */
+.stdy .sterr{margin:0;color:var(--dn);font-size:13px;font-weight:500}
+.stdy .stsrc{margin:0;color:var(--faint);font-size:12px}
+.stdy .pbst{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;margin-left:6px;background:var(--soft);color:var(--ink2);vertical-align:1px}
+.stdy .pbst.live{background:var(--pros);color:var(--pro)}
+.stdy .pbst.retired{background:none;color:var(--faint)}
+.stdy .pbgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stdy .pbgrid label{display:flex;flex-direction:column;gap:4px}
+.stdy .pbsum{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+.stdy .pbsum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.stdy .pbchk{display:flex;flex-direction:column;gap:4px}
+.stdy .pbchk label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer}
+.stdy .pbchk input{margin-top:3px}
+.stdy .pbchk .done{color:var(--mut);text-decoration:line-through}
+@media(max-width:860px){.stdy .pbgrid{grid-template-columns:minmax(0,1fr)}}
+/* END MARKET DESK M30 */
 .stdy .stwrap{overflow-x:auto}
 .stdy .stt{width:100%;border-collapse:collapse;font-size:13px}
 .stdy .stt th{text-align:left;color:var(--mut);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -2902,13 +2918,70 @@ function studyMount(){const el=$("studyEl");if(el.firstChild)return;window.__sfp
 /* MARKET DESK M24 (T-33): the Studies tab. Plan board (weeks/<monday>.plans, as on the Week tab), study notes (own collection
    "studynotes": {title, body, tags[], ws, asset, trades[], shots[], created, updated}; screenshots under studies/<id>/) and the week
    against its plan (his bias and levels next to the week's open, high, low and close; never a suggested bias). */
-const ST={d:{},subs:false,ld:0,ask:"",dl:{}};
-try{const v=localStorage.getItem("sfpStTab");S.stTab=v==="notes"||v==="rv"?v:"board"}catch(e){S.stTab="board"}
+const ST={d:{},pb:{},subs:false,ld:0,ask:"",dl:{}};
+try{const v=localStorage.getItem("sfpStTab");S.stTab=v==="notes"||v==="rv"||v==="pb"?v:"board"}catch(e){S.stTab="board"}
 function stSubscribe(){if(ST.subs||!db)return;ST.subs=true;
   db.collection("studynotes").onSnapshot(s=>{const m={};s.docs.forEach(x=>{m[x.id]=Object.assign({id:x.id},x.data())});ST.d=m;ST.ld=1;if(S.view==="study"&&!stTyping())render()},e=>toast("Couldn't load study notes ("+e.code+")"))}
-const stTyping=()=>{const a=document.activeElement;return!!(a&&a.dataset&&(a.dataset.stn||a.dataset.stp)&&main.contains(a))};
-function stSave(n){n.updated=new Date().toISOString();ST.d[n.id]=n;if(db)write("studynotes/"+n.id,()=>db.doc("studynotes/"+n.id).set(JSON.parse(JSON.stringify(n))))}
-function stDel(id){delete ST.d[id];if(db)write("studynotes/"+id,()=>db.doc("studynotes/"+id).delete())}
+const stTyping=()=>{const a=document.activeElement;return!!(a&&a.dataset&&(a.dataset.stn||a.dataset.stp||a.dataset.stq)&&main.contains(a))};
+function stSave(n){n.updated=new Date().toISOString();ST.d[n.id]=n;if(STF.mode==="file"){stPersist();return}if(db)write("studynotes/"+n.id,()=>db.doc("studynotes/"+n.id).set(JSON.parse(JSON.stringify(n))))}
+function stDel(id){delete ST.d[id];if(STF.mode==="file"){stPersist();return}if(db)write("studynotes/"+id,()=>db.doc("studynotes/"+id).delete())}
+/* MARKET DESK M30 (T-43): Studies' own file. Mac app: <folder>/studies/studies.json {app, kind, v, updated, notes:{id:note}, playbook:{id:play}},
+   a copy of the file as it was in studies/backups/studies-<NY date>.json before the day's first change; first run copies the journal's
+   "studynotes" in (the journal keeps them). Without file access: the journal's "studynotes" and "playbook" records, as before. */
+const STF={mode:"",raw:null,bk:"",t:0,err:"",busy:false,again:false,fail:0,mig:0};
+const stPath=()=>full("studies/studies.json");
+const stIds=o=>{const m={};if(o&&typeof o==="object")for(const [k,v] of Object.entries(o))if(v&&typeof v==="object")m[k]=Object.assign({},v,{id:k});return m};
+function stInit(){if(STF.mode)return;if(desk&&desk.fs&&fsOn){STF.mode="file";stFileLoad();return}if(db){STF.mode="db";stSubscribe();stPbSubscribe()}}
+async function stFileLoad(){const p=stPath(),re=()=>{if(S.view==="study"&&!stTyping())render()};let txt=null;
+  try{if(await desk.fs.exists(p))txt=await desk.fs.readFile(p,"utf8")}catch(e){STF.err="Couldn\u2019t read your studies file ("+p+"): "+(e&&e.message||e)+". Nothing was changed, and changes made now aren\u2019t saved.";ST.ld=1;re();return}
+  if(txt!=null){let j=null;try{j=JSON.parse(txt)}catch(e){}
+    if(!j||typeof j!=="object"||!j.notes||typeof j.notes!=="object"){STF.err="Your studies file ("+p+") couldn\u2019t be read, so it was left as it is. Changes made now aren\u2019t saved.";ST.ld=1;re();return}
+    STF.raw=txt;ST.d=stIds(j.notes);ST.pb=stIds(j.playbook);ST.ld=1;re();return}
+  if(!db){ST.ld=1;re();return}
+  let off=null;off=db.collection("studynotes").onSnapshot(s=>{if(STF.mig)return;STF.mig=1;const m={};s.docs.forEach(x=>{m[x.id]=Object.assign({id:x.id},x.data())});
+    ST.d=Object.assign(m,ST.d);ST.ld=1;stPersist(true);const n=Object.keys(m).length;if(n)toast("Copied "+n+" study note"+(n>1?"s":"")+" into Studies\u2019 own file. Your journal keeps its copy.");re();if(off)setTimeout(()=>{try{off()}catch(e){}},0)},
+    e=>{if(STF.mig)return;STF.mig=1;ST.ld=1;re()})}
+function stPersist(now){if(STF.mode!=="file"||STF.err)return;clearTimeout(STF.t);STF.t=setTimeout(stWrite,now?0:400)}
+async function stWrite(){STF.t=0;if(STF.err)return;if(STF.busy){STF.again=true;return}STF.busy=true;
+  try{const day=nyToday();if(STF.raw&&STF.bk!==day){const bp=full("studies/backups/studies-"+day+".json");if(!(await desk.fs.exists(bp))){await desk.fs.mkdir(full("studies/backups"),{recursive:true});await desk.fs.writeFile(bp,STF.raw)}STF.bk=day}
+    const doc={app:"Market Desk",kind:"studies",v:1,updated:new Date().toISOString(),notes:ST.d,playbook:ST.pb||{}},txt=JSON.stringify(doc,null,1);
+    await desk.fs.mkdir(full("studies"),{recursive:true});await desk.fs.writeFile(stPath(),txt);STF.raw=txt;STF.fail=0}
+  catch(e){if(!STF.fail++)toast("Couldn\u2019t save Studies ("+(e&&e.message||e)+"). Trying again.");setTimeout(()=>stPersist(true),5000)}
+  STF.busy=false;if(STF.again){STF.again=false;stPersist(true)}}
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&STF.t){clearTimeout(STF.t);stWrite()}});
+function stPbSubscribe(){if(ST.pbs||!db)return;ST.pbs=true;db.collection("playbook").onSnapshot(s=>{const m={};s.docs.forEach(x=>{m[x.id]=Object.assign({id:x.id},x.data())});ST.pb=m;if(S.view==="study"&&!stTyping())render()},e=>toast("Couldn\u2019t load the playbook ("+e.code+")"))}
+function pbSave(p){p.updated=new Date().toISOString();ST.pb[p.id]=p;if(STF.mode==="file"){stPersist();return}if(db)write("playbook/"+p.id,()=>db.doc("playbook/"+p.id).set(JSON.parse(JSON.stringify(p))))}
+function pbDel(id){delete ST.pb[id];if(STF.mode==="file"){stPersist();return}if(db)write("playbook/"+id,()=>db.doc("playbook/"+id).delete())}
+const PB_ST=["live","testing","draft","retired"],PB_STL={live:"In use",testing:"Testing",draft:"Draft",retired:"Retired"},PB_SES=[["London","London 02:00\u201305:00"],["New York","New York 07:00\u201310:00"]];
+const PB_TX=[["ctx","When it\u2019s on","The context you need first"],["trig","Entry trigger","What makes you press buy or sell"],["stop","Stop","Where the stop goes"],["tgt","Targets and management","Where you take profit, and how you manage it"],["avoid","Don\u2019t take it when","What rules the trade out"]];
+function pbNew(from){const t=new Date().toISOString(),p=Object.assign({name:"",status:"draft",markets:[],sessions:[],tf:"",ctx:"",trig:"",stop:"",tgt:"",avoid:"",check:[],shots:[],trades:[]},from||{},{id:"pb"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:t,updated:t});pbSave(p);return p}
+function pbTrades(p){const ids=new Set(p.trades||[]),nm=String(p.name||"").trim().toLowerCase();
+  return S.trades.concat(deskTrades()).filter(t=>ids.has(t.id)||(nm&&Array.isArray(t.tags)&&t.tags.some(x=>String(x).trim().toLowerCase()===nm))).sort((x,y)=>String(y.date+(y.time||"")).localeCompare(String(x.date+(x.time||""))))}
+function pbStats(p){const T=pbTrades(p),v=T.map(val).filter(x=>x!==null);return{n:T.length,k:v.length,w:v.filter(x=>x>0).length,net:v.length?v.reduce((a,b)=>a+b,0):null}}
+function pbList(){const f=S.stPbF||"";return Object.values(ST.pb||{}).filter(p=>!f||p.status===f).sort((a,b)=>(PB_ST.indexOf(a.status)-PB_ST.indexOf(b.status))||String(a.name||"").localeCompare(String(b.name||"")))}
+function stPbHtml(){const L=pbList(),all=Object.values(ST.pb||{}),open=ST.pb[S.stPb];
+  let h='<p class="stlead">Your setups, written the way you trade them, with the trades that used each one.</p><div class="stbar"><div class="rvchips" role="group" aria-label="Show">'+[["","All"]].concat(PB_ST.map(k=>[k,PB_STL[k]])).map(([k,t])=>'<button type="button" class="rvchip'+((S.stPbF||"")===k?" on":"")+'" data-st="pbf" data-v="'+k+'" aria-pressed="'+((S.stPbF||"")===k)+'">'+t+'</button>').join("")+'</div><button type="button" class="btn sm" data-st="pbnew">New play</button></div>';
+  if(!all.length&&!open)return h+'<div class="card stempty">No plays yet. Write down a setup you trade: when it\u2019s on, the trigger, the stop, the targets and when to stay out, then link the trades that used it.<button type="button" class="btn sm" data-st="pbnew">New play</button></div>';
+  h+='<div class="stnotes"><div class="stli">'+(L.length?L.map(p=>{const c=pbStats(p);return'<button type="button" class="stit'+(p.id===S.stPb?" on":"")+'" data-st="pbopen" data-id="'+esc(p.id)+'" aria-current="'+(p.id===S.stPb)+'"><b>'+esc(p.name||"Untitled play")+'<span class="pbst '+esc(p.status||"draft")+'">'+esc(PB_STL[p.status]||"Draft")+'</span></b><small>'+esc([(p.markets||[]).join(" "),(p.sessions||[]).join(" + "),p.tf].filter(Boolean).join(" \u00b7 ")||"Any market")+'</small><span>'+(c.n?c.n+(c.n>1?" trades":" trade")+(c.k?" \u00b7 "+c.w+" won \u00b7 "+fmt(c.net):""):"No trades linked yet")+'</span></button>'}).join(""):'<p class="m">No plays match.</p>')+'</div>';
+  h+=open?stPbEdit(open):'<div class="card stempty">Pick a play, or start a new one.</div>';
+  return h+'</div>'}
+function stPbEdit(p){const A=assets(),mk=new Set(p.markets||[]),se=new Set(p.sessions||[]),c=pbStats(p),T=pbTrades(p),ids=new Set(p.trades||[]),tick=S.pbTick&&S.pbTick.id===p.id?S.pbTick.on:{};
+  const from=add(weekOf(nyToday()),-7*12),cand=S.trades.concat(deskTrades()).filter(t=>t.week>=from&&(!mk.size||mk.has(t.asset))&&T.indexOf(t)<0).sort((x,y)=>String(y.date+(y.time||"")).localeCompare(String(x.date+(x.time||"")))).slice(0,40);
+  const chip=t=>{const on=ids.has(t.id),v=val(t),auto=!on&&T.indexOf(t)>=0;return'<button type="button" class="rvchip'+(on||auto?" on":"")+'" data-st="pbtrade" data-tid="'+esc(t.id)+'" aria-pressed="'+(on||auto)+'"'+(auto?' disabled title="Linked by its tag"':"")+'>'+esc(stDay(t.date)+" \u00b7 "+t.asset+" "+(t.side==="short"?"short":"long")+" \u00b7 ")+'<span class="'+cls(v)+'">'+esc(fmt(v))+'</span></button>'};
+  let h='<article class="card sted" aria-label="Play"><input type="text" class="sttitle" data-stq="name" value="'+esc(p.name||"")+'" placeholder="Name of the setup" aria-label="Name">'+
+    '<div class="lab">Status</div><div class="rvchips" role="group" aria-label="Status">'+PB_ST.map(k=>'<button type="button" class="rvchip'+(p.status===k?" on":"")+'" data-st="pbst" data-v="'+k+'" aria-pressed="'+(p.status===k)+'">'+PB_STL[k]+'</button>').join("")+'</div>'+
+    '<div class="lab">Markets</div><div class="rvchips" role="group" aria-label="Markets">'+A.concat((p.markets||[]).filter(a=>A.indexOf(a)<0)).map(a=>'<button type="button" class="rvchip'+(mk.has(a)?" on":"")+'" data-st="pbmk" data-v="'+esc(a)+'" aria-pressed="'+mk.has(a)+'">'+esc(a)+'</button>').join("")+'</div>'+
+    '<div class="pbgrid"><div><div class="lab">Sessions</div><div class="rvchips" role="group" aria-label="Sessions">'+PB_SES.map(([k,t])=>'<button type="button" class="rvchip'+(se.has(k)?" on":"")+'" data-st="pbses" data-v="'+k+'" aria-pressed="'+se.has(k)+'">'+t+'</button>').join("")+'</div></div>'+
+    '<label class="lab">Timeframes<input type="text" data-stq="tf" value="'+esc(p.tf||"")+'" placeholder="For example 15m context, 1m entry"></label></div>'+
+    '<div class="pbgrid">'+PB_TX.map(([k,l,ph])=>'<label class="lab">'+l+'<textarea data-stq="'+k+'" rows="3" placeholder="'+esc(ph)+'">'+esc(p[k]||"")+'</textarea></label>').join("")+
+    '<label class="lab">Checklist<textarea data-stq="check" rows="3" placeholder="One check per line">'+esc((p.check||[]).join("\n"))+'</textarea></label></div>';
+  if((p.check||[]).length)h+='<div class="lab">Before a trade</div><div class="pbchk">'+p.check.map((x,i)=>'<label><input type="checkbox" data-st="pbtick" data-i="'+i+'"'+(tick[i]?" checked":"")+'><span class="'+(tick[i]?"done":"")+'">'+esc(x)+'</span></label>').join("")+'</div>';
+  h+='<div class="lab">Example charts</div><div class="stshots">'+stShots(p.shots||[],"pbrmshot")+stAddBtn("stpb","+ Add example chart")+'</div>'+
+    '<div class="lab">Trades with this setup</div><div class="pbsum"><span><b>'+c.n+'</b> trade'+(c.n===1?"":"s")+'</span>'+(c.k?'<span><b>'+c.w+'</b> won ('+Math.round(c.w/c.k*100)+'%)</span><span>Net <b class="'+cls(c.net)+'">'+esc(fmt(c.net))+'</b></span>':"")+'</div>'+
+    '<div class="sttr">'+(T.length?T.map(chip).join(""):'<span class="m">None linked. Tap a trade below, or tag a trade with \u201c'+esc(p.name||"the play\u2019s name")+'\u201d.</span>')+'</div>'+
+    (cand.length?'<div class="lab">Recent trades'+(mk.size?" on "+esc([...mk].join(", ")):"")+'</div><div class="sttr">'+cand.map(chip).join("")+'</div>':"")+
+    '<div class="stfoot">'+(ST.ask==="pb:"+p.id?'<span class="m">Delete this play? Its example charts stay in your folder, and your trades are not changed.</span><button type="button" class="btn sm" data-st="pbdelyes">Delete</button><button type="button" class="btn sm" data-st="delno">Keep</button>':'<button type="button" class="btn sm" data-st="pbdup">Duplicate</button><button type="button" class="btn sm" data-st="pbdel">Delete play</button>')+'</div></article>';
+  return h}
 function stNew(ws,a,title){const t=new Date().toISOString(),n={id:"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title||"",body:"",tags:[],ws:ws||S.ws,asset:a||"",trades:[],shots:[],created:t,updated:t};stSave(n);return n}
 const stTags=n=>(Array.isArray(n.tags)?n.tags:[]).filter(Boolean);
 const stDay=d=>d?(+d.slice(8,10))+" "+MON[+d.slice(5,7)-1]:"";
@@ -2924,10 +2997,12 @@ function stWeekBars(a,mon){const D=DK.data[a];if(!D)return null;const base=dt(ad
 function stLoad(list){if(!(desk&&desk.fs))return;list.forEach(a=>{if(DK.data[a]||ST.dl[a])return;ST.dl[a]=1;dkLoadData(a).then(()=>{if(S.view==="study"&&S.stTab==="rv"&&!stTyping())render()}).catch(()=>{ST.dl[a]=2;if(S.view==="study"&&S.stTab==="rv")render()})})}
 function stShots(list,rm){return list.map(rel=>'<span class="stsh">'+shot(rel)+(rm?'<button type="button" class="stx" data-st="'+rm+'" data-rel="'+esc(rel)+'" aria-label="Remove this chart">\u00d7</button>':"")+'</span>').join("")}
 function stAddBtn(tgt,txt){const on=S.target===tgt;return'<button type="button" class="stadd'+(on?" on":"")+'" data-st="paste" data-t="'+esc(tgt)+'" aria-pressed="'+on+'">'+(on?"Paste now (\u2318V or Ctrl+V)":esc(txt))+'</button>'}
-function stHtml(){if(db){stSubscribe();dkSubscribe()}const ws=S.ws,tab=S.stTab||"board";
+function stHtml(){if(db)dkSubscribe();stInit();const ws=S.ws,tab=S.stTab||"board";
   let h='<div class="stdy"><div class="top"><div><div class="sub">Plan the week and keep what you learn</div><h1>Studies \u00b7 week of '+esc(label(ws))+'</h1></div>'+toolsHtml(true)+'</div>';
-  h+='<div class="pill sttabs" role="tablist" aria-label="Studies">'+[["board","Plan board"],["notes","Notes"],["rv","Week vs plan"]].map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(tab===k)+'" class="'+(tab===k?"on":"")+'" data-st="tab" data-v="'+k+'">'+t+'</button>').join("")+'</div>';
-  h+=tab==="notes"?stNotesHtml():tab==="rv"?stRvHtml():stBoardHtml();
+  h+='<div class="pill sttabs" role="tablist" aria-label="Studies">'+[["board","Plan board"],["notes","Notes"],["pb","Playbook"],["rv","Week vs plan"]].map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(tab===k)+'" class="'+(tab===k?"on":"")+'" data-st="tab" data-v="'+k+'">'+t+'</button>').join("")+'</div>';
+  if(STF.err)h+='<p class="sterr" role="alert">'+esc(STF.err)+'</p>';
+  h+=tab==="notes"?stNotesHtml():tab==="pb"?stPbHtml():tab==="rv"?stRvHtml():stBoardHtml();
+  if((tab==="notes"||tab==="pb")&&STF.mode)h+='<p class="stsrc">'+(STF.mode==="file"?"Notes and plays are kept in their own file, "+esc(stPath())+", with a daily copy in studies/backups.":"Notes and plays are kept in your journal here. In the Mac app they go to their own file.")+'</p>';
   return h+'</div>'}
 function stBoardHtml(){const ws=S.ws,P=plans(ws);let G;try{G=wkGrade(ws).G}catch(e){G=assets().map(a=>({a,p:P[a]||{}}))}
   if(fsOn)packScan(ws);
@@ -2945,7 +3020,7 @@ function stBoardHtml(){const ws=S.ws,P=plans(ws);let G;try{G=wkGrade(ws).G}catch
 function stNotesHtml(){const L=stList(),all=Object.values(ST.d),tags=[...new Set(all.flatMap(stTags))].sort((x,y)=>x.localeCompare(y)),open=ST.d[S.stOpen];
   let h='<div class="stbar"><input type="search" data-stk="q" value="'+esc(S.stQ||"")+'" placeholder="Search notes" aria-label="Search notes"><select data-stk="a" aria-label="Market"><option value="">All markets</option>'+assets().map(a=>'<option'+(S.stA===a?" selected":"")+'>'+esc(a)+'</option>').join("")+'</select><button type="button" class="btn sm" data-st="new">New note</button></div>';
   if(tags.length)h+='<div class="rvchips" role="group" aria-label="Tags">'+tags.map(t=>'<button type="button" class="rvchip'+(S.stTag===t?" on":"")+'" data-st="tag" data-v="'+esc(t)+'" aria-pressed="'+(S.stTag===t)+'">'+esc(t)+'</button>').join("")+'</div>';
-  if(!all.length&&!open)return h+'<div class="card stempty">'+(db&&!ST.ld?"Loading your notes\u2026":"No notes yet. Write up a setup, a mistake or a lesson, paste screenshots, and link it to its week, market and trades.")+'<button type="button" class="btn sm" data-st="new">New note</button></div>';
+  if(!all.length&&!open)return h+'<div class="card stempty">'+(!ST.ld?"Loading your notes\u2026":"No notes yet. Write up a setup, a mistake or a lesson, paste screenshots, and link it to its week, market and trades.")+'<button type="button" class="btn sm" data-st="new">New note</button></div>';
   h+='<div class="stnotes"><div class="stli">'+(L.length?L.map(n=>'<button type="button" class="stit'+(n.id===S.stOpen?" on":"")+'" data-st="open" data-id="'+esc(n.id)+'" aria-current="'+(n.id===S.stOpen)+'"><b>'+esc(n.title||"Untitled")+'</b><small>'+esc([n.asset,n.ws?"week of "+label(n.ws):"",stTags(n).join(", ")].filter(Boolean).join(" \u00b7 "))+'</small>'+(n.body?'<span>'+esc(String(n.body).slice(0,140))+'</span>':"")+'</button>').join(""):'<p class="m">No notes match.</p>')+'</div>';
   h+=open?stEditHtml(open):'<div class="card stempty">Pick a note, or start a new one.</div>';
   return h+'</div>'}
@@ -2975,10 +3050,11 @@ function stRvHtml(){const ws=S.ws,P=plans(ws),A=assets(),cur=weekOf(nyToday())==
   return h+'</tbody></table></div>'}
 async function stImage(blob){const t=S.target||"",ws=S.ws;
   try{if(t==="stnote"){const n=ST.d[S.stOpen];if(!n){toast("Open a note first, then paste.");return}const rel=await saveImage(blob,"studies/"+n.id,"shot-"+stamp());if(rel){stSave(Object.assign({},n,{shots:(n.shots||[]).concat(rel)}));render();toast("Screenshot added to the note")}return}
+    if(t==="stpb"){const p=ST.pb[S.stPb];if(!p){toast("Open a play first, then paste.");return}const rel=await saveImage(blob,"studies/playbook/"+p.id,"ex-"+stamp());if(rel){pbSave(Object.assign({},p,{shots:(p.shots||[]).concat(rel)}));render();toast("Example chart added to the play")}return}/* MARKET DESK M30 */
     if(t.slice(0,3)==="st:"){const a=t.slice(3),rel=await saveImage(blob,dirFor(ws,a),"plan-"+stamp());if(rel){const p=plans()[a]||{};savePlan(a,{charts:(p.charts||[]).concat(rel)});render();toast("Chart added to the "+a+" plan")}return}
     toast("Tap Add chart on a market, or Add screenshot in a note, then paste.")}catch(e){toast("Couldn't save the chart: "+e.message)}}
 function stClick(r){const k=r.dataset.st,a=r.dataset.a,n=ST.d[S.stOpen];
-  if(k==="tab"){S.stTab=r.dataset.v;S.target=null;try{localStorage.setItem("sfpStTab",S.stTab)}catch(x){}if(S.stTab==="rv"&&S.ws===weekOf(nyToday()))S.ws=add(S.ws,-7);render();return}
+  if(k==="tab"){S.stTab=r.dataset.v;S.target=null;S.pbTick=null;try{localStorage.setItem("sfpStTab",S.stTab)}catch(x){}if(S.stTab==="rv"&&S.ws===weekOf(nyToday()))S.ws=add(S.ws,-7);render();return}
   if(k==="lastwk"){S.ws=add(weekOf(nyToday()),-7);render();return}
   if(k==="bias"&&a){const p=plans()[a]||{},v=p.bias===r.dataset.v?"":r.dataset.v;savePlan(a,{bias:v});render();return}
   if(k==="paste"){const t=r.dataset.t;S.target=S.target===t?null:t;render();if(S.target&&desk&&desk.fs&&!fsOn)ensureFs();return}
@@ -2993,7 +3069,22 @@ function stClick(r){const k=r.dataset.st,a=r.dataset.a,n=ST.d[S.stOpen];
   if(k==="rmshot"&&n){stSave(Object.assign({},n,{shots:(n.shots||[]).filter(x=>x!==r.dataset.rel)}));render();toast("Removed from the note. The file stays in your folder.");return}
   if(k==="del"&&n){ST.ask=n.id;render();return}
   if(k==="delno"){ST.ask="";render();return}
-  if(k==="delyes"&&n){stDel(n.id);ST.ask="";S.stOpen="";render();toast("Note deleted");return}}
+  if(k==="delyes"&&n){stDel(n.id);ST.ask="";S.stOpen="";render();toast("Note deleted");return}
+  /* MARKET DESK M30: Playbook */
+  const pb=ST.pb[S.stPb],tog=(L,v)=>{L=(L||[]).slice();const i=L.indexOf(v);i>=0?L.splice(i,1):L.push(v);return L};
+  if(k==="pbf"){S.stPbF=r.dataset.v||"";render();return}
+  if(k==="pbnew"){S.stPb=pbNew().id;S.stPbF="";ST.ask="";S.target=null;render();const i=main.querySelector('[data-stq="name"]');i&&i.focus();return}
+  if(k==="pbopen"){S.stPb=r.dataset.id;ST.ask="";S.target=null;S.pbTick=null;render();return}
+  if(!pb)return;
+  if(k==="pbst"){pbSave(Object.assign({},pb,{status:r.dataset.v}));render();return}
+  if(k==="pbmk"){pbSave(Object.assign({},pb,{markets:tog(pb.markets,r.dataset.v)}));render();return}
+  if(k==="pbses"){pbSave(Object.assign({},pb,{sessions:tog(pb.sessions,r.dataset.v)}));render();return}
+  if(k==="pbtrade"){pbSave(Object.assign({},pb,{trades:tog(pb.trades,r.dataset.tid)}));render();return}
+  if(k==="pbtick"){if(!S.pbTick||S.pbTick.id!==pb.id)S.pbTick={id:pb.id,on:{}};S.pbTick.on[r.dataset.i]=!S.pbTick.on[r.dataset.i];render();return}
+  if(k==="pbrmshot"){pbSave(Object.assign({},pb,{shots:(pb.shots||[]).filter(x=>x!==r.dataset.rel)}));render();toast("Removed from the play. The file stays in your folder.");return}
+  if(k==="pbdup"){const c=JSON.parse(JSON.stringify(pb));delete c.id;c.name=(pb.name||"Untitled play")+" (copy)";c.status="draft";c.trades=[];S.stPb=pbNew(c).id;render();return}
+  if(k==="pbdel"){ST.ask="pb:"+pb.id;render();return}
+  if(k==="pbdelyes"){pbDel(pb.id);ST.ask="";S.stPb="";render();toast("Play deleted");return}}
 function render(){
   if(!S.loaded)return;
   const keep=keepFocus();
@@ -3008,7 +3099,7 @@ function render(){
   if(S.assetEdit==="new"){const i=$("newasset");i&&i.focus()}
   lightbox();
 }
-function keepFocus(){const a=document.activeElement;if(!a||!a.dataset||!main.contains(a))return null;const k=a.dataset.wf?"wf":a.dataset.pf?"pf":a.dataset.ff?"ff":a.dataset.stk?"stk":a.dataset.stn?"stn":a.dataset.stp?"stp":null;/* MARKET DESK M24 */return k?{k,v:a.dataset[k],s:a.selectionStart,val:a.value}:null}
+function keepFocus(){const a=document.activeElement;if(!a||!a.dataset||!main.contains(a))return null;const k=a.dataset.wf?"wf":a.dataset.pf?"pf":a.dataset.ff?"ff":a.dataset.stk?"stk":a.dataset.stn?"stn":a.dataset.stp?"stp":a.dataset.stq?"stq":null;/* MARKET DESK M24, M30 */return k?{k,v:a.dataset[k],s:a.selectionStart,val:a.value}:null}
 function restoreFocus(keep){if(!keep)return;const el=main.querySelector("[data-"+keep.k+'="'+keep.v+'"]');if(el){el.value=keep.val;el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
 function lightbox(){layer.querySelector(".lb")?.remove();if(!S.lightbox)return;const src=IMG[S.lightbox];const d=document.createElement("div");d.className="lb";
   d.innerHTML='<div class="tp"><span>'+esc(S.lightbox)+'</span><button type="button" data-act="closelb" aria-label="Close">×</button></div><div class="st">'+(src?'<img alt="Chart" src="'+src+'">':'<div style="color:#fff;text-align:center;max-width:440px;display:flex;flex-direction:column;gap:12px;align-items:center;line-height:1.5">'+(fsOn?"Loading…":(desk&&desk.fs)?'This chart is in your '+esc(folder())+' folder. Allow the app to open that folder to see it.<button type="button" class="btn pri" data-act="grant">Allow folder access</button>':'Charts are stored on your Mac, so they open only in the installed SFP Journal app.'+(INST==="available"?'<button type="button" class="btn pri" data-act="install">Install as Mac app</button>':INST==="installed"?'<b>The app is installed: open SFP Journal from your Dock or Applications folder.</b>':'<span>Open this journal in the Claude desktop app on your Mac and choose Install as app.</span>'))+'</div>')+'</div>';layer.appendChild(d)}
@@ -3905,6 +3996,8 @@ main.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};if(S.view!==
   if(d.stp){const i=d.stp.lastIndexOf("|"),a=d.stp.slice(0,i),f=d.stp.slice(i+1),p=plans()[a]||{};if((p[f]||"")!==t.value){savePlan(a,{[f]:t.value});toast(a+" plan saved")}return}
   if(d.stn){const n=ST.d[S.stOpen];if(!n)return;let v=t.value;if(d.stn==="tags")v=v.split(",").map(x=>x.trim()).filter((x,j,A)=>x&&A.indexOf(x)===j);if(JSON.stringify(n[d.stn]==null?"":n[d.stn])===JSON.stringify(v))return;
     stSave(Object.assign({},n,{[d.stn]:v}));if(t.tagName==="SELECT")render();return}
+  if(d.stq){const p=ST.pb[S.stPb];if(!p)return;let v=t.value;if(d.stq==="check")v=v.split("\n").map(x=>x.trim()).filter(Boolean);if(JSON.stringify(p[d.stq]==null?"":p[d.stq])===JSON.stringify(v))return;
+    pbSave(Object.assign({},p,{[d.stq]:v}));if(d.stq==="check"||d.stq==="name")render();return}/* MARKET DESK M30 */
   if(d.stk==="a"){S.stA=t.value;render()}});
 main.addEventListener("input",e=>{const t=e.target;if(S.view==="study"&&t.dataset&&t.dataset.stk==="q"){S.stQ=t.value;render()}});
 main.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(d.rvNote!=null){const o=DK.pos[d.rvNote];if(o&&(o.note||"")!==t.value){o.note=t.value;dkPut(o);toast("Note saved")}return}if(d.rvSetup!=null){const o=DK.pos[d.rvSetup];if(o){o.setup=t.value;dkPut(o)}return}
@@ -4260,7 +4353,7 @@ function ecCsv(l){const c=[];let q=false,f="";for(const ch of l){if(ch==='"'){q=
 async function ecLoad(force){
   if(!(desk&&desk.fs)||EC.loading)return;if(!force&&EC.news&&Date.now()-EC.loadedAt<5*60e3)return;
   EC.loading=true;EC.err="";const before=EC.sig;
-  try{const t=await desk.fs.readFile(dkCalPath(),"utf8");EC.news=t.split(/\r?\n/).slice(1).filter(l=>l.length>11)}catch(e){EC.news=EC.news||[];EC.err="Couldn't read the economic calendar file ("+dkCalPath()+")."}
+  try{const t=await desk.fs.readFile(dkCalPath(),"utf8");EC.news=t.split(/\r?\n/).slice(1).filter(l=>l.length>11);EC.last=EC.news.reduce((m,l)=>{const d=l.slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(d)&&d>m?d:m},"")/* MARKET DESK M29 */}catch(e){EC.news=EC.news||[];EC.err="Couldn't read the economic calendar file ("+dkCalPath()+")."}
   try{const t=await desk.fs.readFile(ecEarnPath(),"utf8");EC.earnRaw=t.split(/\r?\n/).slice(1).filter(l=>l.length>11);EC.earn=EC.earnRaw.map(ecCsv)}catch(e){EC.earn=EC.earn||[]}
   EC.loading=false;EC.loadedAt=Date.now();EC.sig=EC.news.length+"|"+(EC.news[EC.news.length-1]||"")+"|"+EC.earnRaw.join(";");
   ecSub();ecSync();
@@ -4438,10 +4531,13 @@ function elHead(C,W){const busy=EC.loading,thisWk=C.inWeek;
     '<div class="el-imps" role="group" aria-label="Impact">'+EL_IMP.map(([k,l])=>'<button type="button" class="el-bt el-imp" data-cx="imp" data-k="'+k+'" aria-pressed="'+(EC.imp[k]?"true":"false")+'" title="'+esc(EL_IMPT[k])+'">'+elGly(k,12)+l+'</button>').join("")+'</div>'+
     '<button type="button" class="btn sm el-fx" data-cx="focus" aria-pressed="'+EL.ui.focus+'" title="Fold both side columns and hide the Claude panel on this tab; press again to bring them back">'+EL_FOC+'Focus</button></div>'}
 /* the app's own lines, word for word, each only when it applies: the asset note, the error line, the note about the copy from the Mac */
+/* MARKET DESK M29: one line when the calendar file stops before the end of the week shown */
+function elEnd(C){if(!C.fs||EC.err||!EC.news||!EC.last||EC.last>=add(C.s0,6))return"";const d=dt(EC.last),day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()];
+  return'<p class="el-ne">The news calendar file ends on '+esc(day)+', so '+(EC.last<C.s0?"this week\u2019s news isn\u2019t":"the rest of this week isn\u2019t")+' in it yet.</p>'}
 function elNotes(C){const a=C.a,W=C.Wc;
   const sync=C.fs?"":EC.cw==null?"Loading the calendar\u2026":W?"Copied from your Mac "+new Date(W.at).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+". It updates whenever the SFP Journal app is open on your Mac.":"This week isn't on this device yet. Open the SFP Journal app on your Mac once and it will appear here.";
   const h=(!C.all?'<p class="el-an">'+esc(a)+' shows '+esc(elOwn(a).join(" and "))+' news'+(a==="USOIL"?", OPEC meetings":"")+(EC_AUCT[a]?", US Treasury auctions":"")+(EC_IDX[a]?" and "+esc(a)+" earnings":"")+'.</p>':"")+
-    (EC.err?'<p class="el-ne">'+esc(EC.err)+'</p>':"")+(sync?'<p class="el-ns">'+esc(sync)+'</p>':"");
+    (EC.err?'<p class="el-ne">'+esc(EC.err)+'</p>':"")+elEnd(C)+(sync?'<p class="el-ns">'+esc(sync)+'</p>':"");
   return h?'<div class="el-notes">'+h+'</div>':""}
 
 /* ---- the list ---- */
