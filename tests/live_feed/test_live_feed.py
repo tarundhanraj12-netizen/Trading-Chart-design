@@ -1,4 +1,4 @@
-"""Tests for live-feed/live_feed.py history fill (T-39, 18 Dec 2026).
+"""Tests for live-feed/live_feed.py history fill (T-39, 18 Dec 2026): live_bars.json reaches back to where data_live ends.
 
     python3 -m unittest discover -s tests/live_feed -v
 
@@ -30,9 +30,32 @@ class FakeWS:
 def feed():
     f = LF.Feed({"ctidTraderAccountId": 9001})
     f.ws = FakeWS()
-    f.sym = {1: {"name": "EURUSD", "code": "EURUSD", "digits": 5, "bid": 1.07, "ask": 1.0702, "t": 0, "m1": [], "m5": [], "m15": []},
-             8: {"name": "XAUUSD", "code": "GC", "digits": 2, "bid": 3650.0, "ask": 3650.3, "t": 0, "m1": [], "m5": [], "m15": []}}
+    f.sym = {1: {"name": "EURUSD", "code": "EURUSD", "digits": 5, "bid": 1.07, "ask": 1.0702, "t": 0, "m1": [], "m5": [], "m15": [], "from": {}},
+             8: {"name": "XAUUSD", "code": "GC", "digits": 2, "bid": 3650.0, "ask": 3650.3, "t": 0, "m1": [], "m5": [], "m15": [], "from": {}}}
     return f
+
+
+def saved_file(folder, code, tf, end_utc, step):
+    """A data_live price file like the cBot's: time_et in New York time, ending at end_utc."""
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "%s_%s_ET.csv" % (code, tf)), "w") as f:
+        f.write("time_et,open,high,low,close,volume\n")
+        for i in range(50, -1, -1):
+            f.write("%s,1.07,1.071,1.069,1.0705,10\n" % LF.nys(end_utc - step * i))
+
+
+class DataFolder(unittest.TestCase):
+    """Points the feed at a temporary data_live folder."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.data = os.path.join(self.tmp, "data_live")
+        os.makedirs(self.data)
+        self.old = (LF.OUT, LF.DATA)
+        LF.OUT, LF.DATA = self.tmp, self.data
+
+    def tearDown(self):
+        LF.OUT, LF.DATA = self.old
+        shutil.rmtree(self.tmp)
 
 
 def bar_msg(sid, period, rows):
@@ -69,7 +92,46 @@ class Merge(unittest.TestCase):
         self.assertEqual(out[0][0], 3600)
 
 
-class Requests(unittest.TestCase):
+class Reach(DataFolder):
+    def test_file_end_reads_new_york_time(self):
+        for ny_text, utc_text in (("2026-12-11 07:15", "2026-12-11 12:15"), ("2026-07-01 10:00", "2026-07-01 14:00")):
+            end = calendar.timegm(time.strptime(utc_text, "%Y-%m-%d %H:%M"))
+            saved_file(self.data, "EURUSD", "15m", end, 900)
+            self.assertEqual(LF.nys(end), ny_text)
+            self.assertEqual(LF.file_end(os.path.join(self.data, "EURUSD_15m_ET.csv")), end)
+
+    def test_file_end_without_candles(self):
+        p = os.path.join(self.data, "EURUSD_5m_ET.csv")
+        open(p, "w").write("time_et,open,high,low,close,volume\n")
+        self.assertIsNone(LF.file_end(p))
+        self.assertIsNone(LF.file_end(os.path.join(self.data, "nope.csv")))
+
+    def test_reaches_back_to_where_the_saved_file_ends(self):
+        now = time.time()
+        end = int(now - 6 * DAY) // 60 * 60
+        saved_file(self.data, "GC", "15m", end, 900)
+        saved_file(self.data, "GC", "5m", end, 300)
+        self.assertAlmostEqual(LF.reach("GC", "m15", now), end - 3600, delta=1)
+        self.assertAlmostEqual(LF.reach("GC", "m5", now), end - 3600, delta=1)
+
+    def test_fresh_file_still_holds_the_minimum(self):
+        now = time.time()
+        saved_file(self.data, "GC", "15m", now - 600, 900)
+        self.assertAlmostEqual(LF.reach("GC", "m15", now), now - LF.MIN["m15"], delta=1)
+
+    def test_very_old_file_holds_at_most_keep(self):
+        now = time.time()
+        saved_file(self.data, "GC", "5m", now - 90 * DAY, 300)
+        self.assertAlmostEqual(LF.reach("GC", "m5", now), now - LF.KEEP["m5"], delta=1)
+
+    def test_no_file_holds_the_minimum_and_no_folder_holds_keep(self):
+        now = time.time()
+        self.assertAlmostEqual(LF.reach("GC", "m15", now), now - LF.MIN["m15"], delta=1)
+        LF.DATA = os.path.join(self.tmp, "missing")
+        self.assertAlmostEqual(LF.reach("GC", "m15", now), now - LF.KEEP["m15"], delta=1)
+
+
+class Requests(DataFolder):
     LIMIT = {LF.M1: 302400, LF.M5: 302400, LF.M15: 21168000}
 
     def spans(self, deep):
@@ -81,8 +143,13 @@ class Requests(unittest.TestCase):
             by.setdefault((q["symbolId"], q["period"]), []).append((q["fromTimestamp"], q["toTimestamp"]))
         return f, t0, by
 
-    def test_deep_requests_cover_keep_within_ctrader_limits(self):
+    def test_deep_requests_reach_the_saved_file_within_ctrader_limits(self):
+        end = int(time.time() - 10 * DAY) // 60 * 60
+        for code in ("EURUSD", "GC"):
+            saved_file(self.data, code, "15m", end, 900)
+            saved_file(self.data, code, "5m", end, 300)
         f, t0, by = self.spans(True)
+        want = {LF.M1: LF.MIN["m1"], LF.M5: t0 / 1000 - end + 3600, LF.M15: t0 / 1000 - end + 3600}
         self.assertEqual(len(by), 2 * 3)
         for (sid, per), qs in by.items():
             for a, b in qs:
@@ -90,7 +157,7 @@ class Requests(unittest.TestCase):
             qs.sort()
             for (a1, b1), (a2, b2) in zip(qs, qs[1:]):
                 self.assertEqual(b1, a2, "spans must touch, no hole")
-            self.assertLessEqual(qs[0][0], t0 - LF.KEEP[LF.KEY[per]] * 1000 + 5000)
+            self.assertAlmostEqual(qs[0][0], t0 - want[per] * 1000, delta=5000)
             self.assertGreaterEqual(qs[-1][1], t0)
         self.assertGreater(f.last_deep, 0)
 
@@ -101,20 +168,12 @@ class Requests(unittest.TestCase):
             self.assertAlmostEqual((qs[0][1] - qs[0][0]) / 1000, DAY + 60, delta=1)
         self.assertEqual(f.last_deep, 0)
 
-    def test_keep_windows(self):
-        self.assertEqual(LF.KEEP, {"m1": DAY, "m5": 7 * DAY, "m15": 21 * DAY})
+    def test_windows(self):
+        self.assertEqual(LF.KEEP, {"m1": 3 * DAY, "m5": 21 * DAY, "m15": 60 * DAY})
+        self.assertEqual(LF.MIN, {"m1": 3 * DAY, "m5": 2 * DAY, "m15": 3 * DAY})
 
 
-class Bars(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.mkdtemp()
-        self.old_out = LF.OUT
-        LF.OUT = self.tmp
-
-    def tearDown(self):
-        LF.OUT = self.old_out
-        shutil.rmtree(self.tmp)
-
+class Bars(DataFolder):
     def test_hole_after_old_answers_is_filled_and_written(self):
         f = feed()
         now = int(time.time()) // 900 * 900
@@ -131,11 +190,24 @@ class Bars(unittest.TestCase):
         self.assertEqual(len(m15), len(rows))
         self.assertEqual(m15[-1][0], LF.nys(now))
 
-    def test_write_cuts_each_timeframe_at_its_window(self):
+    def test_write_cuts_at_the_saved_file(self):
+        f = feed()
+        now = int(time.time()) // 900 * 900
+        saved_file(self.data, "GC", "15m", now - 5 * DAY, 900)
+        f.sym[8]["m15"] = [[now - 900 * i, 3650, 3651, 3649, 3650.5] for i in range(30 * 96, -1, -1)]
+        f.ask_bars(deep=True)
+        f.write_bars()
+        m15 = json.load(open(os.path.join(self.tmp, "live_bars.json")))["GC"]["m15"]
+        self.assertEqual(m15[0][0], LF.nys(now - 5 * DAY - 3600))
+        self.assertEqual(m15[-1][0], LF.nys(now))
+
+    def test_without_data_folder_write_cuts_each_timeframe_at_keep(self):
+        LF.DATA = os.path.join(self.tmp, "missing")
         f = feed()
         for key, step in (("m1", 60), ("m5", 300), ("m15", 900)):
             now = int(time.time()) // step * step
-            f.sym[8][key] = [[now - step * i, 3650, 3651, 3649, 3650.5] for i in range(30 * DAY // step, -1, -1)]
+            f.sym[8][key] = [[now - step * i, 3650, 3651, 3649, 3650.5] for i in range(70 * DAY // step, -1, -1)]
+        f.ask_bars(deep=True)
         f.write_bars()
         j = json.load(open(os.path.join(self.tmp, "live_bars.json")))["GC"]
         for key, step in (("m1", 60), ("m5", 300), ("m15", 900)):
@@ -158,7 +230,7 @@ def free_port():
 
 @unittest.skipUnless(shutil.which("openssl"), "openssl not found")
 class EndToEnd(unittest.TestCase):
-    def test_fake_server_fills_three_weeks(self):
+    def test_fake_server_fills_back_to_the_saved_files(self):
         tmp = tempfile.mkdtemp()
         try:
             srv = os.path.join(tmp, "srv"); os.makedirs(srv)
@@ -169,13 +241,18 @@ class EndToEnd(unittest.TestCase):
             os.makedirs(os.path.dirname(cred))
             json.dump({"clientId": "x", "clientSecret": "y", "accessToken": "z", "refreshToken": "r", "accountNumber": "5123456",
                        "ctidTraderAccountId": 9001, "isLive": False, "expiresAt": time.time() + 30 * DAY}, open(cred, "w"))
+            data = os.path.join(tmp, "data_live")
+            end = time.time() - 10 * DAY
+            for code in ("EURUSD", "GC"):
+                saved_file(data, code, "15m", end, 900)
+                saved_file(data, code, "5m", end, 300)
             port = free_port()
             slog = open(os.path.join(tmp, "server.log"), "w")
             s = subprocess.Popen([sys.executable, "-I", os.path.join(srv, "fake_server.py"), str(port)], cwd=tmp, stdout=slog, stderr=subprocess.STDOUT)
             time.sleep(1)
             flog = open(os.path.join(tmp, "feed.log"), "w")
             f = subprocess.Popen([sys.executable, "-I", os.path.join(SRC, "live_feed.py"), "--test-host", "127.0.0.1", "--test-port", str(port),
-                                  "--insecure", "--out", out, "--cred", cred], cwd=tmp, stdout=flog, stderr=subprocess.STDOUT)
+                                  "--insecure", "--out", out, "--cred", cred, "--data", data], cwd=tmp, stdout=flog, stderr=subprocess.STDOUT)
             path, j = os.path.join(out, "live_bars.json"), None
             try:
                 for _ in range(90):
@@ -188,9 +265,10 @@ class EndToEnd(unittest.TestCase):
             self.assertNotIn("refused", open(os.path.join(tmp, "server.log")).read())
             m15, m5, m1 = j["EURUSD"]["m15"], j["EURUSD"]["m5"], j["EURUSD"]["m1"]
             t = lambda r: calendar.timegm(time.strptime(r[0], "%Y-%m-%d %H:%M"))
-            self.assertGreaterEqual(t(m15[-1]) - t(m15[0]), 20.9 * DAY)
-            self.assertGreaterEqual(t(m5[-1]) - t(m5[0]), 6.9 * DAY)
-            self.assertLessEqual(t(m1[-1]) - t(m1[0]), DAY)
+            self.assertGreaterEqual(t(m15[-1]) - t(m15[0]), 9.9 * DAY)
+            self.assertGreaterEqual(t(m5[-1]) - t(m5[0]), 9.9 * DAY)
+            self.assertGreaterEqual(t(m1[-1]) - t(m1[0]), 2.9 * DAY)
+            self.assertLessEqual(t(m1[-1]) - t(m1[0]), 3.1 * DAY)
             for rows, step in ((m15, 900), (m5, 300)):
                 gaps = [b for a, b in zip(rows, rows[1:]) if t(b) - t(a) > step * 2 and abs(t(b) - t(a) - 3600 - step) > 1]
                 self.assertEqual(gaps, [], "hole in the candles")

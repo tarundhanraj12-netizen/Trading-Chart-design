@@ -4,8 +4,9 @@
 Connects to the cTrader Open API (JSON over WebSocket, port 5036) with your own app credentials,
 subscribes to live prices for the journal's symbols and writes, in New York time:
   live.json        about every half second: bid, ask, and the running 1m, 5m and 15m candle per symbol
-  live_bars.json   every minute: 1m candles for the last 24 hours, 5m for 7 days and 15m for 21 days
-                   (fills the gap since the last cBot export, however long ago that was, up to those limits)
+  live_bars.json   every minute: 1m candles for the last 3 days, and 5m and 15m candles back to where the
+                   saved price files in ~/TradingCharts/data_live end (at least 2 and 3 days, at most 21 and
+                   60 days), so the charts have no hole when cTrader hasn't exported for a while
   trades.json      every 5 minutes: your closed trades of the last 21 days from the account's deal history
                    (positions of one symbol and side that were open at the same time, a scale-in, are one trade).
                    Market Desk's server.py adds each new one to the Journal.
@@ -15,13 +16,14 @@ Credentials stay on this Mac only, in ~/.sfp-openapi/credentials.json (readable 
 They are typed in once with:  python3 live_feed.py --setup
 Standard Python only: nothing to install.
 """
-import base64, getpass, json, os, random, socket, ssl, struct, sys, time, traceback
+import base64, calendar, getpass, json, os, random, re, socket, ssl, struct, sys, time, traceback
 from datetime import datetime, timedelta, timezone
 
 HOME = os.path.expanduser("~")
 CRED_DIR = os.path.join(HOME, ".sfp-openapi")
 CRED = os.path.join(CRED_DIR, "credentials.json")
 OUT = os.path.join(HOME, "TradingCharts", "live")
+DATA = os.path.join(HOME, "TradingCharts", "data_live")   # the saved price files (cBot export)
 LOG = os.path.join(OUT, "live_feed.log")
 PORT = 5036
 HOSTS = {True: "live.ctraderapi.com", False: "demo.ctraderapi.com"}
@@ -43,10 +45,14 @@ STEP = {M1: 60, M5: 300, M15: 900}
 KEY = {M1: "m1", M5: "m5", M15: "m15"}
 WRITE_EVERY = 0.5                    # seconds between live.json writes (only when something changed)
 BARS_EVERY = 60                      # seconds between live_bars.json refreshes from the server (last 24 hours)
-DEEP_EVERY = 1800                    # seconds between refreshes of the whole KEEP window (and once on connect)
+DEEP_EVERY = 1800                    # seconds between refreshes of the whole window held (and once on connect)
 # 18 Dec 2026 (T-39): how far back live_bars.json reaches. The price CSVs only move when the cBot exports, so when
 # cTrader was closed for a few days the charts jumped from the last export straight to the last 24 hours.
-KEEP = {"m1": 86400, "m5": 7 * 86400, "m15": 21 * 86400}
+# Each timeframe reaches back to the end of its saved file (one hour of overlap), never less than MIN, never more
+# than KEEP. With no saved file it holds MIN (KEEP if the data folder itself is missing).
+KEEP = {"m1": 3 * 86400, "m5": 21 * 86400, "m15": 60 * 86400}
+MIN = {"m1": 3 * 86400, "m5": 2 * 86400, "m15": 3 * 86400}
+FILE_TF = {"m1": "1m", "m5": "5m", "m15": "15m"}
 # cTrader limits the time span of one trendbar request by period (M1 to M5: 3.5 days), so long spans are split.
 CHUNK = {M1: 3 * 86400, M5: 3 * 86400, M15: 28 * 86400}
 # 18 Dec 2026 (T-40): closed trades for the Journal, read from the account's deal history.
@@ -80,6 +86,39 @@ def ny(ts):
 
 def nys(ts, sec=False):
     return ny(ts).strftime("%Y-%m-%d %H:%M:%S" if sec else "%Y-%m-%d %H:%M")
+
+
+def utc_of_ny(d):
+    """New York wall-clock datetime -> UTC seconds (inverse of ny)."""
+    base = calendar.timegm(d.timetuple())
+    for h in (5, 4):
+        if ny(base + h * 3600) == d: return base + h * 3600
+    return base + 5 * 3600
+
+
+def file_end(path):
+    """UTC seconds of the last candle in a saved price file (time_et column, New York time), or None."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 4096))
+            lines = f.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        m = re.match(r"\s*(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)", line)
+        if m: return utc_of_ny(datetime(*map(int, m.groups())))
+    return None
+
+
+def reach(code, key, now):
+    """Oldest candle time live_bars.json holds for this symbol and timeframe (see KEEP)."""
+    end = file_end(os.path.join(DATA, "%s_%s_ET.csv" % (code, FILE_TF[key])))
+    if end is None:
+        back = MIN[key] if os.path.isdir(DATA) else KEEP[key]
+    else:
+        back = min(KEEP[key], max(MIN[key], now - end + 3600))
+    return now - back
 
 
 # ---------------------------------------------------------------- tiny WebSocket client (TLS, text frames)
@@ -366,7 +405,7 @@ class Feed:
                 log("Symbol for %s not found ('%s'). Similar: %s" % (name, ct, ", ".join(hint)))
                 continue
             self.sym[int(s["symbolId"])] = {"name": name, "code": CODE.get(name, name), "digits": 5,
-                                            "bid": None, "ask": None, "t": 0, "m1": [], "m5": [], "m15": []}
+                                            "bid": None, "ask": None, "t": 0, "m1": [], "m5": [], "m15": [], "from": {}}
         ids = list(self.sym)
         if not ids: raise RuntimeError("none of the journal symbols were found on this account")
         try:
@@ -433,12 +472,14 @@ class Feed:
         swap(os.path.join(OUT, "trades.json"), json.dumps(out, separators=(",", ":")) + "\n")
 
     def ask_bars(self, deep=False):
-        """Queue trendbar requests: the last 24 hours, or with deep=True each period's whole KEEP window,
-        split into spans cTrader accepts. Answers are merged into what is already held (see merge)."""
-        now = int(time.time() * 1000)
-        for sid in self.sym:
+        """Queue trendbar requests: the last 24 hours, or with deep=True everything back to reach() (where the
+        saved file ends), split into spans cTrader accepts. Answers are merged into what is held (see merge)."""
+        t = time.time()
+        now = int(t * 1000)
+        for sid, s in self.sym.items():
             for per in (M1, M5, M15):
-                span = (KEEP[KEY[per]] if deep else 86400) * 1000
+                s["from"][KEY[per]] = reach(s["code"], KEY[per], t)
+                span = int((t - s["from"][KEY[per]]) * 1000) if deep else 86400000
                 to, frm = now + 60000, now - span
                 while to > frm:
                     a = max(frm, to - CHUNK[per] * 1000)
@@ -474,7 +515,7 @@ class Feed:
                 rows.append([int(b["utcTimestampInMinutes"]) * 60, (lo + int(b.get("deltaOpen", 0))) / 1e5,
                              (lo + int(b.get("deltaHigh", 0))) / 1e5, lo / 1e5, (lo + int(b.get("deltaClose", 0))) / 1e5])
             key = KEY[per]
-            s[key] = merge(s[key], rows, time.time() - KEEP[key])
+            s[key] = merge(s[key], rows, s["from"].get(key, time.time() - KEEP[key]))
             self.dirty = True
         elif pt == PT["HEARTBEAT"]:
             pass
@@ -519,7 +560,7 @@ class Feed:
         for s in self.sym.values():
             d = s["digits"]
             out[s["code"]] = {k: [[nys(r[0]), self.num(r[1], d), self.num(r[2], d), self.num(r[3], d), self.num(r[4], d)]
-                                  for r in s[k] if r[0] >= now - KEEP[k]] for k in ("m1", "m5", "m15")}
+                                  for r in s[k] if r[0] >= s["from"].get(k, now - KEEP[k])] for k in ("m1", "m5", "m15")}
         swap(os.path.join(OUT, "live_bars.json"), json.dumps(out, separators=(",", ":")) + "\n")
 
     def run(self):
@@ -619,6 +660,7 @@ if __name__ == "__main__":
     if "--insecure" in a: TEST["insecure"] = True
     if "--out" in a: OUT = a[a.index("--out") + 1]
     if "--cred" in a: CRED = a[a.index("--cred") + 1]; CRED_DIR = os.path.dirname(CRED)
+    if "--data" in a: DATA = a[a.index("--data") + 1]
     try:
         setup() if "--setup" in a else main()
     except KeyboardInterrupt:

@@ -11,7 +11,7 @@ The current project is **Market Desk**: a live charting workspace in the journal
 | `app/journal.html` | The journal app: one self-contained HTML file (plain JS, Lightweight Charts 4.1.3). |
 | `baselines/` | Frozen approved versions, for comparison only. |
 | `local-app/` | `build_local.py` + `shim.js`: they turn an app file into the local Mac version, served by `server.py` on localhost:8765. |
-| `live-feed/` | `live_feed.py`: cTrader Open API → `~/TradingCharts/live/live.json` and `live_bars.json` (1m for 24 hours, 5m for 7 days, 15m for 21 days, so the charts have no hole when the cBot hasn't exported for a while). Also its macOS setup script and `fake_server.py` for tests (`tests/live_feed`). |
+| `live-feed/` | `live_feed.py`: cTrader Open API → `~/TradingCharts/live/live.json` and `live_bars.json` (1m for 3 days; 5m and 15m back to where the `data_live` files end, at most 21 and 60 days, so the charts have no hole when the cBot hasn't exported for a while). Also its macOS setup script and `fake_server.py` for tests (`tests/live_feed`). |
 | `cbot/` | `JournalExporter.cs`: the cTrader cBot that exports the CSV price files. |
 | `docs/PROJECT_CONTEXT.md` | **Start here:** rules, process, session rules, architecture, open decisions. |
 | `docs/` | Engine audit, Market Desk spec (v3, approved), opacity audit, build log (every stage, test result and SHA-256), screenshots. |
