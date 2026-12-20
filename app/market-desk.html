@@ -60,7 +60,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SFP Journal</title>
+<title>Market Desk</title><!-- MARKET DESK M32 -->
 <meta name="claude:search" content="A weekly trading journal for swing failure pattern trades across forex, gold, oil and US indices. You set a weekly bias per asset, read the economic calendar, journal trades with chart screenshots, and work an execution chart with live prices, session rules, fibs and long/short position tools, and keep study boards of charts and notes. Looks like a calm desk app with a TradingView-style chart.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <style>
@@ -1594,7 +1594,7 @@ function beActive(a,mon){const fs=desk&&desk.fs,s0=add(mon,-1),s1=add(mon,5);if(
   const toDT=m=>{const d=add(s0,Math.floor(m/1440)),mm=((m%1440)+1440)%1440;return{d,hm:String(Math.floor(mm/60)).padStart(2,"0")+":"+String(mm%60).padStart(2,"0")}};
   return W.map(w=>Object.assign(w,{a:toDT(w.s),b:toDT(w.e)}))}
 function activeHtml(a,mon){const W=beActive(a,mon);const head='<span>Be active <em class="m">ET \u00b7 30 minutes before each medium or high impact release</em></span>';
-  if(W==null)return '<div class="fld bact">'+head+'<p class="m">'+(desk&&desk.fs?"Loading the calendar\u2026":"Open the SFP Journal app on your Mac once to load this week\u2019s calendar.")+'</p></div>';
+  if(W==null)return '<div class="fld bact">'+head+'<p class="m">'+(desk&&desk.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar.")+'</p></div>';
   if(W.out)return '<div class="fld bact">'+head+'<p class="m"><b>Out this week</b> \u00b7 no medium or high impact '+esc(W.out)+' news, so no '+esc(a)+' trades.</p></div>';
   if(!W.length)return '<div class="fld bact">'+head+'<p class="m">No medium or high impact releases for '+esc(a)+' this week.</p></div>';
   const now=ecNowNY(),nowM=now?(dt(now.slice(0,10)).getTime()-dt(add(mon,-1)).getTime())/6e4+(+now.slice(11,13))*60+(+now.slice(14,16)):-1;let nextDone=false;
@@ -1610,7 +1610,7 @@ function slActiveHtml(mon){mon=mon||S.ws;const P=plans(mon),sl=assets().filter(a
   const head='<div class="sec"><h2>Be active</h2><span class="m" style="font-size:13px">Starred assets · ET · London 02:00–05:00 is the default; avoid London when a session rule hits · windows open 30 minutes before each medium/high release</span></div>';
   if(!sl.length)return '<section class="card bact slact" aria-label="Be active">'+head+'<p class="m" style="margin:0">Star (☆) the assets you are trading this week to see when to be active.</p></section>';
   const NEWS=desk&&desk.fs?EC.news:(EC.cw&&EC.cw[add(mon,-1)]?EC.cw[add(mon,-1)].news:null);if(desk&&desk.fs&&!EC.news&&!EC.loading)ecLoad(false);
-  if(!NEWS)return '<section class="card bact slact" aria-label="Be active">'+head+'<p class="m" style="margin:0">'+(desk&&desk.fs?"Loading the calendar…":"Open the SFP Journal app on your Mac once to load this week’s calendar.")+'</p></section>';
+  if(!NEWS)return '<section class="card bact slact" aria-label="Be active">'+head+'<p class="m" style="margin:0">'+(desk&&desk.fs?"Loading the calendar…":"Open Market Desk on your Mac once to load this week’s calendar.")+'</p></section>';
   let h='<section class="card bact slact ba2" aria-label="Be active">'+head+'<div class="bag"><div></div>'+days.map(d=>'<div class="bdh'+(d===today?" td":"")+'">'+DN3(d)+" "+(+d.slice(8))+'</div>').join("");
   for(const a of sl){const D=desk&&desk.fs?exData(a):null,W=beActive(a,mon)||[],b=(P[a]||{}).bias;
     h+='<div class="ban"><b>'+esc(a)+'</b>'+(b==="long"||b==="short"?' <em class="tag '+b+'">'+b+'</em>':"")+'</div>';
@@ -1891,7 +1891,7 @@ const exLaySave=()=>{try{localStorage.setItem("sfpExLay",JSON.stringify(EXLAY))}
 function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(today).getUTCDay(),all=assets();
   let list=all.filter(a=>P[a]&&P[a].star);const starred=list.length>0;if(!starred)list=all.slice();if(all.indexOf(EX.sym)<0)EX.sym=list[0];
   let h='<section class="exw2'+(S.exFocus?" focus":"")+(S.exSide?" exsb":" exsc")+(S.exB?" exbc":"")+'" aria-label="Chart">';
-  if(!(desk&&desk.fs))return h+'<div class="extb"><b>Chart</b></div><p class="m" style="margin:12px">The Chart tab reads your cTrader prices, so it works in the installed SFP Journal app.</p></section>';
+  if(!(desk&&desk.fs))return h+'<div class="extb"><b>Chart</b></div><p class="m" style="margin:12px">The Chart tab reads your cTrader prices, so it works in the installed Market Desk app.</p></section>';
   if(!EC.news&&!EC.loading)ecLoad(false);
   /* asset: every asset in the picker; starred ones also as quick chips (dot = suggested session, as before) */
   let cur=null;const chip=a=>{const D=(starred&&list.indexOf(a)>=0)||a===EX.sym?exData(a):(DK.data[a]||null),R=D?exRules(a,D,EC.news,today):null,g=R?exSugg(R):null,b=(P[a]||{}).bias;if(a===EX.sym)cur={a,D,R,g,b};
@@ -2815,7 +2815,7 @@ function filterHtml(){const P=plans(),mon=S.ws,DN=["Sun","Mon","Tue","Wed","Thu"
     if(!ok.length){outs.push([a,W.length?"news only in Asia hours":"no medium/high news"]);continue}
     res.push({a,b,W:ok,asia})}
   let h='<section class="card filt" aria-label="Weekly filter"><div class="sec"><h2>Weekly filter</h2><span class="m" style="font-size:13px">1 clear bias \u2192 2 own news in London/New York hours \u2192 3 the plan</span></div>';
-  if(!loaded&&!res.length)h+='<p class="m" style="margin:0">'+(desk&&desk.fs?"Loading the calendar\u2026":"Open the SFP Journal app on your Mac once to load this week\u2019s calendar.")+'</p>';
+  if(!loaded&&!res.length)h+='<p class="m" style="margin:0">'+(desk&&desk.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar.")+'</p>';
   for(const x of res){const L=x.b==="long",lv=flLevels(x.a,mon),days={};x.W.forEach(w=>{(days[w.a.d]=days[w.a.d]||[]).push(w)});
     const own=(EC_OWN[x.a]||"").split(" ").filter(Boolean);
     const dayLines=Object.keys(days).sort().map(d=>{const ws=days[d],evs=ws.flatMap(w=>w.ev),ownT=[...new Set(evs.filter(e=>own.includes(e.ccy)).map(e=>e.t))],usdT=[...new Set(evs.filter(e=>e.ccy==="USD"&&e.imp==="High").map(e=>e.t))];
@@ -2827,7 +2827,7 @@ function filterHtml(){const P=plans(),mon=S.ws,DN=["Sun","Mon","Tue","Wed","Thu"
     else if(lv===false)lev='<p class="lv m">No prices for this week in your cTrader files yet.</p>';
     else if(desk&&desk.fs)lev='<p class="lv m">Reading prices\u2026</p>';
     const tradeDays=Object.keys(days),isDay=tradeDays.includes(nyToday());
-    let qc="";if(isDay)qc=lv?quickCheck(x.a,L,lv):'<div class="qc"><b>Today: quick check</b><span class="m">'+(desk&&desk.fs?"Reading prices\u2026":"Open the SFP Journal app on your Mac for the price read.")+'</span></div>';
+    let qc="";if(isDay)qc=lv?quickCheck(x.a,L,lv):'<div class="qc"><b>Today: quick check</b><span class="m">'+(desk&&desk.fs?"Reading prices\u2026":"Open Market Desk on your Mac for the price read.")+'</span></div>';
     else{const nx=tradeDays.find(d=>d>nyToday());qc=nx?'<p class="m" style="margin:0;font-size:12.5px">Quick check (weekly, daily, 4H, 1H) appears here on '+DN[dt(nx).getUTCDay()]+'.</p>':""}
     h+='<div class="fa'+(isDay?" today":"")+'"><div class="fh"><b>'+esc(x.a)+'</b> <i class="tag '+(L?"lg":"sh")+'">'+(L?"LONG":"SHORT")+'</i> <i class="tag ok">TRADE</i>'+(x.asia?' <small class="m">'+x.asia+' Asia-hours window'+(x.asia>1?"s":"")+' skipped (Topstep)</small>':"")+'</div><ul>'+dayLines+'</ul>'+lev+qc+
       '<ol class="how"><li>Wait for the week\u2019s '+(L?"low":"high")+' to hold: price has '+(L?"bounced up":"dropped away")+' from it.</li><li>Enter in '+(L?"discount (below the 50%)":"premium (above the 50%)")+' inside a window above, or after its release.</li><li>Stop beyond the week\u2019s '+(L?"low":"high")+', target the week\u2019s '+(L?"high":"low")+'. Skip it if that is under 2R.</li><li>Topstep: flat by 16:10 ET.</li></ol></div>'}
@@ -3117,7 +3117,7 @@ function render(){
 function keepFocus(){const a=document.activeElement;if(!a||!a.dataset||!main.contains(a))return null;const k=a.dataset.wf?"wf":a.dataset.pf?"pf":a.dataset.ff?"ff":a.dataset.stk?"stk":a.dataset.stn?"stn":a.dataset.stp?"stp":a.dataset.stq?"stq":null;/* MARKET DESK M24, M30 */return k?{k,v:a.dataset[k],s:a.selectionStart,val:a.value}:null}
 function restoreFocus(keep){if(!keep)return;const el=main.querySelector("[data-"+keep.k+'="'+keep.v+'"]');if(el){el.value=keep.val;el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
 function lightbox(){layer.querySelector(".lb")?.remove();if(!S.lightbox)return;const src=IMG[S.lightbox];const d=document.createElement("div");d.className="lb";
-  d.innerHTML='<div class="tp"><span>'+esc(S.lightbox)+'</span><button type="button" data-act="closelb" aria-label="Close">×</button></div><div class="st">'+(src?'<img alt="Chart" src="'+src+'">':'<div style="color:#fff;text-align:center;max-width:440px;display:flex;flex-direction:column;gap:12px;align-items:center;line-height:1.5">'+(fsOn?"Loading…":(desk&&desk.fs)?'This chart is in your '+esc(folder())+' folder. Allow the app to open that folder to see it.<button type="button" class="btn pri" data-act="grant">Allow folder access</button>':'Charts are stored on your Mac, so they open only in the installed SFP Journal app.'+(INST==="available"?'<button type="button" class="btn pri" data-act="install">Install as Mac app</button>':INST==="installed"?'<b>The app is installed: open SFP Journal from your Dock or Applications folder.</b>':'<span>Open this journal in the Claude desktop app on your Mac and choose Install as app.</span>'))+'</div>')+'</div>';layer.appendChild(d)}
+  d.innerHTML='<div class="tp"><span>'+esc(S.lightbox)+'</span><button type="button" data-act="closelb" aria-label="Close">×</button></div><div class="st">'+(src?'<img alt="Chart" src="'+src+'">':'<div style="color:#fff;text-align:center;max-width:440px;display:flex;flex-direction:column;gap:12px;align-items:center;line-height:1.5">'+(fsOn?"Loading…":(desk&&desk.fs)?'This chart is in your '+esc(folder())+' folder. Allow the app to open that folder to see it.<button type="button" class="btn pri" data-act="grant">Allow folder access</button>':'Charts are stored on your Mac, so they open only in the installed Market Desk app.'+(INST==="available"?'<button type="button" class="btn pri" data-act="install">Install as Mac app</button>':INST==="installed"?'<b>The app is installed: open Market Desk from your Dock or Applications folder.</b>':'<span>Open this journal in the Claude desktop app on your Mac and choose Install as app.</span>'))+'</div>')+'</div>';layer.appendChild(d)}
 
 
 /* ---------- MARKET DESK M3: top bar (replaces the sidebar navigation) ---------- */
@@ -3179,7 +3179,7 @@ function toolsHtml(withWeek){return '<div class="tools">'+(withWeek?'<div class=
 function bannerHtml(){
   if(S.err)return '<div class="banner">'+esc(S.err)+'</div>';
   if(desk&&desk.fs&&!fsOn)return '<div class="banner">Your charts live in <b>'+esc(folder())+'</b>. Allow the app to reach that folder to see and save them.<button type="button" class="btn sm pri" data-act="grant">Allow folder access</button></div>';
-  if(!(desk&&desk.fs))return '<div class="banner">Charts are stored on your Mac and show in the installed SFP Journal app'+(INST==="installed"?": open it from your Dock or Applications.":".")+' Trades, plans, the calendar text, stats and Claude work everywhere.<span id="instbtn"></span></div>';
+  if(!(desk&&desk.fs))return '<div class="banner">Charts are stored on your Mac and show in the installed Market Desk app'+(INST==="installed"?": open it from your Dock or Applications.":".")+' Trades, plans, the calendar text, stats and Claude work everywhere.<span id="instbtn"></span></div>';
   return"";
 }
 function evList(t){return '<div class="evl">'+String(t).split("\n").map(l=>{const m=l.match(/^(\w{3}): (.*)$/);if(!m)return '<div class="m">'+esc(l)+'</div>';
@@ -3450,7 +3450,7 @@ function wtTlSec(C){const now=C.nowM,wins=[];for(const a of (C.picks.length?C.pi
     extra:'<span class="wt-leg"><span>'+wtDiaI(true)+'High</span><span>'+wtDiaI(false)+'Medium</span><span>shaded: Asia \u00b7 London \u00b7 New York</span></span>',body:'<div class="wt-tl" id="wtTl">'+(wtOff("timeline")?"":wtTlRows(C))+'</div>'})}
 /* a lane with no prices in the week: an older week than the price history says where the history starts, so it does not read as a market with no prices */
 function wtEmptyTxt(L,a,C){const ws=(dt(add(C.mon,-1)).getTime()/1000)+17*3600;return L.first&&L.first>ws?"The "+a+" price history starts "+wtWhen(L.first,true)+": older weeks have no lane.":"No prices for "+a+" in this week"+(C.past?"":" yet")+"."}
-function wtNoPx(a){return !(desk&&desk.fs)?"The lanes read your cTrader prices, so they draw in the installed SFP Journal app.":!fsOn?"":WT.fail[a]?"No cTrader prices for "+a+" yet.":"Loading prices\u2026"}
+function wtNoPx(a){return !(desk&&desk.fs)?"The lanes read your cTrader prices, so they draw in the installed Market Desk app.":!fsOn?"":WT.fail[a]?"No cTrader prices for "+a+" yet.":"Loading prices\u2026"}
 function wtTlRows(C){const f=wtF(),sm=f*.846,GUT=Math.round(f*9.5),PR=Math.round(f*5.6),el=document.getElementById("wtTl"),cw=el&&el.clientWidth||0;WT.drawnW=cw;
   const W=Math.max(420,Math.floor((cw||wtCentreW()-2)-GUT-1)),pw=W-PR,M0=C.M0,M1=C.M1,X=m=>(m-M0)/(M1-M0)*pw,now=C.nowM,xn=C.inWk?X(now):null;
   const sel=C.sel,pk=C.picks.filter(a=>a!==sel),oth=C.order.filter(g=>g.b&&C.picks.indexOf(g.a)<0&&g.a!==sel).map(g=>g.a),LH=wtHeights(pk.length,oth.length);
@@ -3601,12 +3601,12 @@ function wtPlan(C){const g=C.BY[C.sel];if(!g)return"";const a=g.a,p=g.p,b=g.b,Lg
   const tgS=wtSec("trig",{sub:true,title:"Trigger windows",meta:wins.length?wins.length+" this week \u00b7 be active 30 minutes before each medium or high release \u00b7 ET":"none this week",metaHide:true,sum:esc(wins.length?wins.length+" windows \u00b7 next "+wtNextOwn(g,C.nowM):g.n?g.n.txt:"loading the calendar"),
     body:'<div class="wt-c">'+(wins.length?'<div class="wt-tgr">'+days.map(d=>{const day=add(mon,d-1),ws=wins.filter(w=>w.d===day||(d===1&&w.d<day));
       return '<div class="'+(day===C.today?"td":"")+'"><h4>'+WT_DN[d]+" "+(+day.slice(8))+'</h4>'+(ws.length?ws.map(w=>{const st=wtState(w,C.nowM);return '<p class="'+(st==="live"?"live":st==="past"?"past":"")+'" title="'+esc(wtWinTip(a,w,C.nowM))+'"><svg width="9" height="9" viewBox="-4.5 -4.5 9 9" aria-hidden="true">'+wtDia(0,0,3.6,w.hi,st==="past"?"next":st)+'</svg>'+(w.d!==day?WT_DN[dt(w.d).getUTCDay()]+" ":"")+w.a+"\u2013"+w.b+'</p>'}).join(""):'<span class="wt-none">None</span>')+'</div>'}).join("")+'</div>'
-      :'<div class="wt-hint">'+(W==null?(desk&&desk.fs?"Loading the calendar\u2026":"Open the SFP Journal app on your Mac once to load this week\u2019s calendar."):esc(g.n.txt)+": no "+esc(a)+" trades this week.")+'</div>')+'</div>'});
+      :'<div class="wt-hint">'+(W==null?(desk&&desk.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar."):esc(g.n.txt)+": no "+esc(a)+" trades this week.")+'</div>')+'</div>'});
   let qc="";if(lv&&b){try{qc=quickCheck(a,Lg,lv)}catch(e){qc=""}}
   const jumps='<div class="qb"><button type="button" class="btn sm" data-qa="'+esc(a)+'">Weekly + daily chart</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h4">4H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h1">1H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="m15">15m</button></div>';
   const lvl=hi!=null?'<div class="wt-lv"><span><i>Week high so far</i> '+f(hi)+'</span><span><i>Week low so far</i> '+f(lo)+'</span><span><i>Last</i> '+f(last)+'</span></div>':"";
   const qcS=wtSec("qc",{sub:true,title:"Quick check",meta:b?"today, against the "+b+" bias":"needs a long or short bias",metaHide:true,sum:esc(qc?"today against the "+b+" bias":b?"waiting for prices":"needs a bias"),
-    body:'<div class="wt-c wt-qc">'+lvl+(qc||('<div class="wt-hint">'+(!b?"Runs once a long or short bias is set.":!(desk&&desk.fs)?"Reads your cTrader prices in the installed SFP Journal app.":!fsOn?"Allow folder access to read the prices.":"Reading prices\u2026")+'</div>'+jumps))+'</div>'});
+    body:'<div class="wt-c wt-qc">'+lvl+(qc||('<div class="wt-hint">'+(!b?"Runs once a long or short bias is set.":!(desk&&desk.fs)?"Reads your cTrader prices in the installed Market Desk app.":!fsOn?"Allow folder access to read the prices.":"Reading prices\u2026")+'</div>'+jumps))+'</div>'});
   const pk=packOf(mon,a),built=fsOn&&!(PACK[mon]&&!PACK[mon][a]);
   const packS=wtSec("pack",{sub:true,title:"Chart pack",meta:"drawn by the daily job after each New York close",metaHide:true,sum:esc(built?"4 images \u00b7 click one to enlarge":fsOn?"not built yet":"in the Mac app"),
     body:'<div class="wt-pkg">'+pk.map(([t,rel])=>'<figure>'+(built?shot(rel,null):'<span class="m wt-ph">'+(fsOn?"Not built yet":"In the Mac app")+'</span>')+'<figcaption>'+esc(t)+'</figcaption></figure>').join("")+'</div>'});
@@ -3875,7 +3875,7 @@ function drawEquity(){const s=$("eq");if(!s)return;const L=rangeTrades().filter(
   if(eqRO)eqRO.disconnect();eqRO=new ResizeObserver(draw);eqRO.observe(s);draw()}
 
 /* ---------- Claude ---------- */
-const RULES="You are the study assistant inside the trader's own SFP Journal app. He trades SFP (swing failure pattern) setups, analyses on spot charts (EURUSD, GBPUSD, USDJPY, AUDUSD, USDCHF, NZDUSD, XAUUSD, USOIL, US100, US500, US30) and executes with futures. Each week he writes a weekly prep: a bias (long/short/no bias), key levels, a plan and the news reaction per asset, plus the week's economic calendar. Trades carry date and time (New York), side, P&L in dollars and R, a process grade (A clean, B small slip, C broke a rule), tags and his reasoning.\nHow to answer: facts and patterns from his data, not commands. He makes the decisions. Quote numbers and dates from the data; never invent trades or prices. Short paragraphs or a few bullets, plain words. If the data is thin (under ~10 trades for a claim), say it is an early hint. Use dollars unless he asks for R. You can look up the economic calendar for any week since Nov 2018 with week_news and find_releases; use them for questions about news and how trades lined up with releases.";
+const RULES="You are the study assistant inside the trader's own Market Desk app. He trades SFP (swing failure pattern) setups, analyses on spot charts (EURUSD, GBPUSD, USDJPY, AUDUSD, USDCHF, NZDUSD, XAUUSD, USOIL, US100, US500, US30) and executes with futures. Each week he writes a weekly prep: a bias (long/short/no bias), key levels, a plan and the news reaction per asset, plus the week's economic calendar. Trades carry date and time (New York), side, P&L in dollars and R, a process grade (A clean, B small slip, C broke a rule), tags and his reasoning.\nHow to answer: facts and patterns from his data, not commands. He makes the decisions. Quote numbers and dates from the data; never invent trades or prices. Short paragraphs or a few bullets, plain words. If the data is thin (under ~10 trades for a claim), say it is an early hint. Use dollars unless he asks for R. You can look up the economic calendar for any week since Nov 2018 with week_news and find_releases; use them for questions about news and how trades lined up with releases.";
 function dataBlock(){const T=S.trades.slice().sort((a,b)=>((a.date||"")+(a.time||"")<(b.date||"")+(b.time||"")?-1:1)).slice(-300).map(t=>({d:t.date,t:t.time,a:t.asset,s:t.side,usd:num(t.usd),r:num(t.r),p:t.process,plan:alignOf(t),tags:(t.tags||[]).join("|")||undefined,note:t.note?String(t.note).slice(0,220):undefined}));
   const wk=Object.keys(Object.assign({},S.weeks,{[S.ws]:1})).sort().slice(-10).map(k=>{const w=S.weeks[k]||{},P=w.plans||{};return{week:k,events:evOf(k)||undefined,focus:w.focus||undefined,review:w.review||undefined,plans:Object.keys(P).filter(a=>hasPlan(P[a])).map(a=>({a,bias:P[a].bias,levels:P[a].levels,plan:P[a].plan,reaction:P[a].reaction,profile:P[a].profile}))}});
   return "TODAY (New York): "+nyToday()+"\nOPEN WEEK: "+S.ws+(S.sel?"  SELECTED ASSET: "+S.sel:"")+"\nWEEKS (latest 10):\n"+JSON.stringify(wk)+"\nTRADES (oldest first, latest 300):\n"+JSON.stringify(T)}
@@ -4075,7 +4075,7 @@ document.addEventListener("click",async e=>{
     case"askrmasset":S.delAsk="asset";break;
     case"rmasset":saveSettings({assets:assets().filter(x=>x!==S.sel)});S.sel="";S.delAsk="";break;
     case"grant":await ensureFs();break;
-    case"install":try{const r=await desk.install.request();if(r==="installed")toast("Installing. Open SFP Journal from your Dock when it finishes.")}catch(x){toast("Install: "+x.message)}return;
+    case"install":try{const r=await desk.install.request();if(r==="installed")toast("Installing. Open Market Desk from your Dock when it finishes.")}catch(x){toast("Install: "+x.message)}return;
     case"backup":backup(true);return;
     case"closelb":S.lightbox=null;break;
     default:return;
@@ -4099,7 +4099,7 @@ main.addEventListener("change",e=>{const t=e.target,d=t.dataset;if(d.rvNote!=nul
 main.addEventListener("input",e=>{const d=e.target.dataset;if(d.ff&&S.form)S.form[d.ff]=e.target.value});
 main.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="newasset"){e.preventDefault();main.querySelector('[data-act="addasset"]').click()}if(e.key==="Enter"&&e.target.id==="rename"){e.preventDefault();main.querySelector('[data-act="dorename"]').click()}
   if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.view){e.preventDefault();S.lightbox=e.target.dataset.view;render()}});
-layer.addEventListener("click",async e=>{const ab=e.target.closest('[data-act="grant"],[data-act="install"]');if(ab){e.stopPropagation();if(ab.dataset.act==="grant"){if(await ensureFs()){const r=S.lightbox;IMGWAIT[r]=0;loadImg(r);render()}}else{try{const r=await desk.install.request();if(r==="installed")toast("Installing. Open SFP Journal from your Dock when it finishes.")}catch(x){toast("Install: "+x.message)}}return}if(e.target.closest('[data-act="closelb"]')||e.target.classList.contains("st")){S.lightbox=null;render()}});
+layer.addEventListener("click",async e=>{const ab=e.target.closest('[data-act="grant"],[data-act="install"]');if(ab){e.stopPropagation();if(ab.dataset.act==="grant"){if(await ensureFs()){const r=S.lightbox;IMGWAIT[r]=0;loadImg(r);render()}}else{try{const r=await desk.install.request();if(r==="installed")toast("Installing. Open Market Desk from your Dock when it finishes.")}catch(x){toast("Install: "+x.message)}}return}if(e.target.closest('[data-act="closelb"]')||e.target.classList.contains("st")){S.lightbox=null;render()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.lightbox){S.lightbox=null;render()}});
 document.addEventListener("paste",e=>{const items=(e.clipboardData&&e.clipboardData.items)||[];for(const it of items){if(it.kind==="file"&&/^image\//.test(it.type)){e.preventDefault();const f=it.getAsFile();if(aiEl.contains(document.activeElement)||(S.aiOpen&&aiEl.contains(e.target)))attach(f);else takeImage(f);return}}});
 
@@ -4282,7 +4282,7 @@ function dkShowMsg(html){const m=$("dkMsg");m.hidden=!html;if(html)m.innerHTML="
 async function dkShow(){dkBuild();dkSubscribe();const A=assets();if(!DK.sym||A.indexOf(DK.sym)<0){let v="";try{v=localStorage.getItem("sfpDeskSym")||""}catch(e){}DK.sym=A.indexOf(v)>=0?v:A[0]}
   try{const t=localStorage.getItem("sfpDeskTf");if(DK_TF[t])DK.tf=t}catch(e){}
   $("dkSym").innerHTML=A.map(a=>'<option'+(a===DK.sym?" selected":"")+'>'+esc(a)+'</option>').join("");dkPanel(DK.panel);
-  if(!desk||!desk.fs){dkShowMsg("The Chart desk reads the candles your cTrader cBot exports, so it works in the Mac app.<br><br>Open SFP Journal from your Dock.");return}
+  if(!desk||!desk.fs){dkShowMsg("The Chart desk reads the candles your cTrader cBot exports, so it works in the Mac app.<br><br>Open Market Desk from your Dock.");return}
   if(!fsOn){dkShowMsg('The Chart desk reads your candles from <b>'+esc(dkDir())+'</b>.<button type="button" class="dk-btn pri" data-dk-act="grant">Allow folder access</button>');return}
   try{await dkLib()}catch(e){dkShowMsg("The chart library didn't load. Check your internet connection, then right-click and choose Refresh chart.");return}
   dkMakeChart();if(DK.loading)return;if(!DK.bars.length||DK.keepSym!==DK.sym)dkLoad(true);else dkUi()}
@@ -4626,7 +4626,7 @@ function elHead(C,W){const busy=EC.loading,thisWk=C.inWeek;
 function elEnd(C){if(!C.fs||EC.err||!EC.news||!EC.last||EC.last>=add(C.s0,6))return"";const d=dt(EC.last),day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()];
   return'<p class="el-ne">The news calendar file ends on '+esc(day)+', so '+(EC.last<C.s0?"this week\u2019s news isn\u2019t":"the rest of this week isn\u2019t")+' in it yet.</p>'}
 function elNotes(C){const a=C.a,W=C.Wc;
-  const sync=C.fs?"":EC.cw==null?"Loading the calendar\u2026":W?"Copied from your Mac "+new Date(W.at).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+". It updates whenever the SFP Journal app is open on your Mac.":"This week isn't on this device yet. Open the SFP Journal app on your Mac once and it will appear here.";
+  const sync=C.fs?"":EC.cw==null?"Loading the calendar\u2026":W?"Copied from your Mac "+new Date(W.at).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+". It updates whenever Market Desk is open on your Mac.":"This week isn't on this device yet. Open Market Desk on your Mac once and it will appear here.";
   const h=(!C.all?'<p class="el-an">'+esc(a)+' shows '+esc(elOwn(a).join(" and "))+' news'+(a==="USOIL"?", OPEC meetings":"")+(EC_AUCT[a]?", US Treasury auctions":"")+(EC_IDX[a]?" and "+esc(a)+" earnings":"")+'.</p>':"")+
     (EC.err?'<p class="el-ne">'+esc(EC.err)+'</p>':"")+elEnd(C)+(sync?'<p class="el-ns">'+esc(sync)+'</p>':"");
   return h?'<div class="el-notes">'+h+'</div>':""}
@@ -4691,7 +4691,7 @@ function elActWeek(C){const a=C.a,W=beActive(a,C.mon),wd=w=>EL_DN[dt(w.a.d).getU
 function elAct(C,L){const a=C.a;let body,sum;const head='<p class="el-bah">ET \u00b7 30 minutes before each medium or high impact release</p>';
   if(C.all){body='<div class="el-st2"><p class="el-bah">Pick a market in Markets to see when to be active for it this week.</p></div>';sum="pick a market"}
   else{const W=beActive(a,C.mon);
-    if(W==null){body='<div class="el-st2">'+head+'<p class="el-evr">'+(C.fs?"Loading the calendar\u2026":"Open the SFP Journal app on your Mac once to load this week\u2019s calendar.")+'</p></div>';sum=C.fs?"loading":"not on this device yet"}
+    if(W==null){body='<div class="el-st2">'+head+'<p class="el-evr">'+(C.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar.")+'</p></div>';sum=C.fs?"loading":"not on this device yet"}
     else if(W.out){body='<div class="el-st2">'+head+'<p class="el-evr"><b>Out this week</b> \u00b7 no medium or high impact '+esc(W.out)+' news, so no '+esc(a)+' trades.</p></div>';sum="out this week"}
     else if(!W.length){body='<div class="el-st2">'+head+'<p class="el-evr">No medium or high impact releases for '+esc(a)+' this week.</p></div>';sum="no windows"}
     else{const nowM=C.nowM==null?-1:C.nowM;let nextDone=false;

@@ -182,7 +182,7 @@ function bad(P){const m=P.d.getElementById("main"),t=m.textContent,at=[...m.quer
   console.log("== web app (no desktop folder)");
   P=await open({noDesk:true});
   ok(P.$$(".wt-wl").length===12,"Markets lists all 12 assets");
-  ok(P.$(".wt-prim .wt-msg")&&/installed SFP Journal app/.test(P.$(".wt-prim .wt-msg").textContent)&&!P.$("[data-act=\"grant\"]"),"the lanes say they draw in the installed app");
+  ok(P.$(".wt-prim .wt-msg")&&/installed Market Desk app/.test(P.$(".wt-prim .wt-msg").textContent)&&!P.$("[data-act=\"grant\"]"),"the lanes say they draw in the installed app");
   await P.click('[data-wg="gDaily"][data-wa="AUDUSD"]');
   ok(P.plan("AUDUSD").gDaily===true,"grading still saves");
   ok(bad(P).length===0,"no undefined / NaN / null text");
