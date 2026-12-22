@@ -13,6 +13,7 @@ const NOTE={title:"Asia sweep",body:"Swept Asia low then ran",tags:["sweep"],ws:
 const fold=s=>((s.settings&&s.settings.folder)||(s["settings/app"]&&s["settings/app"].folder)||"~/SFP Journal").replace(/\/+$/,"");
 (async()=>{
   let F0,saved;
+  if(/MARKET DESK M34/.test(HTML))console.log("  skip F, W, P: Studies no longer shows notes or plays (M34, T-48); their data is checked in m34_board.js");else{
   // F1 first run in the Mac app
   {const P=await open(HTML,{view:"study",ls:{sfpStTab:"notes"},mutDb:s=>{s["studynotes/n1"]=NOTE}});const st=P.claude.store,folder=fold(st),path=folder+"/studies/studies.json";F0=folder;
     await P.settle();const f=P.claude.files[path];ok(typeof f==="string","F1 studies.json written on first run at "+path,Object.keys(P.claude.files).filter(k=>k.includes("studies")));
@@ -69,6 +70,7 @@ const fold=s=>((s.settings&&s.settings.folder)||(s["settings/app"]&&s["settings/
   {const P=await open(HTML,{view:"study",ls:{sfpStTab:"pb"},mutDb:s=>{s["trades/tx1"]={date:"2026-12-09",week:"2026-12-08",asset:"GBPUSD",side:"long",time:"08:00",entry:"1",stop:"",exit:"",r:"1.5",usd:"",note:"",tags:["London Sweep"]}},
       mutFiles:f=>{f[F0+"/studies/studies.json"]=JSON.stringify({app:"Market Desk",kind:"studies",v:1,notes:{},playbook:{pbA:{name:"London sweep",status:"live",markets:[],sessions:[],check:[],shots:[],trades:[]}}})}});
     await P.click(P.$('.stdy [data-st="pbopen"]'));ok(P.$('.stdy [data-st="pbtrade"][data-tid="tx1"]')&&P.$('.stdy [data-st="pbtrade"][data-tid="tx1"]').disabled,"P6 a trade tagged with the play's name is counted (case aside)",P.$(".stdy .pbsum").textContent);P.close()}
+  }
   // C calendar end-of-file line
   {const last=FIX.calendar.map(l=>l.slice(0,10)).sort().pop();const P=await open(HTML,{view:"cal"});const t=()=>[...P.d.querySelectorAll(".ec .el-notes .el-ne")].map(x=>x.textContent).join(" | ");
     const nx=P.$('.ec [data-cx="wk"][data-n="7"]');for(let i=0;i<3;i++){await P.click(nx)}
