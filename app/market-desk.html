@@ -3697,20 +3697,23 @@ function chRes(d1,k){const out=[];let cur=null;for(const r of d1){const day=Math
 const JI={open:false,txt:"",name:"",tz:"local",res:null,err:""};
 const JI_ALIAS={NAS100:"US100",USTEC:"US100",NDX:"US100",NQ:"US100",SPX500:"US500",SP500:"US500",SPX:"US500",ES:"US500",DJ30:"US30",WS30:"US30",DJI:"US30",YM:"US30",GOLD:"XAUUSD",GC:"XAUUSD",WTI:"USOIL",XTIUSD:"USOIL",CL:"USOIL",OIL:"USOIL",USCRUDE:"USOIL",DOLLARINDEX:"DXY",USDX:"DXY"};
 const JI_TZ=[["local","This computer\u2019s time"],["utc","UTC"],["+330","India (UTC+5:30)"],["ny","New York"]];
+/* MARKET DESK M33: futures contracts (root + month letter + year) -> his markets; 6J, 6C, 6S are quoted the other way round */
+const JI_FUT={ES:"US500",MES:"US500",NQ:"US100",MNQ:"US100",YM:"US30",MYM:"US30",CL:"USOIL",MCL:"USOIL",QM:"USOIL",GC:"XAUUSD",MGC:"XAUUSD","6E":"EURUSD",M6E:"EURUSD","6B":"GBPUSD",M6B:"GBPUSD","6A":"AUDUSD",M6A:"AUDUSD","6N":"NZDUSD","6J":"USDJPY","6C":"USDCAD","6S":"USDCHF",DX:"DXY"},JI_INV={"6J":1,"6C":1,"6S":1};
+function jiFut(x){const c=String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,""),m=/^([A-Z0-9]{1,4}?)([FGHJKMNQUVXZ])(\d{1,2})$/.exec(c);if(!m||!JI_FUT[m[1]])return null;return{sym:JI_FUT[m[1]],inv:!!JI_INV[m[1]],c}}
 function jiSym(x){const u=String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(JI_ALIAS[u])return JI_ALIAS[u];const A=assets();if(A.indexOf(u)>=0)return u;const f=A.find(a=>u.indexOf(a)===0);return f||u}
 function jiSplit(line,sep){const c=[];let q=false,f="";for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(q&&line[i+1]==='"'){f+='"';i++}else q=!q}else if(ch===sep&&!q){c.push(f.trim());f=""}else f+=ch}c.push(f.trim());return c}
 function jiNum(x,dc){let s=String(x==null?"":x).replace(/[\s\u00a0$\u20b9\u20ac\u00a3]/g,"").replace(/[\u2212\u2013]/g,"-").replace(/[A-Za-z]/g,"");if(!s)return null;const neg=/^\(.*\)$/.test(s);s=s.replace(/[()]/g,"");
   const c=s.lastIndexOf(","),d=s.lastIndexOf(".");if(dc)s=s.replace(/\./g,"").replace(",",".");else if(c>=0&&d>=0)s=c>d?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");else if(c>=0)s=/^-?\d{1,3}(,\d{3})+$/.test(s)?s.replace(/,/g,""):s.replace(",",".");
   const v=parseFloat(s);return isFinite(v)?(neg?-v:v):null}
-const JI_COL={id:/^(position ?id|position|id|ticket|order ?id|deal ?id|trade ?id)$/,sym:/^(symbol|instrument|market|asset)$/,dir:/^(opening direction|direction|side|type|trade side|buy\/sell|action)$/,
-  ot:/^(opening time|open time|entry time|time opened|opened|open date|opening date)$/,ct:/^(closing time|close time|exit time|time closed|closed|close date|closing date|time)$/,
+const JI_COL={id:/^(position ?id|position|id|ticket|order ?id|deal ?id|trade ?id)$/,sym:/^(symbol|instrument|market|asset|contract name|contract)$/,dir:/^(opening direction|direction|side|type|trade side|buy\/sell|action)$/,
+  ot:/^(opening time|open time|entry time|time opened|opened|open date|opening date|entered at|entered|entry date)$/,ct:/^(closing time|close time|exit time|time closed|closed|close date|closing date|exited at|exited|exit date|time)$/,
   ep:/^(entry price|opening price|open price|entry|price open)$/,xp:/^(closing price|close price|exit price|exit|price close)$/,q:/^(closing quantity|quantity|volume|lots|closed volume|amount|size|closing volume)$/,
-  net:/^(net|net profit|net p&?l|net pnl|profit|p&?l|pnl|net amount)$/,gross:/^(gross|gross profit)$/,comm:/^(commissions?|fees?)$/,swap:/^(swaps?)$/};
-function jiHead(h){const raw=String(h||""),tz=/utc\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?/i.exec(raw),cur=/\$|\u20b9|\u20ac|\u00a3|\b(usd|inr|eur|gbp|aud|jpy|cad|chf|aed|sgd)\b/i.exec(raw);
+  net:/^(net|net profit|net p&?l|net pn ?l|net amount)$/,pl:/^(profit|p&?l|pn ?l|realized p&?l|realized pn ?l)$/,gross:/^(gross|gross profit)$/,comm:/^(commissions?|fees?)$/,swap:/^(swaps?)$/};
+function jiHead(h){const raw=String(h||"").replace(/([a-z])([A-Z])/g,"$1 $2"),tz=/utc\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?/i.exec(raw),cur=/\$|\u20b9|\u20ac|\u00a3|\b(usd|inr|eur|gbp|aud|jpy|cad|chf|aed|sgd)\b/i.exec(raw);
   const name=raw.toLowerCase().replace(/\(.*?\)/g," ").replace(/\b(usd|inr|eur|gbp|aud|jpy|cad|chf|aed|sgd)\b/g," ").replace(/[$\u20b9\u20ac\u00a3:]/g," ").replace(/\s+/g," ").trim();
   return{name,tz:tz?(tz[1]==="-"?-1:1)*(+tz[2]*60+(+tz[3]||0)):null,ccy:cur?({"$":"USD","\u20b9":"INR","\u20ac":"EUR","\u00a3":"GBP"}[cur[0]]||cur[1].toUpperCase()):""}}
 function jiDT(x){const s=String(x||"").trim();let m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(am|pm)?\s*(z|[+-]\d{2}:?\d{2})?$/i.exec(s);if(m)return{y:+m[1],a:+m[2],b:+m[3],ymd:1,h:+m[4],mi:+m[5],s:+(m[6]||0),ap:m[7],z:m[8]};
-  m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(am|pm)?$/i.exec(s);if(m)return{y:+m[3]<100?2000+(+m[3]):+m[3],a:+m[1],b:+m[2],ymd:0,h:+m[4],mi:+m[5],s:+(m[6]||0),ap:m[7]};return null}
+  m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(am|pm)?\s*(z|[+-]\d{2}:?\d{2})?$/i.exec(s);if(m)return{y:+m[3]<100?2000+(+m[3]):+m[3],a:+m[1],b:+m[2],ymd:0,h:+m[4],mi:+m[5],s:+(m[6]||0),ap:m[7],z:m[8]};return null}
 const jiNyFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function jiNy(ms){const p={};for(const x of jiNyFmt.formatToParts(new Date(ms)))p[x.type]=x.value;return p.year+"-"+p.month+"-"+p.day+" "+p.hour+":"+p.minute}
 function jiMs(w,dmy,tz){let mo,d;if(w.ymd){mo=w.a;d=w.b}else if(dmy){d=w.a;mo=w.b}else{mo=w.a;d=w.b}let h=w.h;if(w.ap){const pm=/pm/i.test(w.ap);if(h===12)h=pm?12:0;else if(pm)h+=12}
@@ -3727,26 +3730,31 @@ function jiParse(text,tzPick){const out={trades:[],skipped:[],cols:{},ccy:"",tz:
   const C=out.cols,hz=[C.ot,C.ct].map(j=>j!=null?H[j].tz:null).find(v=>v!=null);out.ccy=(C.net!=null&&H[C.net].ccy)||(C.gross!=null&&H[C.gross].ccy)||"";
   if(hz!=null){out.tz=hz;out.tzFrom="header"}else out.tz=tzPick||"local";
   const rows=L.slice(hi+1).map((l,k)=>({n:hi+2+k,c:jiSplit(l,sep)}));
-  let dm=null;for(const r of rows)for(const j of [C.ot,C.ct]){const w=j!=null&&jiDT(r.c[j]);if(w&&!w.ymd){if(w.a>12)dm=true;else if(w.b>12&&dm==null)dm=false}}out.dmy=dm==null?true:dm;
+  let dm=null;for(const r of rows)for(const j of [C.ot,C.ct]){const w=j!=null&&jiDT(r.c[j]);if(w&&!w.ymd){if(w.a>12)dm=true;else if(w.b>12&&dm==null)dm=false}}if(dm==null){const sp=v=>{let lo=Infinity,hi=-Infinity,bad=0;for(const r of rows)for(const j of [C.ot,C.ct]){const w=j!=null&&jiDT(r.c[j]);if(!w||w.ymd)continue;const t=jiMs(w,v,0);if(t==null||t>Date.now()+2*864e5){bad++;continue}if(t<lo)lo=t;if(t>hi)hi=t}return bad*1e15+(hi>=lo?hi-lo:0)};if(sp(false)<sp(true))dm=false}/* MARKET DESK M33 */
+  out.dmy=dm==null?true:dm;
   const dc=sep===";",P={};for(const r of rows){const c=r.c,g=j=>j==null?"":c[j]||"";const dir=g(C.dir).toLowerCase(),side=/buy|long/.test(dir)?"long":/sell|short/.test(dir)?"short":"";
-    const ow=jiDT(g(C.ot)),cw=jiDT(g(C.ct)),ot=ow?jiMs(ow,out.dmy,out.tz):null,ct=cw?jiMs(cw,out.dmy,out.tz):null,sym=jiSym(g(C.sym));
+    const ow=jiDT(g(C.ot)),cw=jiDT(g(C.ct)),ot=ow?jiMs(ow,out.dmy,out.tz):null,ct=cw?jiMs(cw,out.dmy,out.tz):null,fu=jiFut(g(C.sym)),sym=fu?fu.sym:jiSym(g(C.sym));if(fu)out.fut=true;
     if(!sym||!side||(ot==null&&ct==null)){out.skipped.push({n:r.n,why:!sym?"no symbol":!side?"direction isn\u2019t buy or sell":"no time I can read"});continue}
-    const id=g(C.id).replace(/[^\w-]/g,"")||("r"+r.n),q=Math.abs(jiNum(g(C.q),dc)||0)||1,o=P[id]||(P[id]={pid:id,sym,side,ot:ot??ct,ct:ct??ot,q:0,ep:0,xp:0,eq:0,xq:0,net:null,gross:null,comm:null,swap:null,n:0});
-    o.n++;o.q+=q;const ep=jiNum(g(C.ep),dc),xp=jiNum(g(C.xp),dc);if(ep!=null){o.ep+=ep*q;o.eq+=q}if(xp!=null){o.xp+=xp*q;o.xq+=q}
-    if(ot!=null&&ot<o.ot)o.ot=ot;if(ct!=null&&ct>o.ct)o.ct=ct;for(const k of["net","gross","comm","swap"]){const v=jiNum(g(C[k]),dc);if(v!=null)o[k]=(o[k]||0)+v}}
+    const inv=!!(fu&&fu.inv),sd=inv?(side==="long"?"short":"long"):side,id=g(C.id).replace(/[^\w-]/g,"")||("r"+r.n),q=Math.abs(jiNum(g(C.q),dc)||0)||1,o=P[id]||(P[id]={pid:id,sym,side:sd,ot:ot??ct,ct:ct??ot,q:0,ep:0,xp:0,eq:0,xq:0,net:null,gross:null,pl:null,comm:null,swap:null,n:0,fc:fu?fu.c:"",fs:side,inv,fep:jiNum(g(C.ep),dc),fxp:jiNum(g(C.xp),dc)});
+    o.n++;o.q+=q;const iv=v=>v==null?null:inv?(v?1/v:null):v,ep=iv(jiNum(g(C.ep),dc)),xp=iv(jiNum(g(C.xp),dc));if(ep!=null){o.ep+=ep*q;o.eq+=q}if(xp!=null){o.xp+=xp*q;o.xq+=q}
+    if(ot!=null&&ot<o.ot)o.ot=ot;if(ct!=null&&ct>o.ct)o.ct=ct;for(const k of["net","gross","pl","comm","swap"]){const v=jiNum(g(C[k]),dc);if(v!=null)o[k]=(o[k]||0)+v}}
   const pos=Object.values(P).sort((a,b)=>a.ot-b.ot),G=[];
   for(const p of pos){const last=G.find(g=>g.sym===p.sym&&g.side===p.side&&p.ot<=g.ct&&!g.done);if(last){last.ps.push(p);if(p.ct>last.ct)last.ct=p.ct}else G.push({sym:p.sym,side:p.side,ot:p.ot,ct:p.ct,ps:[p]})}
   for(const g of G){const ps=g.ps,num=ps.every(p=>/^\d+$/.test(p.pid)),sum=k=>ps.some(p=>p[k]!=null)?+ps.reduce((a,p)=>a+(p[k]||0),0).toFixed(2):null,eq=ps.reduce((a,p)=>a+p.eq,0),xq=ps.reduce((a,p)=>a+p.xq,0);
-    const id=num?"ct-"+ps.map(p=>+p.pid).sort((a,b)=>a-b)[0]:"csv-"+(g.sym+"-"+g.side+"-"+jiNy(g.ot)).replace(/[^\w-]/g,"");const o=jiNy(g.ot),c=jiNy(g.ct);
+    const id=num?(out.fut?"px-":"ct-")+ps.map(p=>+p.pid).sort((a,b)=>a-b)[0]:"csv-"+(g.sym+"-"+g.side+"-"+jiNy(g.ot)).replace(/[^\w-]/g,"");const o=jiNy(g.ot),c=jiNy(g.ct);
+    let net=sum("net"),gross=sum("gross");const pl=sum("pl");if(net==null&&pl!=null){if(gross==null)gross=pl;net=+(pl-(sum("comm")||0)).toFixed(2)}/* MARKET DESK M33: PnL is before fees */
+    const fc=[...new Set(ps.map(p=>p.fc).filter(Boolean))];
     out.trades.push({id,sym:g.sym,side:g.side,open:o,close:c,entry:eq?+(ps.reduce((a,p)=>a+p.ep,0)/eq).toPrecision(8):null,exit:xq?+(ps.reduce((a,p)=>a+p.xp,0)/xq).toPrecision(8):null,
-      net:sum("net"),gross:sum("gross"),comm:sum("comm"),swap:sum("swap"),volume:+ps.reduce((a,p)=>a+p.q,0).toFixed(4),positions:ps.map(p=>p.pid)})}
+      net,gross,comm:sum("comm"),swap:sum("swap"),volume:+ps.reduce((a,p)=>a+p.q,0).toFixed(4),positions:ps.map(p=>p.pid),
+      contracts:fc.length?fc:null,inv:ps[0].inv||false,fside:ps[0].fs,fut:fc.length?ps.map(p=>({id:p.pid,c:p.fc,side:p.fs,entry:p.fep,exit:p.fxp,size:p.q})):null})}
+  if(out.fut&&!out.ccy)out.ccy="USD";/* futures P&L is in US dollars */
   out.trades.sort((a,b)=>a.open<b.open?-1:a.open>b.open?1:0);return out}
 function jiDoc(t,ccy,now){const day=t.open.slice(0,10),c=t.close,mo=MON[+c.slice(5,7)-1],n=t.positions.length,m=v=>(v>0?"+":v<0?"-":"")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-  let note="From CSV: closed "+(+c.slice(8,10))+" "+mo+" "+c.slice(11,16)+" New York";if(t.net!=null)note+=", net "+m(t.net)+(ccy?" "+ccy:"");if(n>1)note+=", "+n+" positions (scaled in)";
+  let note="From CSV"+(t.contracts?" ("+t.contracts.join(", ")+(t.inv?" "+t.fside+", recorded as "+t.sym+" "+t.side:" futures")+")":"")+": closed "+(+c.slice(8,10))+" "+mo+" "+c.slice(11,16)+" New York";if(t.net!=null)note+=", net "+m(t.net)+(ccy?" "+ccy:"");if(n>1)note+=", "+n+" positions (scaled in)";
   return{date:day,week:weekOf(day),asset:t.sym,side:t.side,time:t.open.slice(11,16),entry:t.entry==null?"":String(t.entry),stop:"",exit:t.exit==null?"":String(t.exit),r:"",usd:t.net!=null&&ccy==="USD"?String(t.net):"",
-    note,tags:[],by:"csv",created:now,updated:now,csv:{positions:t.positions,close:t.close,volume:t.volume,gross:t.gross,swap:t.swap,commission:t.comm,net:t.net,ccy}}}
+    note,tags:[],by:"csv",created:now,updated:now,csv:Object.assign({positions:t.positions,close:t.close,volume:t.volume,gross:t.gross,swap:t.swap,commission:t.comm,net:t.net,ccy},t.fut?{futures:t.fut}:{})}}
 function jiStatus(t){if(S.trades.some(x=>x.id===t.id))return"in";const d=t.open.slice(0,10);return S.trades.some(x=>x.date===d&&x.asset===t.sym&&x.side===t.side)?"same":"new"}
-function jiHtml(){if(!JI.open)return'<div class="card jimp closed"><button type="button" class="btn sm" data-ji="open">Import trades from a CSV</button><span class="jim">cTrader\u2019s History export works; so does a similar file from another platform.</span></div>';
+function jiHtml(){if(!JI.open)return'<div class="card jimp closed"><button type="button" class="btn sm" data-ji="open">Import trades from a CSV</button><span class="jim">cTrader\u2019s History export and futures exports (ContractName, EnteredAt, PnL) both work.</span></div>';
   let h='<section class="card jimp" aria-label="Import trades from a CSV"><div class="jih"><b>Import trades from a CSV</b><input type="file" accept=".csv,text/csv,text/plain" data-ji-file aria-label="CSV file"><button type="button" class="btn sm" data-ji="close">Close</button></div>';
   const R=JI.res;if(JI.err)h+='<p class="jie">'+esc(JI.err)+'</p>';
   if(!R){return h+'<p class="jim">Pick the file. Nothing is saved until you press Add.</p></section>'}
@@ -3755,7 +3763,7 @@ function jiHtml(){if(!JI.open)return'<div class="card jimp closed"><button type=
   h+='<p class="jim">'+esc(JI.name)+': '+R.trades.length+' trade'+(R.trades.length===1?"":"s")+' found, '+nw+' new'+(R.trades.length-nw?", "+(R.trades.length-nw)+" already in your journal":"")+(R.skipped.length?", "+R.skipped.length+" row"+(R.skipped.length>1?"s":"")+" skipped":"")+'. Times are shown in New York time.'+(R.ccy?" Account currency "+esc(R.ccy)+".":"")+'</p>';
   h+='<div class="jif"><label class="jim">Times in the file are '+(tzl?'<b>'+esc(tzl)+'</b>':'<select data-ji-tz aria-label="Time zone of the file">'+JI_TZ.map(([k,l])=>'<option value="'+k+'"'+(String(JI.tz)===k?" selected":"")+'>'+l+'</option>').join("")+'</select>')+'</label>'+(R.dmy!=null?'<span class="jim">Dates read as '+(R.dmy?"day/month":"month/day")+'</span>':"")+'</div>';
   if(R.trades.length)h+='<div class="jiw"><table><thead><tr><th scope="col">Opened (NY)</th><th scope="col">Closed (NY)</th><th scope="col">Market</th><th scope="col">Side</th><th scope="col">Entry</th><th scope="col">Exit</th><th scope="col">Net</th><th scope="col">Positions</th><th scope="col">Status</th></tr></thead><tbody>'+
-    R.trades.map((t,i)=>'<tr class="'+(st[i]==="new"?"":"dup")+'"><td>'+esc(t.open)+'</td><td>'+esc(t.close)+'</td><td>'+esc(t.sym)+'</td><td>'+(t.side==="long"?"Long":"Short")+'</td><td>'+esc(t.entry==null?"\u2014":String(t.entry))+'</td><td>'+esc(t.exit==null?"\u2014":String(t.exit))+'</td><td class="'+cls(t.net)+'">'+(t.net==null?"\u2014":esc((t.net>0?"+":"")+t.net.toFixed(2)))+'</td><td>'+t.positions.length+'</td><td>'+(st[i]==="new"?"New":st[i]==="in"?"Already imported":"Same day, market and side in your journal")+'</td></tr>').join("")+'</tbody></table></div>';
+    R.trades.map((t,i)=>'<tr class="'+(st[i]==="new"?"":"dup")+'"><td>'+esc(t.open)+'</td><td>'+esc(t.close)+'</td><td>'+esc(t.sym)+(t.contracts?' <span class="jim">'+esc(t.contracts.join(", "))+'</span>':"")+'</td><td>'+(t.side==="long"?"Long":"Short")+'</td><td>'+esc(t.entry==null?"\u2014":String(t.entry))+'</td><td>'+esc(t.exit==null?"\u2014":String(t.exit))+'</td><td class="'+cls(t.net)+'">'+(t.net==null?"\u2014":esc((t.net>0?"+":"")+t.net.toFixed(2)))+'</td><td>'+t.positions.length+'</td><td>'+(st[i]==="new"?"New":st[i]==="in"?"Already imported":"Same day, market and side in your journal")+'</td></tr>').join("")+'</tbody></table></div>';
   if(R.skipped.length)h+='<p class="jim">Skipped: '+esc(R.skipped.slice(0,6).map(x=>"row "+x.n+" ("+x.why+")").join(", "))+(R.skipped.length>6?" and "+(R.skipped.length-6)+" more":"")+'.</p>';
   h+='<div class="jif">'+(nw?'<button type="button" class="btn sm pri" data-ji="add">Add '+nw+' trade'+(nw>1?"s":"")+' to the Journal</button>':'<span class="jim">Nothing new to add.</span>')+'<span class="jim">Stop and R stay empty for you to fill in. Your existing trades are not changed.</span></div>';
   return h+'</section>'}
