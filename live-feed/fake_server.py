@@ -9,6 +9,19 @@ BASE = {"EURUSD": 1.08, "GBPUSD": 1.29, "USDJPY": 161.1, "AUDUSD": 0.653, "USDCH
 DIG = {"USDJPY": 3, "XAUUSD": 2, "SpotCrude": 3, "NAS100": 1, "US500": 1, "US30": 1, "USDX": 3, "BTCUSD": 1}
 state = {"expired": EXPIRE_FIRST}
 
+# deal history (T-40): a gold short scaled in with a second position yesterday, both closed; a EURUSD long still open
+_T = int(time.time() // 86400 * 86400 - 86400) * 1000
+def _deal(did, pid, side, vol, px, t, close=None):
+    d = {"dealId": did, "orderId": did, "positionId": pid, "volume": vol, "filledVolume": vol, "symbolId": NAMES.index("XAUUSD") + 1,
+         "createTimestamp": t, "executionTimestamp": t, "executionPrice": px, "tradeSide": side, "dealStatus": 2, "commission": -350, "moneyDigits": 2}
+    if close: d["closePositionDetail"] = dict(close, moneyDigits=2)
+    return d
+H = 3600000
+DEALS = [_deal(11, 501, 2, 100, 3660.0, _T + 13 * H), _deal(12, 502, 2, 100, 3670.0, _T + 14 * H),
+         _deal(13, 501, 1, 100, 3640.0, _T + 18 * H, {"entryPrice": 3660.0, "grossProfit": 2000, "swap": -50, "commission": -350, "closedVolume": 100}),
+         _deal(14, 502, 1, 100, 3640.0, _T + 18 * H + 60000, {"entryPrice": 3670.0, "grossProfit": 3000, "swap": -50, "commission": -350, "closedVolume": 100}),
+         dict(_deal(15, 503, 1, 100000, 1.07, _T + 20 * H), symbolId=1)]
+
 
 def recv_frame(c, buf):
     while True:
@@ -78,6 +91,11 @@ def serve(c):
                     lo = int(px * 0.999 * 1e5); bars.append({"volume": 10, "low": lo, "deltaOpen": int(px * 1e5) - lo, "deltaHigh": int(px * 1.001 * 1e5) - lo, "deltaClose": int(px * 1.0002 * 1e5) - lo, "utcTimestampInMinutes": t // 60})
                     t += step
                 r(2138, {"ctidTraderAccountId": 9001, "period": p["period"], "symbolId": sid, "trendbar": bars})
+            elif pt == 2121: r(2122, {"ctidTraderAccountId": 9001, "trader": {"ctidTraderAccountId": 9001, "depositAssetId": 15, "moneyDigits": 2}})
+            elif pt == 2112: r(2113, {"ctidTraderAccountId": 9001, "asset": [{"assetId": 3, "name": "EUR"}, {"assetId": 15, "name": "USD"}]})
+            elif pt == 2133:
+                lo, hi = p.get("fromTimestamp", 0), p.get("toTimestamp", 2147483646000)
+                r(2134, {"ctidTraderAccountId": 9001, "deal": [d for d in DEALS if lo <= d["executionTimestamp"] < hi], "hasMore": False})
             else: r(2142, {"errorCode": "UNKNOWN", "description": "fake server: %d" % pt})
     except Exception:
         pass

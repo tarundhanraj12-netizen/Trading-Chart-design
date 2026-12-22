@@ -5,8 +5,11 @@
 - Listens on 127.0.0.1 only and answers only requests addressed to 127.0.0.1 or localhost (no other device, no other site).
 - Writes need the X-SFP header that the app sends, which another web page can't send to this server.
 - File access is limited to your home folder.
+- Trades you close in cTrader come into the Journal by themselves (18 Dec 2026, T-40): the live feed writes them to
+  ~/TradingCharts/live/trades.json and this server adds each new one as a journal trade, once. A trade you delete
+  stays deleted, and a trade you already logged by hand (same day, market and side) isn't added twice.
 """
-import base64, datetime, json, os, shutil, sys, threading
+import base64, datetime, json, os, re, shutil, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("MD_PORT", "8765"))
@@ -17,6 +20,9 @@ DB = os.path.join(DATA, "journal-data.json")
 HOME = os.path.realpath(os.path.expanduser("~"))
 STATIC = {"/": "index.html", "/index.html": "index.html", "/lwc.js": "lwc.js"}
 LOCK = threading.Lock()
+CT_TRADES = os.environ.get("MD_CT_TRADES") or os.path.join(HOME, "TradingCharts", "live", "trades.json")
+CT_SEEN = os.path.join(DATA, "ctrader-imported.json")   # ids already added once (so a deleted trade stays deleted)
+CT_EVERY = 30                                            # seconds between looks at trades.json
 
 
 def load():
@@ -40,6 +46,82 @@ def save():
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(STORE, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, DB)
+
+
+def week_of(day):
+    d = datetime.date.fromisoformat(day)
+    return (d - datetime.timedelta(days=d.weekday())).isoformat()
+
+
+def money(v):
+    return ("+" if v > 0 else "-" if v < 0 else "") + "{:,.2f}".format(abs(v))
+
+
+def ct_doc(t, ccy, now):
+    """One closed cTrader trade (live_feed.py closed_trades) as a journal trade. Stop and R stay empty for you."""
+    day, hm = t["open"][:10], t["open"][11:16]
+    n = len(t.get("positions") or [])
+    net = t.get("net")
+    c = datetime.datetime.strptime(t["close"][:16], "%Y-%m-%d %H:%M")
+    note = "From cTrader: closed %d %s %s New York" % (c.day, c.strftime("%b"), c.strftime("%H:%M"))
+    if net is not None: note += ", net %s %s" % (money(net), ccy or "")
+    if n > 1: note += ", %d positions (scaled in)" % n
+    return {"date": day, "week": week_of(day), "asset": t["sym"], "side": t["side"], "time": hm,
+            "entry": "" if t.get("entry") is None else str(t["entry"]), "stop": "",
+            "exit": "" if t.get("exit") is None else str(t["exit"]), "r": "",
+            "usd": str(net) if net is not None and ccy == "USD" else "", "note": note.strip(), "tags": [],
+            "by": "ctrader", "created": now, "updated": now,
+            "ctrader": {"positions": t.get("positions") or [], "close": t["close"], "volume": t.get("volume"),
+                        "gross": t.get("gross"), "swap": t.get("swap"), "commission": t.get("commission"),
+                        "net": net, "ccy": ccy}}
+
+
+def ct_import():
+    """Adds the closed trades in trades.json that were never added before. Returns how many were added."""
+    try:
+        with open(CT_TRADES, encoding="utf-8") as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return 0
+    try:
+        with open(CT_SEEN, encoding="utf-8") as f:
+            seen = set(json.load(f))
+    except (OSError, ValueError):
+        seen = set()
+    before, added = len(seen), 0
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    with LOCK:
+        logged = {(v.get("date"), v.get("asset"), v.get("side")) for k, v in STORE.items()   # trades you logged by hand
+                  if k.startswith("trades/") and isinstance(v, dict) and v.get("by") != "ctrader"}
+        for t in j.get("trades") or []:
+            tid = str(t.get("id", ""))
+            if not re.fullmatch(r"ct-\d+", tid) or tid in seen: continue
+            try:
+                d = ct_doc(t, j.get("ccy"), now)
+            except (KeyError, TypeError, ValueError):
+                continue
+            seen.add(tid)
+            if "trades/" + tid in STORE or (d["date"], d["asset"], d["side"]) in logged: continue
+            STORE["trades/" + tid] = d
+            added += 1
+        if added: save()
+    if len(seen) != before:
+        os.makedirs(DATA, exist_ok=True)
+        tmp = CT_SEEN + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(sorted(seen), f)
+        os.replace(tmp, CT_SEEN)
+    return added
+
+
+def ct_loop():
+    while True:
+        try:
+            n = ct_import()
+            if n: print("Journal: added %d trade%s from cTrader" % (n, "" if n == 1 else "s"), flush=True)
+        except Exception as e:
+            print("Journal: cTrader trades not added (%s)" % e, flush=True)
+        time.sleep(CT_EVERY)
 
 
 def home_path(p):
@@ -322,4 +404,5 @@ if __name__ == "__main__":
     except OSError as e:
         sys.exit("Port %d is busy (%s). Is Market Desk already open?" % (PORT, e))
     print("Market Desk: http://127.0.0.1:%d  (journal: %s)" % (PORT, DB), flush=True)
+    threading.Thread(target=ct_loop, daemon=True).start()
     srv.serve_forever()
