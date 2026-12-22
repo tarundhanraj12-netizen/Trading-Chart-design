@@ -213,3 +213,8 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 ## T-46 · The app calls itself Market Desk (M32, 20 Dec 2026)
 - **Left over from the rename:** the window title read "SFP Journal" and messages said "Open the SFP Journal app on your Mac" and "Open SFP Journal from your Dock".
 - **Decision:** title "Market Desk"; those messages name Market Desk. The journal folder default (`~/SFP Journal`), storage keys and comments are unchanged.
+
+## T-47 · The CSV import reads futures prop exports (M33, 22 Dec 2026)
+- **Asked by Tarun:** "first populate the journal these are the trades csv". His file is a futures export (Id, ContractName, EnteredAt, ExitedAt, EntryPrice, ExitPrice, Fees, PnL, Size, Type, ...), not cTrader's.
+- **Decision:** the import reads joined header names, a time zone written in each time, and tells month/day from day/month by the reading whose dates sit closest together. Contracts map to his markets (ES/MES US500, NQ/MNQ US100, YM/MYM US30, CL/MCL/QM USOIL, GC/MGC XAUUSD, 6E EURUSD, 6B GBPUSD, 6A AUDUSD, 6N NZDUSD, DX DXY; 6J, 6C, 6S become USDJPY, USDCAD, USDCHF with side and prices turned round, since a long yen future is a short USDJPY). The contract, its own side and prices stay in the note and the `csv` block. With no Net column, PnL is taken as before fees and net = PnL − Fees, in US dollars, so the $ column fills. Ids are `px-<lowest Id>`; overlapping trades on one market and side are one trade, as before.
+- **Assumption:** the Fees column already includes the Commissions column (the import doesn't subtract both).
