@@ -31,10 +31,12 @@ function stub(st){return w=>{cap(w);w.fetch=u=>{u=String(u);st.calls.push(u);con
   // A forex unchanged
   {const sb={calls:[],D:{}},sc={calls:[],D:{}};
     const B=await open(BHTML,{view:"exec",ls:{sfpExSym:"EURUSD",sfpExTf:"m15"},before:stub(sb)}),C=await open(HTML,{view:"exec",ls:{sfpExSym:"EURUSD",sfpExTf:"m15"},before:stub(sc)});
-    const fx=P=>P.$("#side .mkc .mkl").innerHTML,ser=P=>JSON.stringify(candles(P));
-    const full=P=>P.$$("#side .mkc .mkl")[0].querySelectorAll(".mkp.na").length===0;   // the background fill loads one market at a time
+    // since M38 (T-52) the rows sit in groups by type and draw an 18 px icon, so the rows are compared by what they say: name, bias, price, change
+    const FX12=["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCHF","NZDUSD","XAUUSD","USOIL","US100","US500","US30","DXY"];
+    const fx=P=>JSON.stringify(FX12.map(a=>{const b=P.$('#side .mkc [data-exsym="'+a+'"]');return b&&[b.querySelector(".mkn").textContent,b.querySelector(".mkp").textContent,b.querySelector(".mkq").textContent,b.querySelector(".mkq").className,b.title.split("  ").slice(1).join("  ")]})),ser=P=>JSON.stringify(candles(P));
+    const full=P=>FX12.every(a=>{const b=P.$('#side .mkc [data-exsym="'+a+'"] .mkp');return b&&!b.classList.contains("na")});   // the background fill loads one market at a time
     for(let i=0;i<60&&!(full(B)&&full(C));i++)await sleep(500);
-    ok(full(B)&&fx(B)===fx(C),"A1 the MARKETS rows for the 12 cTrader markets are the same as before M35 (once all are loaded)");
+    ok(full(B)&&fx(B)===fx(C),"A1 the MARKETS rows for the 12 cTrader markets say the same as before (once all are loaded)",[fx(B),fx(C)]);
     ok(ser(B).length>1000&&ser(B)===ser(C),"A2 the EURUSD chart's candles are the same as before M35");
     ok(space(B).length>0&&JSON.stringify(space(C))===JSON.stringify(space(B)),"A3 the space right of the last EURUSD candle is the same (weekends still skipped)");
     ok(!sc.calls.some(u=>/chart|live/.test(u)),"A4 no perps candles are asked for while a forex market is on the chart",sc.calls);
@@ -43,12 +45,12 @@ function stub(st){return w=>{cap(w);w.fetch=u=>{u=String(u);st.calls.push(u);con
   const st={calls:[],D:{}};const P=await open(HTML,{view:"exec",ls:{sfpExSym:"EURUSD",sfpExTf:"m15"},before:stub(st)});
   await sleep(200);await P.settle();
   {const R=P.$$("#side .pvl .mkr").map(b=>[b.querySelector(".mkn").textContent,b.querySelector(".mkp").textContent,b.querySelector(".mkq").textContent]);
-    ok(P.$("#side .pvh span").textContent==="PERPS","B1 a PERPS section under MARKETS (no company name since M37)");
+    ok(/^Crypto3/.test(P.$('#side [data-wlg="cry"]').textContent),"B1 the perps sit in their type's group under MARKETS: Crypto (M38; no company name since M37)",P.$('#side [data-wlg="cry"]').textContent);
     ok(JSON.stringify(R.map(r=>r[0]))==='["BTC-PERP","ETH-PERP","SOL-PERP"]',"B2 BTC, ETH and SOL to start",R);
     ok(R[0][1]==="95,123.0"&&R[0][2]==="\u22120.91%"&&R[2][1]==="210.25"&&R[2][2]==="+5.13%","B3 price at the list's decimals and the change against 24 h ago",R);
     const fold=P.$('[data-act="exl"]');await P.click(fold);
     ok(P.$$(".lsmk.pvst .lsm").map(b=>b.getAttribute("data-exsym")).join()==="HL:BTC,HL:ETH,HL:SOL","B4 the folded strip shows the same three perps",P.$$(".lsmk.pvst .lsm").length);
-    await P.click(P.$('[data-act="exl"]'));ok(!!P.$("#side .pvh"),"B5 unfolded again")}
+    await P.click(P.$('[data-act="exl"]'));ok(!!P.$("#side .pvl"),"B5 unfolded again")}
   {await P.click(P.$('[data-pvpick]'));await sleep(100);await P.settle(true);
     const names=()=>P.$$("#side .pvls .mkr .mkn").map(e=>e.textContent);
     ok(P.$("[data-pvpick]").getAttribute("aria-expanded")==="true"&&JSON.stringify(names())==='["BTC","ETH","SOL","DOGE","HYPE"]',"C1 All perps lists every perp, busiest first",names());
