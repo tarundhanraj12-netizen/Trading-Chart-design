@@ -3642,8 +3642,8 @@ function wlName(a){if(pvIs(a))return pvName(a);if(WL_NM[a])return WL_NM[a];if(/^
 /* the group a market belongs in */
 function wlGroup(a){if(pvIs(a)&&mkTw(a)===a){const m=PV.by[a];if(m&&(m.group||m.tgroup)){const t=pvType(m);return t==="Indices"?"idx":t==="Commodities"?"cmd":t==="Crypto"?"cry":t==="Stocks"?"stk":t==="FX"?"fx":"more"}}
   const c=wkCls(mkTw(a));return c==="Index"||c==="Dollar index"?"idx":c==="Commodity"?"cmd":c==="Crypto"?"cry":c==="Stock"?"stk":c==="Forex"?"fx":"more"}
-/* his markets, then his perps that aren't the same contract as one of them (unless that perp is the one on the chart); M40: pvCt, not mkTw */
-function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=pvCt(a);/* MARKET DESK M40: same contract, from his files */if(L.indexOf(a)<0&&(a===EX.sym||!(t&&A.indexOf(t)>=0)))L.push(a)}return L}
+/* his markets, then his perps that aren't the same contract as one of them (unless that perp is the one on the chart); M41: pvCt, not mkTw */
+function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=pvCt(a);/* MARKET DESK M41: same contract, from his files */if(L.indexOf(a)<0&&(a===EX.sym||!(t&&A.indexOf(t)>=0)))L.push(a)}return L}
 function wlRow(r,P){const a=r.a,on=a===EX.sym,pv=pvIs(a),tip=r.tip;
   return'<button type="button" class="mkr'+(on?" on":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
     '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}
@@ -4726,13 +4726,49 @@ function dkCsv(txt){const L=txt.trim().split(/\r?\n/),h=L.shift().split(","),ix=
     if(n>L.length-300){const p=c[ic].split(".")[1];if(p)dec=Math.max(dec,Math.min(5,p.replace(/0+$/,"").length))}
     const r=[Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0))/1000,+c[io],+c[ih],+c[il],+c[ic]];return c.length>Math.max(io,ih,il,ic)&&r.every(v=>isFinite(v))&&c[ic].trim()!==""?r:null}).filter(Boolean);return{rows,dec}}
 function dkResample(rows,step,off){const out=[];let cur=null;for(const r of rows){const k=Math.floor((r[0]-off)/step)*step+off;if(!cur||cur[0]!==k){cur=[k,r[1],r[2],r[3],r[4]];out.push(cur)}else{cur[2]=Math.max(cur[2],r[2]);cur[3]=Math.min(cur[3],r[3]);cur[4]=r[4]}}return out}
-async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym];if(pvIs(sym))return pvLoad(sym);/* MARKET DESK M35 */if(!await ensureFs())throw new Error("fs");
+async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym];if(pvIs(sym))return pvLoad(sym).then(async D=>D&&D.perp?hsAdd(sym,D,await hsGet(sym)):D);/* MARKET DESK M35, M40 */if(!await ensureFs())throw new Error("fs");
   const code=DK_CODE[sym]||sym,dir=dkDir(),rd=f=>desk.fs.readFile(dir+"/"+f,"utf8");
   const m15=dkCsv(await rd(code+"_15m_ET.csv"));let h4=null,d1=null,m5=null,m1=null;try{m5=dkCsv(await rd(code+"_5m_ET.csv")).rows}catch(e){}try{m1=dkCsv(await rd(code+"_1m_ET.csv")).rows}catch(e){}try{h4=dkCsv(await rd(code+"_4H_ET.csv")).rows}catch(e){}try{d1=dkCsv(await rd(code+"_D1_ET.csv")).rows}catch(e){}
   const D={dec:m15.dec||dkDec(sym),m1:m1&&m1.length?m1:[],m5:m5&&m5.length?m5:null,m15:m15.rows,h1:dkResample(m15.rows,3600,0),h4:h4&&h4.length?h4:dkResample(m15.rows,14400,DK_CODE[sym]?7200:3600),d1:d1&&d1.length?d1:dkResample(m15.rows,86400,0)};
+  hsAdd(sym,D,await hsGet(sym));/* MARKET DESK M40 */
   try{const j=await lvBars(),e=j&&j[code];if(e)lvMerge(sym,D,(e.m15||[]).map(lvRow),(e.m5||[]).map(lvRow),(e.m1||[]).map(lvRow));
     const L=LV.j&&LV.j[code];if(L&&L.bar15&&Date.now()-LV.at<15000){const c=x=>[lvT(x.t),+x.o,+x.h,+x.l,+x.c];lvMerge(sym,D,[c(L.bar15)],L.bar5?[c(L.bar5)]:[],L.bar1?[c(L.bar1)]:[])}}catch(e){}
   D.at=Date.now();DK.data[sym]=D;for(const k in DK.data)if(pvIs(k)&&pvCt(k)===sym&&!DK.data[k].perp)DK.data[k]=D;/* MARKET DESK M39 */return D}
+/* ---------- MARKET DESK M40 (T-54): price history for Replay ----------
+   Market Desk's server on this Mac keeps the candles that come in (~/TradingCharts/history, marketdata/candle_store.py): forex.db is
+   filled by the cTrader live feed (1m 30 days, 5m 180 days, 15m a year, then it only grows) and perps.db by the server for every perp
+   opened on the chart (crypto from Binance: 1m 30 days, 5m 180 days, 15m a year; other perps as far back as Hyperliquid serves;
+   then it only grows). A perp shown from its cTrader twin's files (M39) gets the twin's history with them. GET /api/history?sym= answers a market's candles.
+   They are added to what the chart already loads, never in place of it: candles older than the first one go before it, candles newer
+   than the last one after it (forex: the way the live feed's candles are added, so 1H, 4H and D follow). The loaded candles themselves
+   are untouched. Read once per market and again every 5 minutes (every minute while the store has nothing yet). Off the Mac app
+   (no server) nothing is added. */
+var HS={};
+function hsOn(){try{return/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)}catch(e){return false}}
+function hsKey(sym){return pvIs(sym)?sym:(DK_CODE[sym]||sym)}
+function hsGet(sym){if(!hsOn()||typeof fetch!=="function")return Promise.resolve(null);const k=hsKey(sym),h=HS[k];
+  if(h&&h.p)return h.p;if(h&&Date.now()-h.at<(h.v?300000:60000))return Promise.resolve(h.v);
+  const e=HS[k]={at:Date.now(),v:h?h.v:null,p:null};
+  e.p=fetch("/api/history?sym="+encodeURIComponent(k),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null)
+    .then(j=>{const t=j&&j.tfs;if(t&&Object.keys(t).some(x=>t[x]&&t[x].length))e.v=t;e.at=Date.now();e.p=null;return e.v});
+  return e.p}
+/* rows of S older than R's first, and newer than R's last */
+function hsOld(R,S){if(!S||!S.length)return[];if(!R||!R.length)return S.slice();const t0=R[0][0];let i=0;while(i<S.length&&S[i][0]<t0)i++;return S.slice(0,i)}
+function hsNew(R,S){if(!S||!S.length||!R||!R.length)return[];const t1=R[R.length-1][0];let i=S.length;while(i>0&&S[i-1][0]>t1)i--;return S.slice(i)}
+function hsAdd(sym,D,H){if(!D||!H)return D;try{
+  if(pvIs(sym)){for(const tf of ["m1","m5","m15","h1","h4","d1"]){const S=H[tf];if(!S||!S.length)continue;const R=D[tf];
+      if(!R||!R.length){D[tf]=S.slice();continue}const o=hsOld(R,S);if(o.length)D[tf]=o.concat(R)}
+    return D}
+  const off=DK_CODE[sym]?7200:3600,n15=hsNew(D.m15,H.m15),n5=hsNew(D.m5,H.m5),n1=hsNew(D.m1,H.m1);
+  const o15=hsOld(D.m15,H.m15),o5=hsOld(D.m5,H.m5),o1=hsOld(D.m1,H.m1);
+  if(o15.length&&D.m15.length){const b=o15.filter(r=>!D.h1.length||r[0]<D.h1[0][0]);
+    D.h1=dkResample(b,3600,0).filter(r=>!D.h1.length||r[0]<D.h1[0][0]).concat(D.h1);
+    D.h4=dkResample(o15,14400,off).filter(r=>!D.h4.length||r[0]<D.h4[0][0]).concat(D.h4)}
+  if(o15.length)D.m15=o15.concat(D.m15);
+  if(!D.m5&&H.m5&&H.m5.length)D.m5=H.m5.slice();else if(o5.length)D.m5=o5.concat(D.m5);
+  if(!D.m1||!D.m1.length)D.m1=H.m1&&H.m1.length?H.m1.slice():D.m1;else if(o1.length)D.m1=o1.concat(D.m1);
+  if(n15.length||n5.length||n1.length)lvMerge(sym,D,n15,D.m5&&D.m5.length&&n5.length?n5:[],n1)}catch(e){}return D}
+window.__mdHS={data:a=>DK.data[a]||null,rp:t=>{EX.rp={t,speed:1,timer:0};exApply()},step:n=>exRpStep(n),exit:()=>exRp("exit")};/* for the jsdom checks (tests/jsdom/m40_history.js) */
 /* Live feed (11 Dec 2026): the JournalExporter cBot writes ~/TradingCharts/live/live.json every second (bid, ask, running 5m and 15m candle)
    and live_bars.json every minute (last 24 h of 5m and 15m candles). Times are New York wall-clock, like the CSV files. */
 const LV={txt:"",at:0,on:false,busy:false,bars:null,barsAt:0};

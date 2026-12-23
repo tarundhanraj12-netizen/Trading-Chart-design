@@ -4,7 +4,7 @@
 //  B a group folds on its header, the fold is kept (sfpWlFold) across a re-render and a reload; a broken value is ignored
 //  C the search box finds his markets by symbol or full name (gold, euro, nasdaq, btc), lists All perps under them, Escape clears it
 //  D a perp that is the same contract as one of his (Nasdaq 100 perp -> US100) is shown once, as his market, unless it is on the chart;
-//    Brent, which shares WTI's news but not its prices, keeps its own row (M40)
+//    Brent, which shares WTI's news but not its prices, keeps its own row (M41)
 //  E "+" opens and closes the list of markets to add; picking a row there opens it on the chart and closes the list
 //  F clicking a row opens that market on the chart; 0 page errors
 // Prices are made up (the repository is public).
@@ -62,7 +62,7 @@ async function page(ls){const P=await open(HTML,{view:"exec",ls:Object.assign({s
     ok(inGroup(P,"idx").indexOf("HL:xyz:XYZ100")>=0&&P.$('#side .wlc [data-exsym="HL:xyz:XYZ100"]').classList.contains("on"),"D2 while it is on the chart it has its own row in Indices, marked as current",inGroup(P,"idx"));
     ok(inGroup(P,"stk")===null||inGroup(P,"stk").length===0,"D3 no empty groups are drawn");
     P.close();P=await page({sfpPerps:'["HL:BTC","HL:xyz:BRENTOIL"]'});await sleep(300);await P.settle();
-    ok(JSON.stringify(inGroup(P,"cmd"))==='["XAUUSD","USOIL","HL:xyz:BRENTOIL"]',"D4 (M40) Brent, which charts from its own prices, keeps its own row under Commodities beside his WTI",inGroup(P,"cmd"))}
+    ok(JSON.stringify(inGroup(P,"cmd"))==='["XAUUSD","USOIL","HL:xyz:BRENTOIL"]',"D4 (M41) Brent, which charts from its own prices, keeps its own row under Commodities beside his WTI",inGroup(P,"cmd"))}
   // E +
   {const plus=P.$("#side .wlc [data-pvpick]");await P.click(plus);await sleep(100);await P.settle(true);
     ok(P.$("#side .wlc [data-pvpick]").getAttribute("aria-expanded")==="true"&&P.$$("#side .wlb .pvls .mkr").length===MK.length,"E1 + opens the list of every market to add",P.$$("#side .wlb .pvls .mkr").length);

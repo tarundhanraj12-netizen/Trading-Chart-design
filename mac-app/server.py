@@ -7,6 +7,9 @@
 - File access is limited to your home folder.
 - Hyperliquid perps (23 Dec 2026, T-49): the Chart tab's perps markets and candles, read from Hyperliquid's public market data
   through marketdata/hyperliquid.py while the app asks for them. No account or key.
+- Price history for Replay (23 Dec 2026, T-54): GET /api/history?sym=EURUSD (or HL:BTC) answers the candles kept in
+  ~/TradingCharts/history (marketdata/candle_store.py): forex.db, filled by the cTrader live feed, and perps.db, which this
+  server fills in the background for every perp opened on the chart.
 - Trades you close in cTrader come into the Journal by themselves (18 Dec 2026, T-40): the live feed writes them to
   ~/TradingCharts/live/trades.json and this server adds each new one as a journal trade, once. A trade you delete
   stays deleted, and a trade you already logged by hand (same day, market and side) isn't added twice.
@@ -380,6 +383,56 @@ def perps_answer(path, query):
         return 502, {"error": "The perps price source didn't answer (%s)" % why, "v": PERPS_MOD.V}
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Price history for Replay (23 Dec 2026, DECISIONS T-54): the local candle store. MD_HISTORY_OFF=1 turns it off.
+def history_source():
+    for d in (HERE, os.path.dirname(HERE)):
+        f = os.path.join(d, "marketdata", "candle_store.py")
+        if os.path.isfile(f):
+            spec = importlib.util.spec_from_file_location("md_candle_store", f)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+    return None
+
+
+HIST, HIST_MOD, HIST_PERPS, HIST_ERR = None, None, None, ""
+if os.environ.get("MD_HISTORY_OFF") != "1":
+    try:
+        HIST_MOD = history_source()
+        if HIST_MOD:
+            HIST = HIST_MOD.History()
+        else:
+            HIST_ERR = "marketdata/candle_store.py is missing: run the install command again"
+    except Exception as e:
+        HIST_ERR = "price history didn't load (%s)" % e
+else:
+    HIST_ERR = "price history is turned off (MD_HISTORY_OFF)"
+
+
+def history_start():
+    """Starts filling perps.db for the perps opened on the chart (needs the perps source)."""
+    global HIST_PERPS
+    if not (HIST and PERPS) or HIST_PERPS: return
+    try:
+        HIST_PERPS = HIST_MOD.PerpsCollector(PERPS, HIST.store(HIST_MOD.PERPS, write=True)).start()
+    except Exception as e:
+        print("History: perps history not kept (%s)" % e, flush=True)
+
+
+def history_answer(query):
+    if not HIST:
+        return 503, {"error": HIST_ERR}
+    sym = (parse_qs(query or "").get("sym") or [""])[0]
+    try:
+        return 200, HIST.answer(sym)
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    except Exception as e:
+        print("History: not read (%s)" % e, flush=True)
+        return 500, {"error": "The price history couldn't be read"}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -402,8 +455,13 @@ class H(BaseHTTPRequestHandler):
             return self.send(403, {"error": "forbidden"})
         path = self.path.split("#")[0].split("?")[0]
         if path.startswith("/api/perps/"):
-            code, body = perps_answer(path, self.path.split("#")[0].partition("?")[2])
+            q = self.path.split("#")[0].partition("?")[2]
+            code, body = perps_answer(path, q)
+            if code == 200 and path == "/api/perps/chart" and HIST_PERPS:     # T-54: keep this coin's history
+                HIST_PERPS.opened(body.get("coin") or (parse_qs(q).get("coin") or [""])[0])
             return self.send(code, body)
+        if path == "/api/history":
+            return self.send(*history_answer(self.path.split("#")[0].partition("?")[2]))
         if path == "/api/data":
             with LOCK:
                 return self.send(200, STORE)
@@ -462,6 +520,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     cal_start()
+    history_start()
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     except OSError as e:

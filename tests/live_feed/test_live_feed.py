@@ -252,7 +252,8 @@ class EndToEnd(unittest.TestCase):
             time.sleep(1)
             flog = open(os.path.join(tmp, "feed.log"), "w")
             f = subprocess.Popen([sys.executable, "-I", os.path.join(SRC, "live_feed.py"), "--test-host", "127.0.0.1", "--test-port", str(port),
-                                  "--insecure", "--out", out, "--cred", cred, "--data", data], cwd=tmp, stdout=flog, stderr=subprocess.STDOUT)
+                                  "--insecure", "--out", out, "--cred", cred, "--data", data,
+                                  "--history", os.path.join(tmp, "history", "forex.db")], cwd=tmp, stdout=flog, stderr=subprocess.STDOUT)
             path, j = os.path.join(out, "live_bars.json"), None
             try:
                 for _ in range(90):
