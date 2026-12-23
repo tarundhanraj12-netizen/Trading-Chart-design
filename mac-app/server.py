@@ -7,9 +7,9 @@
 - File access is limited to your home folder.
 - Hyperliquid perps (23 Dec 2026, T-49): the Chart tab's perps markets and candles, read from Hyperliquid's public market data
   through marketdata/hyperliquid.py while the app asks for them. No account or key.
-- Price history for Replay (23 Dec 2026, T-54): GET /api/history?sym=EURUSD (or HL:BTC) answers the candles kept in
+- Price history for Replay (23 Dec 2026, T-54, T-57): GET /api/history?sym=EURUSD (or HL:BTC) answers the newest candles kept in
   ~/TradingCharts/history (marketdata/candle_store.py): forex.db, filled by the cTrader live feed, and perps.db, which this
-  server fills in the background for every perp opened on the chart.
+  server fills in the background for every perp opened on the chart; ...&tf=m1&before=<cursor> pages older ones in.
 - Trades you close in cTrader come into the Journal by themselves (18 Dec 2026, T-40): the live feed writes them to
   ~/TradingCharts/live/trades.json and this server adds each new one as a journal trade, once. A trade you delete
   stays deleted, and a trade you already logged by hand (same day, market and side) isn't added twice.
@@ -423,9 +423,10 @@ def history_start():
 def history_answer(query):
     if not HIST:
         return 503, {"error": HIST_ERR}
-    sym = (parse_qs(query or "").get("sym") or [""])[0]
+    q = parse_qs(query or "")
+    one = lambda k: (q.get(k) or [None])[0]
     try:
-        return 200, HIST.answer(sym)
+        return 200, HIST.answer(one("sym") or "", one("tf"), one("before"), one("n"))
     except ValueError as e:
         return 400, {"error": str(e)}
     except Exception as e:

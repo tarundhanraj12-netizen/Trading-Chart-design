@@ -152,13 +152,56 @@ class Fill(WithStore):
         m1 = [q for q in self.f.queue if q["symbolId"] == 1 and q["period"] == LF.M1]
         self.assertLessEqual(min(q["fromTimestamp"] for q in m1) // 1000, newest)
         self.assertTrue(all(q["toTimestamp"] - q["fromTimestamp"] <= LF.CHUNK[LF.M1] * 1000 for q in m1))
-        # older than the fill window: no reach-back (the fill only goes back from the oldest candle)
+        # older than the fill window (2 years of 1m since T-57): no reach-back (the fill only goes back from the oldest candle)
         self.f.queue = []
-        self.f.store.put("EURUSD", "m1", [[newest - 40 * DAY, 1, 1, 1, 1]])
+        self.f.store.put("EURUSD", "m1", [[newest - 800 * DAY, 1, 1, 1, 1]])
         self.f.store.ends.clear(); self.f.store.db.execute("DELETE FROM candles WHERE t=?", (newest,)); self.f.store.db.commit()
         self.f.ask_bars(deep=True)
         m1 = [q for q in self.f.queue if q["symbolId"] == 1 and q["period"] == LF.M1]
         self.assertGreater(min(q["fromTimestamp"] for q in m1) // 1000, self.now - 4 * DAY)
+
+
+class LongTimeframes(WithStore):
+    """T-57: 1H, 4H and D are kept in the store only, filled back first (they are cheap), and kept up to date by the deep refresh."""
+    def test_deep_refresh_asks_for_1h_4h_d_and_answers_go_to_the_store_only(self):
+        self.f.ask_bars(deep=True)
+        per = {q["period"] for q in self.f.queue if q["symbolId"] == 1}
+        self.assertTrue({LF.H1, LF.H4, LF.D1} <= per)
+        for q in self.f.queue:
+            self.assertLessEqual(q["toTimestamp"] - q["fromTimestamp"], LF.CHUNK[q["period"]] * 1000)
+        t0 = int(self.now // 86400 * 86400) - 30 * DAY
+        self.answer(1, LF.D1, bars(t0, 30, 86400))
+        self.answer(1, LF.H1, bars(t0, 100, 3600))
+        self.assertEqual(len(self.held("EURUSD", "d1")), 30)
+        self.assertEqual(len(self.held("EURUSD", "h1")), 100)
+        self.assertNotIn("d1", self.f.sym[1])                   # nothing for live_bars.json
+        # once kept, the refresh starts at the newest kept candle
+        self.f.queue = []
+        self.f.ask_bars(deep=True)
+        d1 = [q for q in self.f.queue if q["symbolId"] == 1 and q["period"] == LF.D1]
+        self.assertEqual(len(d1), 1)
+        self.assertEqual(d1[0]["fromTimestamp"] // 1000, t0 + 29 * DAY - DAY)
+
+    def test_fill_order_daily_first_then_4h_1h_15m_1m_5m(self):
+        t0 = int(self.now // 86400 * 86400) - 2 * DAY
+        self.f.sym = {1: self.f.sym[1]}
+        for per in (LF.M1, LF.M5, LF.M15, LF.H1, LF.H4, LF.D1):
+            self.answer(1, per, bars(t0, 3, LF.STEP[per]))
+        order = []
+        for _ in range(6):
+            self.f.back_wait = {}
+            self.assertTrue(self.f.next_back())
+            m = [x for x in self.f.ws.sent if x["payloadType"] == LF.PT["TRENDBARS"]][-1]
+            order.append(m["payload"]["period"])
+            self.f.back_done.add(("EURUSD", LF.KEY[m["payload"]["period"]]))
+        self.assertEqual(order, [LF.D1, LF.H4, LF.H1, LF.M15, LF.M1, LF.M5])
+
+    def test_filled_as_far_as_asked_is_marked_done(self):
+        self.f.sym = {1: self.f.sym[1]}
+        t0 = int(self.now) - LF.BACK["d1"] - DAY
+        self.answer(1, LF.D1, bars(t0 // 86400 * 86400, 2, 86400))
+        self.f.next_back()
+        self.assertEqual(self.f.store.get("EURUSD", "d1", "done"), 1)
 
 
 class EndToEnd(unittest.TestCase):
@@ -180,11 +223,12 @@ class EndToEnd(unittest.TestCase):
                 saved_file(data, code, "15m", time.time() - 10 * DAY, 900)
             port = free_port()
             slog = open(os.path.join(tmp, "server.log"), "w")
-            s = subprocess.Popen([sys.executable, "-I", os.path.join(srv, "fake_server.py"), str(port)], cwd=tmp, stdout=slog, stderr=subprocess.STDOUT)
+            s = subprocess.Popen([sys.executable, "-I", os.path.join(srv, "fake_server.py"), str(port), "--since-days", "500"], cwd=tmp,
+                                 stdout=slog, stderr=subprocess.STDOUT)       # the fake server holds 500 days: daily stops there
             time.sleep(1)
             flog = open(os.path.join(tmp, "feed.log"), "w")
             f = subprocess.Popen([sys.executable, "-I", os.path.join(SRC, "live_feed.py"), "--test-host", "127.0.0.1", "--test-port", str(port),
-                                  "--insecure", "--out", out, "--cred", cred, "--data", data, "--history", hist, "--test-back", "4,5,40"],
+                                  "--insecure", "--out", out, "--cred", cred, "--data", data, "--history", hist, "--test-back", "4,5,40,60,200,700"],
                                  cwd=tmp, stdout=flog, stderr=subprocess.STDOUT)
 
             def reach(code, tf):
@@ -198,7 +242,7 @@ class EndToEnd(unittest.TestCase):
             try:
                 for _ in range(150):
                     time.sleep(1)
-                    if reach("EURUSD", "m5") > 4.9 and reach("NQ", "m5") > 4.9 and reach("DXY", "m5") > 4.9:
+                    if all(reach(c, "m5") > 4.9 for c in ("EURUSD", "GC", "NQ", "DXY")):
                         break
                 lb = json.load(open(os.path.join(out, "live_bars.json")))
             finally:
@@ -206,6 +250,9 @@ class EndToEnd(unittest.TestCase):
             log = open(os.path.join(tmp, "feed.log")).read()
             self.assertNotIn("refused", open(os.path.join(tmp, "server.log")).read())
             for code in ("EURUSD", "GC", "NQ", "DXY"):
+                self.assertGreater(reach(code, "h1"), 59.9, log)
+                self.assertGreater(reach(code, "h4"), 199.9, log)
+                self.assertAlmostEqual(reach(code, "d1"), 500, delta=1.5, msg=log)     # as far as the server holds, not 700
                 self.assertGreater(reach(code, "m15"), 39.9, log)
                 self.assertGreater(reach(code, "m1"), 3.9, log)
                 self.assertGreater(reach(code, "m5"), 4.9, log)

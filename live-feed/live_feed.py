@@ -10,9 +10,9 @@ subscribes to live prices for the journal's symbols and writes, in New York time
   trades.json      every 5 minutes: your closed trades of the last 21 days from the account's deal history
                    (positions of one symbol and side that were open at the same time, a scale-in, are one trade).
                    Market Desk's server.py adds each new one to the Journal.
-and keeps every 1m, 5m and 15m candle it gets in ~/TradingCharts/history/forex.db (23 Dec 2026, T-54), for Replay. In the
-background, when nothing else waits, it also fills that store back: 1m 30 days, 5m 180 days, 15m 365 days (or as far as
-cTrader has), and after a pause it fills the hole since the last candle kept. From then on the store only grows.
+and keeps every candle it gets in ~/TradingCharts/history/forex.db (23 Dec 2026, T-54), for Replay. In the background, when
+nothing else waits, it also fills that store back as far as cTrader holds (T-57): 1H, 4H and D up to 50 years, 15m up to 10,
+5m up to 5 and 1m up to 2, and after a pause it fills the hole since the last candle kept. From then on the store only grows.
 Same format the JournalExporter cBot wrote, so the journal reads either one.
 
 Credentials stay on this Mac only, in ~/.sfp-openapi/credentials.json (readable by you only).
@@ -45,8 +45,10 @@ PT = dict(HEARTBEAT=51, ERROR=50, APP_AUTH=2100, APP_AUTH_RES=2101, ACC_AUTH=210
           ACCOUNT_DISCONNECT=2164, REFRESH=2173, REFRESH_RES=2174, ASSETS=2112, ASSETS_RES=2113,
           TRADER=2121, TRADER_RES=2122, DEALS=2133, DEALS_RES=2134)
 M1, M5, M15 = 1, 5, 7                # ProtoOATrendbarPeriod
-STEP = {M1: 60, M5: 300, M15: 900}
-KEY = {M1: "m1", M5: "m5", M15: "m15"}
+H1, H4, D1 = 9, 10, 12               # T-57: kept in the candle store only (live_bars.json stays 1m, 5m, 15m)
+STEP = {M1: 60, M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400}
+KEY = {M1: "m1", M5: "m5", M15: "m15", H1: "h1", H4: "h4", D1: "d1"}
+LIVE_KEYS = ("m1", "m5", "m15")
 WRITE_EVERY = 0.5                    # seconds between live.json writes (only when something changed)
 BARS_EVERY = 60                      # seconds between live_bars.json refreshes from the server (last 24 hours)
 DEEP_EVERY = 1800                    # seconds between refreshes of the whole window held (and once on connect)
@@ -58,10 +60,13 @@ KEEP = {"m1": 3 * 86400, "m5": 21 * 86400, "m15": 60 * 86400}
 MIN = {"m1": 3 * 86400, "m5": 2 * 86400, "m15": 3 * 86400}
 FILE_TF = {"m1": "1m", "m5": "5m", "m15": "15m"}
 # cTrader limits the time span of one trendbar request by period (M1 to M5: 3.5 days), so long spans are split.
-CHUNK = {M1: 3 * 86400, M5: 3 * 86400, M15: 28 * 86400}
+CHUNK = {M1: 3 * 86400, M5: 3 * 86400, M15: 28 * 86400, H1: 120 * 86400, H4: 365 * 86400, D1: 365 * 86400}
 # 23 Dec 2026 (T-54): the candle store. How far back the background fill reaches, one request at a time when nothing else waits.
-BACK = {"m1": 30 * 86400, "m5": 180 * 86400, "m15": 365 * 86400}
-BACK_ORDER = ("m15", "m1", "m5")
+# T-57 (Tarun: "atleast like 50 years of data for all of them whenever possible, accross all the timeframes"): each timeframe goes
+# back as far as cTrader holds, up to these (1m and 5m are capped for disk: about 25 MB and 12 MB a symbol).
+YEAR = 365 * 86400
+BACK = {"m1": 2 * YEAR, "m5": 5 * YEAR, "m15": 10 * YEAR, "h1": 50 * YEAR, "h4": 50 * YEAR, "d1": 50 * YEAR}
+BACK_ORDER = ("d1", "h4", "h1", "m15", "m1", "m5")    # the long, cheap ones first
 BACK_PACE = 0.5                      # seconds between fill requests (cTrader allows 5 history requests a second)
 BACK_EMPTY = 10 * 86400              # this much time with no candles at all = cTrader holds nothing older
 # 18 Dec 2026 (T-40): closed trades for the Journal, read from the account's deal history.
@@ -563,6 +568,16 @@ class Feed:
                     self.queue.append({"ctidTraderAccountId": self.c["ctidTraderAccountId"], "symbolId": sid,
                                        "period": per, "fromTimestamp": a, "toTimestamp": to})
                     to = a
+        if deep and self.store:                         # T-57: 1H, 4H and D, for the store only: from the newest kept to now
+            for sid, s in self.sym.items():
+                for per in (H1, H4, D1):
+                    newest = self.store.span(s["code"], KEY[per])[1]
+                    to, frm = now + 60000, (newest - STEP[per]) * 1000 if newest is not None else now - CHUNK[per] * 1000
+                    while to > frm:
+                        a = max(frm, to - CHUNK[per] * 1000)
+                        self.queue.append({"ctidTraderAccountId": self.c["ctidTraderAccountId"], "symbolId": sid,
+                                           "period": per, "fromTimestamp": a, "toTimestamp": to})
+                        to = a
         self.last_bars = time.time()
         if deep: self.last_deep = self.last_bars
 
@@ -584,6 +599,7 @@ class Feed:
                 b = min(int(b), oldest if oldest is not None else int(b))
                 target = now - BACK[key]
                 if b <= target:
+                    self.store.set(code, key, "done", 1)
                     self.back_done.add((code, key)); continue
                 a = int(max(target, b - CHUNK[per]))
                 self.n += 1
@@ -604,6 +620,7 @@ class Feed:
         self.back_empty[(code, key)] = self.back_empty.get((code, key), 0) + (b - a)
         if self.back_empty[(code, key)] >= BACK_EMPTY:  # nothing for 10 days: cTrader holds nothing older
             self.store.set(code, key, "floor", a)
+            self.store.set(code, key, "done", 1)
             self.back_done.add((code, key))
             log("Candle store: %s %s goes back to %s" % (code, key, nys(self.store.span(code, key)[0] or b)))
 
@@ -647,7 +664,7 @@ class Feed:
                     if back: self.got_back(s, key, back, whole)
                 except Exception as e:
                     log("Candle store: %s" % e)
-            if back: return                     # older than what live_bars.json holds: only for the store
+            if back or key not in LIVE_KEYS: return   # older than live_bars.json holds, or 1H, 4H, D: only for the store
             s[key] = merge(s[key], rows, s["from"].get(key, time.time() - KEEP[key]))
             self.dirty = True
         elif pt == PT["HEARTBEAT"]:
@@ -799,8 +816,8 @@ if __name__ == "__main__":
     if "--cred" in a: CRED = a[a.index("--cred") + 1]; CRED_DIR = os.path.dirname(CRED)
     if "--data" in a: DATA = a[a.index("--data") + 1]
     if "--history" in a: HIST = a[a.index("--history") + 1]
-    if "--test-back" in a:                # days of 1m, 5m, 15m the store's fill reaches back (tests)
-        BACK.update(zip(("m1", "m5", "m15"), (float(x) * 86400 for x in a[a.index("--test-back") + 1].split(","))))
+    if "--test-back" in a:                # days of 1m, 5m, 15m (then 1H, 4H, D) the store's fill reaches back (tests)
+        BACK.update(zip(("m1", "m5", "m15", "h1", "h4", "d1"), (float(x) * 86400 for x in a[a.index("--test-back") + 1].split(","))))
     try:
         setup() if "--setup" in a else main()
     except KeyboardInterrupt:

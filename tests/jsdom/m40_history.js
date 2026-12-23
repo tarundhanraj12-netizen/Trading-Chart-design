@@ -1,4 +1,5 @@
 // m40_history.js <candidate.html> <base.html>: M40 (T-54) price history for Replay.
+// Updated for M43 (T-57): a market loaded for the Chart tab carries the marker hs (history read), left out of the comparisons.
 //  A off the Mac app (no server): no history is asked for and the EURUSD chart is exactly as before M40 (base)
 //  B on the Mac app: the stored candles go before the loaded ones (1m, 5m, 15m), 1H and 4H get the older 15m candles, the loaded candles
 //    are unchanged, a stored candle newer than the last one is added after it (and widens 1H), Replay can start on a stored candle and step on
@@ -34,7 +35,7 @@ const D=D0;
     const P=await open(HTML,{view:"exec",ls:{sfpExSym:"EURUSD",sfpExTf:"m15"},before:stub(st)});await ready(P,"EURUSD");await P.settle();
     ok(!st.calls.some(u=>/history/.test(u)),"A1 off the Mac app no history is asked for",st.calls);
     ok(JSON.stringify(candles(P))===bc,"A2 the EURUSD chart's candles are the same as before M40");
-    const d=JSON.parse(D(P,"EURUSD"));delete d.at;const b=Object.assign({},base);delete b.at;
+    const d=JSON.parse(D(P,"EURUSD"));delete d.at;delete d.hs;const b=Object.assign({},base);delete b.at;delete b.hs;
     ok(JSON.stringify(d)===JSON.stringify(b),"A3 every timeframe's candles are the same as before M40");
     ok(P.errs.length===0,"A4 0 page errors",P.errs);P.close()}
   // B
@@ -75,7 +76,7 @@ const D=D0;
     ok(P.errs.length===0,"C5 0 page errors",P.errs);P.close()}
   // D
   {const st={calls:[],H:{},fail:true};const P=await open(HTML,{url:MAC,view:"exec",ls:{sfpExSym:"EURUSD",sfpExTf:"m15"},before:stub(st)});await ready(P,"EURUSD");await P.settle();
-    const d=JSON.parse(D(P,"EURUSD"));delete d.at;const b=Object.assign({},base);delete b.at;
+    const d=JSON.parse(D(P,"EURUSD"));delete d.at;delete d.hs;const b=Object.assign({},base);delete b.at;delete b.hs;
     ok(st.calls.includes("/api/history?sym=EURUSD")&&JSON.stringify(d)===JSON.stringify(b)&&JSON.stringify(candles(P))===bc,"D1 history not readable: everything as before M40");
     ok(P.errs.length===0,"D2 0 page errors",P.errs);P.close()}
   // E

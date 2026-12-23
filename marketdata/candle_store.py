@@ -1,4 +1,4 @@
-"""Market Desk's local candle store (23 Dec 2026, DECISIONS T-54).
+"""Market Desk's local candle store (23 Dec 2026, DECISIONS T-54, T-57).
 
 Replay and the charts need more past candles than the price sources hand out at once (cTrader's saved files hold 14 days,
 Hyperliquid only serves its latest 5000 candles per timeframe). So every candle that comes in is also kept here, on this Mac,
@@ -11,10 +11,13 @@ Both are SQLite files (Python's standard library), one row per candle:
 
     candles(sym, tf, t, o, h, l, c)   t = the candle's open time in UTC seconds; tf = m1, m5, m15, h1, h4 or d1
                                       forex prices are whole numbers in 1/100000 (as cTrader sends them), perps prices are decimals
-    meta(sym, tf, k, v)               small facts: "digits" (forex), "floor" (the source has nothing older), "back" (filled back to)
+    meta(sym, tf, k, v)               small facts: "digits" (forex), "floor" (the source has nothing older), "back" (filled back to),
+                                      "done" (filled back as far as BACK or the source goes)
 
-The server reads them with history() for GET /api/history?sym=..., which the app adds to the candles it already shows
-(older ones before them, any newer ones after them). Nothing here changes how the live prices or the saved files are read.
+Each timeframe is filled back as far as its source holds, up to BACK (T-57). The server answers GET /api/history from them
+(History below) a page at a time, through the (sym, tf, t) index: the newest PAGE0 candles when a chart opens, then PAGE older
+ones as it scrolls back. The app adds them to the candles it already shows (older ones before them, any newer ones after them).
+Nothing here changes how the live prices or the saved files are read.
 """
 import os, sqlite3, threading, time
 
@@ -23,8 +26,15 @@ DIR = os.environ.get("MD_HISTORY_DIR") or os.path.join(HOME, "TradingCharts", "h
 FOREX = "forex.db"
 PERPS = "perps.db"
 STEP = {"m1": 60, "m5": 300, "m15": 900, "h1": 3600, "h4": 14400, "d1": 86400}
-# how much the app is sent per timeframe (days back from the newest candle): enough for Replay, small enough for a fast chart
-WINDOW = {"m1": 30, "m5": 180, "m15": 365, "h1": 730, "h4": 1500, "d1": 4000}
+TFS = ("m1", "m5", "m15", "h1", "h4", "d1")
+# how far back the store is filled (T-57: "atleast like 50 years of data for all of them whenever possible"), where the source has it;
+# 1m and 5m are capped for disk (a year of 1m is about 12 MB for a forex symbol, about 24 MB for a perp)
+YEAR = 365 * 86400
+BACK = {"m1": 2 * YEAR, "m5": 5 * YEAR, "m15": 10 * YEAR, "h1": 50 * YEAR, "h4": 50 * YEAR, "d1": 50 * YEAR}
+# what the app is sent (T-57, no lag): the newest PAGE0 candles of each timeframe when a chart opens, then PAGE older ones at a
+# time as it scrolls back or replays further back
+PAGE0 = 5000
+PAGE = 20000
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS candles (sym TEXT NOT NULL, tf TEXT NOT NULL, t INTEGER NOT NULL,
@@ -64,6 +74,18 @@ class Store:
         with self.lock, self.db:
             self.db.executemany("INSERT OR REPLACE INTO candles VALUES (?,?,?,?,?,?,?)", rows)
         return len(rows)
+
+    def page(self, sym, tf, before=None, n=PAGE):
+        """The n newest candles older than before (all if before is None), oldest first, and whether older ones remain."""
+        q, a = "SELECT t,o,h,l,c FROM candles WHERE sym=? AND tf=?", [sym, tf]
+        if before is not None:
+            q += " AND t<?"; a.append(int(before))
+        with self.lock:
+            L = [list(r) for r in self.db.execute(q + " ORDER BY t DESC LIMIT ?", a + [int(n) + 1])]
+        more = len(L) > n
+        L = L[:n]
+        L.reverse()
+        return L, more
 
     def rows(self, sym, tf, since=None, until=None):
         """[[utc seconds, o, h, l, c], ...] oldest first, since <= t <= until."""
@@ -113,12 +135,18 @@ def ny_wall(utc_s):
     return int(utc_s) - (4 if b[0] <= utc_s < b[1] else 5) * 3600
 
 
-def to_app(rows, tf, scale=None, digits=None):
-    """Stored rows -> the app's rows: New York wall-clock times (daily candles keep their own date), prices as decimals.
+def to_app(rows, tf, scale=None, digits=None, session_days=False):
+    """Stored rows -> the app's rows: New York wall-clock times, prices as decimals. Daily candles: a perp's keep their UTC date;
+    with session_days (cTrader's, which open at 17:00 New York) they take the trading day's date, as the app labels them.
     When New York's clocks go back, the repeated hour's candles share times and are merged into one."""
     out = []
     for r in rows:
-        t = r[0] if tf == "d1" else ny_wall(r[0])
+        if tf != "d1":
+            t = ny_wall(r[0])
+        elif session_days:
+            t = (ny_wall(r[0]) + 25200) // 86400 * 86400
+        else:
+            t = r[0]
         v = r[1:5]
         if scale:
             v = [x / scale for x in v]
@@ -134,7 +162,14 @@ def to_app(rows, tf, scale=None, digits=None):
 
 
 class History:
-    """What GET /api/history?sym=... answers: the stored candles of one market, per timeframe, within WINDOW."""
+    """What GET /api/history answers.
+
+    /api/history?sym=EURUSD            the newest PAGE0 candles of each timeframe kept: {"sym", "tfs": {tf: rows}, "first": {tf: cursor},
+                                       "more": {tf: cursor while older ones remain, else null},
+                                       "held": {tf: [oldest, newest, count]}, "filling": true while the store is still being filled back}
+    /api/history?sym=..&tf=m1&before=C the PAGE candles before cursor C: {"sym", "tf", "rows", "first": cursor, "more": cursor or null}
+    Rows are [[New York wall seconds, o, h, l, c], ...], oldest first. A cursor is the oldest row's stored time (UTC seconds), so
+    the app never has to turn its New York times back. sym is "HL:<coin>" for a perp, otherwise the cTrader file code (EURUSD, NQ, GC ...)."""
 
     def __init__(self, folder=None):
         self.dir = folder or DIR
@@ -152,28 +187,47 @@ class History:
                 s = self.open[key] = Store(path, readonly=not write)
             return s
 
-    def answer(self, sym, now=None):
-        """{"sym", "tfs": {tf: [[NY wall seconds, o, h, l, c], ...]}, "held": {tf: [oldest, newest, count]}} for an app market id:
-        "HL:<coin>" for a perp, otherwise the cTrader file code (EURUSD, NQ, GC ...)."""
+    def _market(self, sym):
         sym = str(sym or "")
         perp = sym.startswith("HL:")
         key = sym[3:] if perp else sym
         if not key or len(key) > 48:
             raise ValueError("unknown market")
         s = self.store(PERPS if perp else FOREX)
-        out = {"sym": sym, "tfs": {}, "held": {}}
+        digits = None
+        if s is not None and not perp:
+            d = s.get(key, "", "digits")
+            digits = int(d) if d is not None else 5
+        return perp, key, s, digits
+
+    def _app(self, perp, digits, rows, tf):
+        return to_app(rows, tf, None if perp else 100000, digits, session_days=not perp)
+
+    def answer(self, sym, tf=None, before=None, n=None):
+        perp, key, s, digits = self._market(sym)
+        if tf is not None:
+            if tf not in TFS:
+                raise ValueError("unknown timeframe")
+            n = max(1, min(int(n or PAGE), 50000))
+            if s is None:
+                return {"sym": sym, "tf": tf, "rows": [], "first": None, "more": None}
+            rows, more = s.page(key, tf, None if before is None else int(before), n)
+            first = rows[0][0] if rows else None
+            return {"sym": sym, "tf": tf, "rows": self._app(perp, digits, rows, tf), "first": first, "more": first if more else None}
+        out = {"sym": sym, "tfs": {}, "first": {}, "more": {}, "held": {}, "filling": False}
         if s is None:
             return out
-        tfs = ("m1", "m5", "m15", "h1", "h4", "d1") if perp else ("m1", "m5", "m15")
-        digits = None if perp else s.get(key, "", "digits")
-        digits = int(digits) if digits is not None else (None if perp else 5)
-        for tf in tfs:
-            a, b, n = s.span(key, tf)
-            if not n:
+        for t in TFS:
+            a, b, c = s.span(key, t)
+            if not c:
                 continue
-            out["held"][tf] = [a, b, n]
-            rows = s.rows(key, tf, since=b - WINDOW[tf] * 86400)
-            out["tfs"][tf] = to_app(rows, tf, None if perp else 100000, digits)
+            out["held"][t] = [a, b, c]
+            rows, more = s.page(key, t, None, int(n or PAGE0))
+            out["tfs"][t] = self._app(perp, digits, rows, t)
+            out["first"][t] = rows[0][0] if rows else None
+            out["more"][t] = rows[0][0] if more and rows else None
+            if not s.get(key, t, "done"):
+                out["filling"] = True
         return out
 
 
@@ -182,8 +236,8 @@ class History:
 CATCH_UP_EVERY = 3600      # seconds between catch-ups of each kept coin (Hyperliquid's 1m reaches back 5000 minutes, about 3.5 days)
 SHARE = 0.5                # this collector reads only while a source's last minute stays under half its budget (the chart comes first)
 FORGET_AFTER = 30 * 86400  # a coin opened once is kept up to date for 30 days after it was last opened
-# per source: candles one read asks for, and how far back the source serves (None: as far as WINDOW, or the market's first day)
-PAGE = {"Hyperliquid": 5000, "Binance": 15000}
+# per source: candles one read asks for, and how far back the source serves (None: as far as BACK, or the market's first day)
+READ = {"Hyperliquid": 5000, "Binance": 15000}
 DEPTH = {"Hyperliquid": 5000, "Binance": None}
 
 
@@ -198,7 +252,7 @@ class PerpsCollector:
     (marketdata/perps.py: Binance for crypto it lists, Hyperliquid for the rest, Hyperliquid for 5 minutes after a Binance failure).
 
     Kept coins: every coin opened on the chart in the last 30 days (a 1m history grows about 25 MB a year per coin, so coins never
-    opened aren't collected). A coin opened now goes first. For each timeframe: the latest candles first, then back to WINDOW
+    opened aren't collected). A coin opened now goes first. For each timeframe: the latest candles first, then back to BACK
     (Binance: as far as that, or the market's first day; Hyperliquid: its latest 5000 candles are all it serves), then a catch-up every
     hour. Reads count in the source's own request budget and are made only while that budget is less than half used."""
 
@@ -239,7 +293,7 @@ class PerpsCollector:
     def due(self, coin, tf, name):
         """("first" | "ahead" | "back", start s, end s, candles) of the read this coin and timeframe needs now, or None."""
         now = self.clock()
-        step, page, depth = STEP[tf], PAGE.get(name, 5000), DEPTH.get(name, 5000)
+        step, page, depth = STEP[tf], READ.get(name, 5000), DEPTH.get(name, 5000)
         floor = now - depth * step if depth else None
         if (self.store.get(coin, tf, "retry", 0) or 0) > now:
             return None
@@ -253,13 +307,16 @@ class PerpsCollector:
             return "ahead", start, end, int((end - start) // step) + 2
         if self.store.get(coin, tf, "done"):
             return None
-        target = now - WINDOW[tf] * 86400
+        target = now - BACK[tf]
         back = self.store.get(coin, tf, "back") or a
         back = min(back, a)
         if back <= target:
             self.store.set(coin, tf, "done", 1)
             return None
         if floor and back <= floor + step:          # this source serves nothing older (Hyperliquid)
+            bn = getattr(self.perps, "bn", None)
+            if not (bn and bn.has(coin)):           # (a Binance coin read from Hyperliquid for now isn't finished)
+                self.store.set(coin, tf, "done", 1)
             return None
         start = max(target, back - page * step, floor or target)
         return "back", start, back, int((back - start) // step) + 1
