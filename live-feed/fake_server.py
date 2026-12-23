@@ -3,6 +3,7 @@ import base64, hashlib, json, os, random, socket, ssl, struct, sys, threading, t
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 18036
 EXPIRE_FIRST = "--expired" in sys.argv     # first account auth fails with an expired token
+SINCE = float(sys.argv[sys.argv.index("--since-days") + 1]) * 86400 if "--since-days" in sys.argv else 1e12   # history held
 NAMES = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCHF", "NZDUSD", "USDCAD", "XAUUSD", "SpotCrude", "NAS100", "US500", "US30", "USDX", "BTCUSD"]
 BASE = {"EURUSD": 1.08, "GBPUSD": 1.29, "USDJPY": 161.1, "AUDUSD": 0.653, "USDCHF": 0.858, "NZDUSD": 0.539, "USDCAD": 1.435,
         "XAUUSD": 3727.0, "SpotCrude": 77.8, "NAS100": 26080.0, "US500": 7060.0, "US30": 49260.0, "USDX": 105.2, "BTCUSD": 90000}
@@ -81,9 +82,10 @@ def serve(c):
             elif pt == 2116: r(2117, {"symbol": [{"symbolId": i, "digits": DIG.get(NAMES[i - 1], 5)} for i in p["symbolId"]]})
             elif pt == 2127: subs.extend(p["symbolId"]); r(2128, {})
             elif pt == 2137:
-                step = {1: 60, 5: 300, 7: 900}[p["period"]]; sid = p["symbolId"]; t0 = (p["fromTimestamp"] // 1000) // step * step
+                step = {1: 60, 5: 300, 7: 900, 9: 3600, 10: 14400, 12: 86400}[p["period"]]; sid = p["symbolId"]; t0 = (p["fromTimestamp"] // 1000) // step * step
+                t0 = max(t0, int(time.time() - SINCE) // step * step)        # the server holds nothing older than SINCE
                 span = (p.get("toTimestamp", time.time() * 1000) - p["fromTimestamp"]) / 1000
-                if span > {1: 302400, 5: 302400, 7: 21168000}[p["period"]]:     # cTrader's span limit per request
+                if span > {1: 302400, 5: 302400, 7: 21168000, 9: 21168000, 10: 31622400, 12: 31622400}[p["period"]]:     # cTrader's span limit per request
                     print("refused trendbars: period %d, span %.0f s" % (p["period"], span), flush=True); r(2142, {"errorCode": "INCORRECT_BOUNDARIES", "description": "period too long"}); continue
                 now = min(time.time(), p.get("toTimestamp", time.time() * 1000) / 1000); bars = []; px = BASE[NAMES[sid - 1]]
                 t = t0

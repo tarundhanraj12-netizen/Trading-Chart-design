@@ -82,28 +82,68 @@ class StoreBasics(Tmp):
 
 
 class Answer(Tmp):
-    def test_forex_from_the_live_feeds_store(self):
+    def forex(self):
         LF.HIST = os.path.join(self.tmp, "forex.db")
         w = LF.Store(LF.HIST)
         w.set("EURUSD", "", "digits", 5)
         w.set("NQ", "", "digits", 1)
+        return w
+
+    def test_forex_from_the_live_feeds_store(self):
+        w = self.forex()
         now = utc(2026, 12, 15, 13, 0)
         w.put("EURUSD", "m1", [[now - 40 * DAY, 108000, 108010, 107990, 108005], [now - 60, 108123, 108130, 108100, 108111]])
         w.put("EURUSD", "m15", [[now - 300 * DAY, 107000, 107010, 106990, 107005], [now - 900, 108000, 108010, 107990, 108005]])
         w.put("NQ", "m5", [[now - 300, 2608050000, 2608100000, 2608000000, 2608060000]])
         h = CS.History(self.tmp)
         a = h.answer("EURUSD")
-        self.assertEqual(a["tfs"]["m1"], [[CS.ny_wall(now - 60), 1.08123, 1.0813, 1.081, 1.08111]])   # 30 days at most
+        self.assertEqual(a["tfs"]["m1"], [[CS.ny_wall(now - 40 * DAY), 1.08, 1.0801, 1.0799, 1.08005], [CS.ny_wall(now - 60), 1.08123, 1.0813, 1.081, 1.08111]])
         self.assertEqual(len(a["tfs"]["m15"]), 2)
         self.assertEqual(a["held"]["m1"], [now - 40 * DAY, now - 60, 2])
+        self.assertEqual(a["first"]["m1"], now - 40 * DAY)
+        self.assertIsNone(a["more"]["m1"])
+        self.assertTrue(a["filling"])                          # nothing marked done yet
         self.assertNotIn("m5", a["tfs"])
         self.assertEqual(h.answer("NQ")["tfs"]["m5"], [[CS.ny_wall(now - 300), 26080.5, 26081.0, 26080.0, 26080.6]])
         self.assertEqual(h.answer("GBPUSD")["tfs"], {})
 
+    def test_forex_daily_candles_take_the_trading_days_date(self):
+        w = self.forex()
+        d = utc(2026, 12, 14, 22, 0)                           # cTrader's day opens 17:00 New York (22:00 UTC in winter)
+        w.put("EURUSD", "d1", [[d, 108000, 108100, 107900, 108050], [utc(2026, 7, 13, 21, 0), 1, 1, 1, 1]])
+        a = CS.History(self.tmp).answer("EURUSD")
+        self.assertEqual([r[0] for r in a["tfs"]["d1"]], [utc(2026, 7, 14), utc(2026, 12, 15)])
+        w.put("EURUSD", "h4", [[utc(2026, 12, 14, 22, 0), 1, 1, 1, 1]])
+        self.assertEqual(CS.History(self.tmp).answer("EURUSD")["tfs"]["h4"][0][0], utc(2026, 12, 14, 17, 0))
+
+    def test_pages_back_from_the_newest(self):
+        w = self.forex()
+        t0 = utc(2026, 1, 5, 0, 0)
+        w.put("EURUSD", "m1", [[t0 + i * 60, 108000 + i, 108000 + i, 108000 + i, 108000 + i] for i in range(12000)])
+        for tf in CS.TFS:
+            w.set("EURUSD", tf, "done", 1)
+        h = CS.History(self.tmp)
+        a = h.answer("EURUSD")
+        self.assertEqual(len(a["tfs"]["m1"]), CS.PAGE0)
+        self.assertEqual(a["first"]["m1"], t0 + 7000 * 60)
+        self.assertEqual(a["more"]["m1"], t0 + 7000 * 60)
+        self.assertFalse(a["filling"])
+        p = h.answer("EURUSD", "m1", a["more"]["m1"], 4000)
+        self.assertEqual(len(p["rows"]), 4000)
+        self.assertEqual(p["rows"][-1][0], CS.ny_wall(t0 + 6999 * 60))
+        self.assertEqual((p["first"], p["more"]), (t0 + 3000 * 60, t0 + 3000 * 60))
+        p = h.answer("EURUSD", "m1", p["more"])                 # 20000 asked for, 3000 left
+        self.assertEqual((len(p["rows"]), p["first"], p["more"]), (3000, t0, None))
+        self.assertEqual(h.answer("EURUSD", "m1", t0)["rows"], [])
+        self.assertEqual(len(h.answer("EURUSD", "m1", None, 10 ** 9)["rows"]), 12000)       # at most 50000 a page
+        with self.assertRaises(ValueError):
+            h.answer("EURUSD", "m2", t0)
+
     def test_nothing_kept_yet(self):
         h = CS.History(os.path.join(self.tmp, "none"))
-        self.assertEqual(h.answer("EURUSD"), {"sym": "EURUSD", "tfs": {}, "held": {}})
+        self.assertEqual(h.answer("EURUSD"), {"sym": "EURUSD", "tfs": {}, "first": {}, "more": {}, "held": {}, "filling": False})
         self.assertEqual(h.answer("HL:BTC")["tfs"], {})
+        self.assertEqual(h.answer("HL:BTC", "m1", 123)["rows"], [])
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "none")))
         with self.assertRaises(ValueError):
             h.answer("")
@@ -116,7 +156,7 @@ class Answer(Tmp):
         a = CS.History(self.tmp).answer("HL:xyz:XYZ100")
         self.assertEqual(sorted(a["tfs"]), sorted(CS.STEP))
         self.assertEqual(a["tfs"]["m15"], [[CS.ny_wall(now - 900), 25000.5, 25010, 24990, 25001.25]])
-        self.assertEqual(a["tfs"]["d1"], [[now - DAY, 25000.5, 25010, 24990, 25001.25]])
+        self.assertEqual(a["tfs"]["d1"], [[now - DAY, 25000.5, 25010, 24990, 25001.25]])      # a perp's day keeps its UTC date
 
 
 class Collector(Tmp):
@@ -165,19 +205,24 @@ class Collector(Tmp):
         self.assertGreater(self.store.span("xyz:TSLA", "m15")[1] - self.store.span("xyz:TSLA", "m15")[0], 52 * DAY)
         self.assertEqual(self.klines(), [])
         self.assertEqual(c.kept(), ["xyz:TSLA"])
+        self.assertTrue(all(self.store.get("xyz:TSLA", tf, "done") for tf in CS.TFS))   # Hyperliquid serves nothing older
+        self.assertFalse(CS.History(self.tmp).answer("HL:xyz:TSLA")["filling"])
         self.fake.calls.clear()
         self.clock.t += 600
         self.assertEqual(c.run_once(), (True, 0))           # nothing more until the hour is up
 
     def test_binance_coin_is_filled_back_to_the_window(self):
+        old = dict(CS.BACK)
+        CS.BACK.update({"m1": 30 * DAY, "m5": 60 * DAY, "m15": 90 * DAY, "h1": 400 * DAY, "h4": 900 * DAY, "d1": 3000 * DAY})
+        self.addCleanup(CS.BACK.update, old)
         c = self.make(share=10 ** 6)
         c.opened("BTC")
         self.until_done()
         self.assertEqual(self.reads(), [])                  # crypto comes from Binance only
         now = self.clock()
-        for tf in ("m1", "m5", "m15"):
+        for tf in CS.TFS:
             a, b, n = self.store.span("BTC", tf)
-            self.assertLessEqual(a, now - CS.WINDOW[tf] * DAY + CS.STEP[tf], tf)
+            self.assertLessEqual(a, now - CS.BACK[tf] + CS.STEP[tf], tf)
             self.assertEqual(n, (b - a) // CS.STEP[tf] + 1, tf + ": no hole")
             self.assertTrue(self.store.get("BTC", tf, "done"))
         self.assertGreater(self.store.span("BTC", "m1")[2], 30 * 1440 - 2)
@@ -287,6 +332,10 @@ class Api(Tmp):
             code, j = get("sym=HL%3ABTC")
             self.assertEqual(code, 200)
             self.assertEqual(j["tfs"]["m5"], [[utc(2026, 12, 15, 8, 0), 1, 2, 0.5, 1.5]])
+            code, j = get("sym=HL%3ABTC&tf=m5&before=" + str(utc(2026, 12, 15, 13, 0) + 1))
+            self.assertEqual((code, len(j["rows"]), j["more"]), (200, 1, None))
+            code, j = get("sym=HL%3ABTC&tf=m5&before=abc")
+            self.assertEqual(code, 400)
             code, j = get("sym=EURUSD")
             self.assertEqual((code, j["tfs"]), (200, {}))
             code, j = get("sym=")

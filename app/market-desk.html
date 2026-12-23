@@ -1798,7 +1798,7 @@ function schedHtml(){const P=plans(),sl=assets().filter(a=>P[a]&&P[a].star),mon=
 const EXD={};
 const EXL={};
 const EXF={};  /* last failed load per asset: wait a minute before trying again (14 Dec 2026: a missing file made it retry and redraw in a loop) */
-function exData(a){if(!(desk&&desk.fs))return null;const D=DK.data[a],old=!D||Date.now()-(D.at||0)>60000;
+function exData(a){if(!(desk&&desk.fs))return null;const D=DK.data[a],old=!D||Date.now()-(D.at||0)>60000||(!D.hs&&hsOn()&&a===EX.sym);/* MARKET DESK M43 */
   if(old&&!EXL[a]&&!(EXF[a]&&Date.now()-EXF[a]<60000)){EXL[a]=1;dkLoadData(a,true).then(()=>{EXL[a]=0;EXF[a]=0;EXD[a]=undefined;if(S.view==="exec"||S.view==="week")render()}).catch(()=>{EXL[a]=0;EXF[a]=Date.now();const was=EXD[a];EXD[a]=false;if(was!==false&&(S.view==="exec"||S.view==="week"))render()})}
   return D||(EXD[a]===false?false:null)}
 /* the calendar parsed once per file read and grouped by date (14 Dec 2026: it was re-parsed in full for every rule check, which froze the Execution tab) */
@@ -2578,7 +2578,7 @@ function exOverlay(force){if(!EX.chart||!EX.box)return;if(!EX.bars.length){const
   if(EXLAY.zones)ov+=opG(wzS+zp,oZ);
   if(EX.rpPick&&EX.rpHover!=null){const x=exX(EX.rpHover);if(x!=null)ov+='<line x1="'+x+'" x2="'+x+'" y1="0" y2="'+H+'" stroke="#2962ff" stroke-width="2"/>'}
   const sv=EX.svgEl||(EX.svgEl=EX.box.querySelector(".exov"));if(ov!==EX.ovH){EX.ovH=ov;sv.innerHTML=ov}}
-function exApply(){const rp=EX.rp;EX.bars=rp?EX.all.filter(b=>b.time<=rp.t):EX.all;if(rp&&!EX.bars.length&&EX.all.length){EX.bars=[EX.all[0]];rp.t=EX.all[0].time}exSet();exLegend();exOverlay(true);exRpUi()}
+function exApply(){const rp=EX.rp;EX.bars=rp?exRpWin(rp.t):EX.all;/* MARKET DESK M43 */if(rp&&!EX.bars.length&&EX.all.length){EX.bars=[EX.all[0]];rp.t=EX.all[0].time}exSet();exLegend();exOverlay(true);exRpUi()}
 /* Market Desk stage 1: asset picker, remembered sidebar sections, Layers menu closing, F / ] / Esc keys */
 document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches("[data-exsel]"))return;const b=document.createElement("button");b.type="button";b.dataset.exsym=t.value;b.hidden=true;t.closest("section").appendChild(b);b.click();b.remove()});
 document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("sidecal")){S.sideCal=t.open;try{localStorage.setItem("sfpSideCal",t.open?"1":"")}catch(x){}if(!t.open&&S.view!=="exec"&&S.view!=="plan"){S.showCal=false;render()}return}/* MARKET DESK M22: closing collapses the column */if(t&&t.dataset&&t.dataset.exsec){S.exSec=S.exSec||{};S.exSec[t.dataset.exsec]=t.open}},true);
@@ -2599,9 +2599,12 @@ function exRpUi(){const el=EX.box&&EX.box.querySelector(".exrp");if(!el)return;c
   if(EX.rpPick&&!rp){el.hidden=false;el.innerHTML='<span>Click a candle to start replay from there</span><button type="button" class="btn sm" data-rp="exit">Cancel</button>';return}
   if(!rp){el.hidden=true;el.innerHTML="";return}el.hidden=false;const d=new Date(rp.t*1000),ts=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]+" "+d.toISOString().slice(5,10)+" "+d.toISOString().slice(11,16)+" ET";
   el.innerHTML='<button type="button" class="btn sm" data-rp="back" title="Back one candle (Shift+\u2190)">\u23ee</button><button type="button" class="btn sm" data-rp="play" title="Play / pause">'+(rp.timer?"\u23f8":"\u25b6")+'</button><button type="button" class="btn sm" data-rp="fwd" title="Forward one candle (Shift+\u2192)">\u23ed</button><select data-rpspeed aria-label="Speed">'+[[1,"1 candle/s"],[3,"3/s"],[10,"10/s"]].map(([v,l])=>'<option value="'+v+'"'+(rp.speed===v?" selected":"")+'>'+l+'</option>').join("")+'</select><b>'+ts+'</b><button type="button" class="btn sm" data-rp="pick" title="Pick another start candle">Select bar</button><button type="button" class="btn sm" data-rp="live">Jump to real time</button><button type="button" class="btn sm" data-rp="exit">\u2715 Exit replay</button>'}
+const RP_WIN=30000;/* MARKET DESK M43: index of the first candle after t, and Replay's candles up to t (the last RP_WIN) */
+function exRpAt(t){const A=EX.all;let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;A[m].time<=t?lo=m+1:hi=m}return lo}
+function exRpWin(t){const i=exRpAt(t);return EX.all.slice(Math.max(0,i-RP_WIN),i)}
 function exRpStop(){const rp=EX.rp;if(rp&&rp.timer){clearInterval(rp.timer);rp.timer=0}}
 function exRpStep(n){const rp=EX.rp;if(!rp||!EX.series)return;
-  if(n>0){const nx=EX.all.find(b=>b.time>rp.t);if(!nx){exRpStop();exRpUi();toast("Replay reached the latest candle");return}rp.t=nx.time;EX.bars=EX.bars.concat([nx]);exSet();exLegend();exOverlay(true);exRpUi();return}
+  if(n>0){const nx=EX.all[exRpAt(rp.t)];if(!nx){exRpStop();exRpUi();toast("Replay reached the latest candle");return}rp.t=nx.time;/* MARKET DESK M43: append, not redraw */const L=EX.bars[EX.bars.length-1];if(EX.wsS&&EX.bars!==EX.all&&L&&L.time<nx.time){EX.bars.push(nx);EX.nShown=EX.bars.length;EX.series.update(nx);const F0=EX.fut||[],L0=F0.length?F0[F0.length-1]:0;EX.fut=exFut(nx.time,EX_TF[EX.tf][1]);for(const t of EX.fut)if(t>L0)EX.wsS.update({time:t})}else{EX.bars=EX.bars.concat([nx]);exSet()}exLegend();exOverlay(true);exRpUi();return}
   if(EX.bars.length<2)return;EX.bars=EX.bars.slice(0,-1);rp.t=EX.bars[EX.bars.length-1].time;exSet();exLegend();exOverlay(true);exRpUi()}
 function exRp(a){const rp=EX.rp;
   if(a==="exit"||a==="live"){exRpStop();EX.rp=null;EX.rpPick=false;EX.rpHover=null;if(EX.series)exApply();render();return}
@@ -4811,49 +4814,66 @@ function dkCsv(txt){const L=txt.trim().split(/\r?\n/),h=L.shift().split(","),ix=
     if(n>L.length-300){const p=c[ic].split(".")[1];if(p)dec=Math.max(dec,Math.min(5,p.replace(/0+$/,"").length))}
     const r=[Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0))/1000,+c[io],+c[ih],+c[il],+c[ic]];return c.length>Math.max(io,ih,il,ic)&&r.every(v=>isFinite(v))&&c[ic].trim()!==""?r:null}).filter(Boolean);return{rows,dec}}
 function dkResample(rows,step,off){const out=[];let cur=null;for(const r of rows){const k=Math.floor((r[0]-off)/step)*step+off;if(!cur||cur[0]!==k){cur=[k,r[1],r[2],r[3],r[4]];out.push(cur)}else{cur[2]=Math.max(cur[2],r[2]);cur[3]=Math.min(cur[3],r[3]);cur[4]=r[4]}}return out}
-async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym];if(pvIs(sym))return pvLoad(sym).then(async D=>D&&D.perp?hsAdd(sym,D,await hsGet(sym)):D);/* MARKET DESK M35, M40 */if(!await ensureFs())throw new Error("fs");
+async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym];if(pvIs(sym))return pvLoad(sym).then(async D=>{if(D&&!D.hs&&hsWant(sym)){const t=D.perp?sym:pvCt(sym);if(t)hsAdd(t,D,await hsGet(t))}return D});/* MARKET DESK M35, M40, M43 */if(!await ensureFs())throw new Error("fs");
   const code=DK_CODE[sym]||sym,dir=dkDir(),rd=f=>desk.fs.readFile(dir+"/"+f,"utf8");
   const m15=dkCsv(await rd(code+"_15m_ET.csv"));let h4=null,d1=null,m5=null,m1=null;try{m5=dkCsv(await rd(code+"_5m_ET.csv")).rows}catch(e){}try{m1=dkCsv(await rd(code+"_1m_ET.csv")).rows}catch(e){}try{h4=dkCsv(await rd(code+"_4H_ET.csv")).rows}catch(e){}try{d1=dkCsv(await rd(code+"_D1_ET.csv")).rows}catch(e){}
   const D={dec:m15.dec||dkDec(sym),m1:m1&&m1.length?m1:[],m5:m5&&m5.length?m5:null,m15:m15.rows,h1:dkResample(m15.rows,3600,0),h4:h4&&h4.length?h4:dkResample(m15.rows,14400,DK_CODE[sym]?7200:3600),d1:d1&&d1.length?d1:dkResample(m15.rows,86400,0)};
-  hsAdd(sym,D,await hsGet(sym));/* MARKET DESK M40 */
+  if(hsWant(sym))hsAdd(sym,D,await hsGet(sym));/* MARKET DESK M40, M43 */
   try{const j=await lvBars(),e=j&&j[code];if(e)lvMerge(sym,D,(e.m15||[]).map(lvRow),(e.m5||[]).map(lvRow),(e.m1||[]).map(lvRow));
     const L=LV.j&&LV.j[code];if(L&&L.bar15&&Date.now()-LV.at<15000){const c=x=>[lvT(x.t),+x.o,+x.h,+x.l,+x.c];lvMerge(sym,D,[c(L.bar15)],L.bar5?[c(L.bar5)]:[],L.bar1?[c(L.bar1)]:[])}}catch(e){}
   D.at=Date.now();DK.data[sym]=D;for(const k in DK.data)if(pvIs(k)&&pvCt(k)===sym&&!DK.data[k].perp)DK.data[k]=D;/* MARKET DESK M39 */return D}
-/* ---------- MARKET DESK M40 (T-54): price history for Replay ----------
-   Market Desk's server on this Mac keeps the candles that come in (~/TradingCharts/history, marketdata/candle_store.py): forex.db is
-   filled by the cTrader live feed (1m 30 days, 5m 180 days, 15m a year, then it only grows) and perps.db by the server for every perp
-   opened on the chart (crypto from Binance: 1m 30 days, 5m 180 days, 15m a year; other perps as far back as Hyperliquid serves;
-   then it only grows). A perp shown from its cTrader twin's files (M39) gets the twin's history with them. GET /api/history?sym= answers a market's candles.
-   They are added to what the chart already loads, never in place of it: candles older than the first one go before it, candles newer
-   than the last one after it (forex: the way the live feed's candles are added, so 1H, 4H and D follow). The loaded candles themselves
-   are untouched. Read once per market and again every 5 minutes (every minute while the store has nothing yet). Off the Mac app
-   (no server) nothing is added. */
-var HS={};
+/* ---------- MARKET DESK M43 (T-57): years of history, without lag ----------
+   The store on his Mac (marketdata/candle_store.py) now goes back as far as each source allows on every timeframe (cTrader: 1H, 4H and D up
+   to 50 years, 15m 10, 5m 5, 1m 2; Binance crypto the same; other perps what Hyperliquid serves). Holding all of it in the chart would make
+   it slow, so (replacing M40's read):
+   - only the Chart tab's market reads history (hsWant); other tabs load as they did before M40;
+   - a chart opens with the newest 5000 kept candles of each timeframe added to what it already loads (GET /api/history?sym=);
+   - when the view comes within 1500 candles of the oldest one held, the next 20000 older ones of that timeframe are read and put in front
+     (GET /api/history?sym=&tf=&before=<cursor>), up to HS_MAX candles in the chart; the chart keeps its place;
+   - forex 1H, 4H and D come from the store's own cTrader candles (older 15m candles still build 1H and 4H where the store has none);
+   - the loaded candles themselves are untouched, so the chart opens on the same candles as before.
+   While the store is still being filled back, the newest candles are read again every 2 minutes. Off the Mac app nothing is added. */
+var HS={},HS_MAX=100000,HS_TFS=["m1","m5","m15","h1","h4","d1"];
 function hsOn(){try{return/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)}catch(e){return false}}
 function hsKey(sym){return pvIs(sym)?sym:(DK_CODE[sym]||sym)}
+/* the market whose kept history a chart shows: the Chart tab's, or the cTrader twin a perp is shown from (M39) */
+function hsWant(sym){const a=EX.sym;return!!a&&(sym===a||(pvIs(a)&&typeof pvCt==="function"&&pvCt(a)===sym))}
+async function hsFetch(q){const r=await fetch("/api/history?"+q,{cache:"no-store"});return r.ok?r.json():null}
 function hsGet(sym){if(!hsOn()||typeof fetch!=="function")return Promise.resolve(null);const k=hsKey(sym),h=HS[k];
-  if(h&&h.p)return h.p;if(h&&Date.now()-h.at<(h.v?300000:60000))return Promise.resolve(h.v);
-  const e=HS[k]={at:Date.now(),v:h?h.v:null,p:null};
-  e.p=fetch("/api/history?sym="+encodeURIComponent(k),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null)
-    .then(j=>{const t=j&&j.tfs;if(t&&Object.keys(t).some(x=>t[x]&&t[x].length))e.v=t;e.at=Date.now();e.p=null;return e.v});
+  if(h&&h.p)return h.p;if(h&&(h.v&&!h.fill||Date.now()-h.at<(h.v?120000:60000)))return Promise.resolve(h.v);
+  const e=HS[k]=h||{v:null,cur:{},more:{},fill:false};e.at=Date.now();
+  e.p=hsFetch("sym="+encodeURIComponent(k)).catch(()=>null).then(j=>{e.p=null;e.at=Date.now();if(!j||!j.tfs)return e.v;
+    const v=e.v||{},F=j.first||{},M=j.more||{};for(const tf of HS_TFS){const N=j.tfs[tf];if(!Array.isArray(N)||!N.length)continue;const O=v[tf]||[],o=hsOld(N,O);
+      v[tf]=o.concat(N);if(!o.length){e.cur[tf]=F[tf];e.more[tf]=M[tf]!=null}}
+    e.fill=!!j.filling;e.v=Object.keys(v).length?v:null;return e.v}).catch(()=>{e.p=null;return e.v});
   return e.p}
 /* rows of S older than R's first, and newer than R's last */
 function hsOld(R,S){if(!S||!S.length)return[];if(!R||!R.length)return S.slice();const t0=R[0][0];let i=0;while(i<S.length&&S[i][0]<t0)i++;return S.slice(0,i)}
 function hsNew(R,S){if(!S||!S.length||!R||!R.length)return[];const t1=R[R.length-1][0];let i=S.length;while(i>0&&S[i-1][0]>t1)i--;return S.slice(i)}
-function hsAdd(sym,D,H){if(!D||!H)return D;try{
-  if(pvIs(sym)){for(const tf of ["m1","m5","m15","h1","h4","d1"]){const S=H[tf];if(!S||!S.length)continue;const R=D[tf];
+function hsAdd(sym,D,H){if(!D)return D;D.hs=1;if(!H)return D;try{
+  if(pvIs(sym)){for(const tf of HS_TFS){const S=H[tf];if(!S||!S.length)continue;const R=D[tf];
       if(!R||!R.length){D[tf]=S.slice();continue}const o=hsOld(R,S);if(o.length)D[tf]=o.concat(R)}
     return D}
   const off=DK_CODE[sym]?7200:3600,n15=hsNew(D.m15,H.m15),n5=hsNew(D.m5,H.m5),n1=hsNew(D.m1,H.m1);
   const o15=hsOld(D.m15,H.m15),o5=hsOld(D.m5,H.m5),o1=hsOld(D.m1,H.m1);
-  if(o15.length&&D.m15.length){const b=o15.filter(r=>!D.h1.length||r[0]<D.h1[0][0]);
-    D.h1=dkResample(b,3600,0).filter(r=>!D.h1.length||r[0]<D.h1[0][0]).concat(D.h1);
-    D.h4=dkResample(o15,14400,off).filter(r=>!D.h4.length||r[0]<D.h4[0][0]).concat(D.h4)}
+  for(const tf of ["h1","h4","d1"]){const o=hsOld(D[tf],H[tf]);if(o.length)D[tf]=o.concat(D[tf]||[])}
+  if(o15.length&&D.m15.length){if(!(H.h1&&H.h1.length))D.h1=dkResample(o15,3600,0).filter(r=>!D.h1.length||r[0]<D.h1[0][0]).concat(D.h1);
+    if(!(H.h4&&H.h4.length))D.h4=dkResample(o15,14400,off).filter(r=>!D.h4.length||r[0]<D.h4[0][0]).concat(D.h4)}
   if(o15.length)D.m15=o15.concat(D.m15);
   if(!D.m5&&H.m5&&H.m5.length)D.m5=H.m5.slice();else if(o5.length)D.m5=o5.concat(D.m5);
   if(!D.m1||!D.m1.length)D.m1=H.m1&&H.m1.length?H.m1.slice():D.m1;else if(o1.length)D.m1=o1.concat(D.m1);
   if(n15.length||n5.length||n1.length)lvMerge(sym,D,n15,D.m5&&D.m5.length&&n5.length?n5:[],n1)}catch(e){}return D}
-window.__mdHS={data:a=>DK.data[a]||null,rp:t=>{EX.rp={t,speed:1,timer:0};exApply()},step:n=>exRpStep(n),exit:()=>exRp("exit")};/* for the jsdom checks (tests/jsdom/m40_history.js) */
+/* older candles as the view nears the oldest one held */
+async function hsMore(){if(!hsOn()||S.view!=="exec"||!EX.chart||!EX.series||document.hidden)return;const a=EX.sym,D=DK.data[a];if(!D||!D.hs)return;
+  const tf=EX.tf==="w1"||EX.tf==="mo1"?"d1":EX.tf,sym=pvIs(a)&&!D.perp?pvCt(a):a,k=hsKey(sym),h=HS[k];if(!h||!h.v||h.busy||!(D[tf]&&D[tf].length))return;
+  if(D[tf].length>=HS_MAX||!(h.more[tf]||(h.fill&&h.cur[tf]!=null))||(h.wait&&Date.now()<h.wait))return;
+  let r=null;try{r=EX.chart.timeScale().getVisibleLogicalRange()}catch(e){}if(!r||r.from>1500)return;
+  h.busy=true;try{const j=await hsFetch("sym="+encodeURIComponent(k)+"&tf="+tf+"&before="+h.cur[tf]);if(!j||!j.rows){h.wait=Date.now()+30000;return}
+    if(!j.rows.length){h.more[tf]=false;if(h.fill)h.wait=Date.now()+120000;return}
+    const H=h.v,o=hsOld(H[tf]||[],j.rows);H[tf]=o.concat(H[tf]||[]);h.cur[tf]=j.first;h.more[tf]=j.more!=null;
+    const E=DK.data[a];if(E&&E[tf]){const p=hsOld(E[tf],j.rows);if(p.length){E[tf]=p.concat(E[tf]);if(EX.sym===a)exSetData()}}}catch(e){h.wait=Date.now()+30000}finally{h.busy=false}}
+setInterval(hsMore,250);
+window.__mdHS={data:a=>DK.data[a]||null,hs:()=>HS,rp:t=>{EX.rp={t,speed:1,timer:0};exApply()},step:n=>exRpStep(n),exit:()=>exRp("exit")};/* for the checks (tests/jsdom/m43_history_paging.js) */
 /* Live feed (11 Dec 2026): the JournalExporter cBot writes ~/TradingCharts/live/live.json every second (bid, ask, running 5m and 15m candle)
    and live_bars.json every minute (last 24 h of 5m and 15m candles). Times are New York wall-clock, like the CSV files. */
 const LV={txt:"",at:0,on:false,busy:false,bars:null,barsAt:0};
