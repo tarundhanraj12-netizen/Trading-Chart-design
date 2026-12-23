@@ -33,7 +33,15 @@ const ICON='span[style="display:inline-flex;flex:none;margin-right:6px"]';
 /* what may differ and is not a change: the Week timeline's moving sheen (its gradient follows the animation clock), and the Insights filter's
    options now carry value="EURUSD" next to the same text EURUSD (the same option to the browser) */
 const norm=h=>h.replace(/(<linearGradient id="wtsh\d+" gradientUnits="userSpaceOnUse") x1="[^"]*" y1="0" x2="[^"]*"/g,"$1").replace(/<option value="([^"]*)"((?: selected="")?)>\1<\/option>/g,"<option$2>$1</option>");
-function snap(P,noIcon){const out=[];for(const id of ["main","side"]){const e=P.$("#"+id);if(!e){out.push("");continue}const c=e.cloneNode(true);if(noIcon)c.querySelectorAll(ICON).forEach(x=>x.remove());out.push(norm(c.innerHTML))}return out}
+/* M42 (T-56) adds a + (Add markets) to the Week and Calendar Markets columns, puts the Journal's tiles and the Insights filter in type groups
+   and splits the Journal's add tile in two; those additions are taken out, and the tiles and options put in one order, before comparing */
+function m42(c){c.querySelectorAll(".mpopen,.mpgh,.addtile[data-mpopen]").forEach(x=>x.remove());
+  c.querySelectorAll(".addtile[data-act=newasset]").forEach(x=>{if(x.textContent==="+ Your own symbol")x.textContent="+ Add asset"});
+  c.querySelectorAll("optgroup").forEach(g=>{while(g.firstChild)g.parentNode.insertBefore(g.firstChild,g);g.remove()});
+  const srt=(box,sel,key)=>{const L=[...box.querySelectorAll(":scope > "+sel)];if(!L.length)return;const at=L[L.length-1].nextSibling;L.sort((x,y)=>key(x)<key(y)?-1:key(x)>key(y)?1:0).forEach(x=>box.insertBefore(x,at))};
+  c.querySelectorAll(".grid").forEach(g=>srt(g,".tile[data-asset]",x=>x.getAttribute("data-asset")));
+  c.querySelectorAll("select[data-fasset]").forEach(s=>srt(s,"option",x=>x.value?"1"+x.value:"0"))}
+function snap(P,noIcon){const out=[];for(const id of ["main","side"]){const e=P.$("#"+id);if(!e){out.push("");continue}const c=e.cloneNode(true);if(noIcon)c.querySelectorAll(ICON).forEach(x=>x.remove());m42(c);out.push(norm(c.innerHTML))}return out}
 function firstDiff(a,b){let i=0;while(i<a.length&&a[i]===b[i])i++;return i>=a.length&&i>=b.length?"":"@"+i+" base:"+JSON.stringify(a.slice(Math.max(0,i-60),i+100))+" cand:"+JSON.stringify(b.slice(Math.max(0,i-60),i+100))}
 const tileName=P=>P.$$("#main .tile[data-asset]").map(t=>[t.getAttribute("data-asset"),(t.querySelector(".nm")||{}).textContent,t.querySelector(ICON)]);
 (async()=>{
@@ -49,7 +57,8 @@ const tileName=P=>P.$$("#main .tile[data-asset]").map(t=>[t.getAttribute("data-a
   // B the perps kept, by name on every tab
   {const P=await page(HTML,"week",LS());const T=tileName(P),by=a=>T.find(t=>t[0]===a)||[];
     ok(by("HL:xyz:XYZ100")[1]==="Nasdaq 100"&&by("HL:BTC")[1]==="BTC-PERP"&&by("HL:xyz:SILVER")[1]==="Silver","B1 Journal: tiles for Nasdaq 100, BTC-PERP and Silver",T.map(t=>t.slice(0,2)));
-    ok(JSON.stringify(T.slice(-3).map(t=>t[0]))===JSON.stringify(KEEP)&&T.length===15,"B2 Journal: the perps come after the 12 markets, in the list's order",T.map(t=>t[0]));
+    {const H=P.$$("#main .grid > .mpgh, #main .grid > .tile[data-asset]").map(e=>e.className==="mpgh"?"#"+e.textContent.split(" ")[0]:e.getAttribute("data-asset")),at=(a,g)=>{const i=H.indexOf(a);return i>0&&H.slice(0,i).filter(x=>x[0]==="#").pop()==="#"+g};
+      ok(T.length===15&&at("HL:xyz:XYZ100","Indices")&&at("HL:xyz:SILVER","Commodities")&&at("HL:BTC","Crypto"),"B2 Journal (M42): the perps sit in their type groups among the 12 markets",H)}
     const ic=a=>(by(a)[2]||{}).innerHTML||"";
     ok(ic("HL:xyz:XYZ100")&&ic("HL:xyz:XYZ100")===ic("US100"),"B3 Journal: the Nasdaq 100 tile has the US100 icon",[ic("HL:xyz:XYZ100").slice(0,120),ic("US100").slice(0,120)]);
     ok(/<circle/.test(ic("HL:BTC"))&&/\u20bf/.test(ic("HL:BTC"))&&/>Ag</.test(ic("HL:xyz:SILVER")),"B4 Journal: BTC has a coin icon, Silver reads Ag",[ic("HL:BTC").slice(0,160),ic("HL:xyz:SILVER").slice(0,160)]);

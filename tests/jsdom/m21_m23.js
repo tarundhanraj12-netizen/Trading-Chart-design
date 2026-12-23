@@ -21,6 +21,14 @@ const DRW0={
   "drawings/dF":{sym:"EURUSD",type:"trend",t1:T0,p1:1.084,t2:T0+3600,p2:1.086}};
 const DIR="~/TradingCharts/data_live",CODE=a=>prices.CODE[a]||a;
 
+/* M42 (T-56) puts the Journal's tiles and the Insights filter in type groups, adds Add markets buttons and splits the Journal's add tile:
+   those are taken out, and the tiles and options put in one order, before the main areas are compared */
+function m42n(e){const c=e.cloneNode(true);c.querySelectorAll(".mpopen,.mpgh,.addtile[data-mpopen]").forEach(x=>x.remove());
+  c.querySelectorAll(".addtile[data-act=newasset]").forEach(x=>{if(x.textContent==="+ Your own symbol")x.textContent="+ Add asset"});
+  c.querySelectorAll("optgroup").forEach(g=>{while(g.firstChild)g.parentNode.insertBefore(g.firstChild,g);g.remove()});
+  const srt=(box,sel,key)=>{const L=[...box.querySelectorAll(":scope > "+sel)];if(!L.length)return;const at=L[L.length-1].nextSibling;L.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0).forEach(x=>box.insertBefore(x,at))};
+  c.querySelectorAll(".grid").forEach(g=>srt(g,".tile[data-asset]",x=>x.getAttribute("data-asset")));
+  c.querySelectorAll("select[data-fasset]").forEach(s=>srt(s,"option",x=>x.value?"1"+x.value:"0"));return c.innerHTML}
 function makeClaude(win,o){
   const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
   const store=clone(FIX.db),subs=[],files=Object.assign({},prices.files(DIR)),writes=[];
@@ -125,7 +133,7 @@ const lane=X=>(X.$("#wtTl .wt-prim")||{}).outerHTML||"";
   live(X,20000);await wait();ok(X.$("#mdFeed").className==="mdfeed off"&&/Offline/.test(X.$("#mdFeed").textContent),"live.json 20 s old: amber "+X.$("#mdFeed").textContent);done(X);
   X=await open({view:"cal"});live(X);await wait();ok(X.$("#mdFeed").className==="mdfeed on","the Calendar tab shows it green too");done(X);
   console.log("== R: main areas = the base");
-  let why="";for(const v of ["week","cal","insights"]){const P=await open({view:v,ls:{sfpSideCal:"1"}}),Q=await open({html:BHTML,view:v,ls:{sfpSideCal:"1"}});await sleep(4000);await P.settle();await Q.settle();const x=Q.$("#main").innerHTML,y=P.$("#main").innerHTML;if(x!==y){let i=0;while(x[i]===y[i])i++;why+=v+" @"+i+": "+x.slice(Math.max(0,i-40),i+160)+" ≠ "+y.slice(Math.max(0,i-40),i+160)+"; "}done(P);done(Q)}
+  let why="";for(const v of ["week","cal","insights"]){const P=await open({view:v,ls:{sfpSideCal:"1"}}),Q=await open({html:BHTML,view:v,ls:{sfpSideCal:"1"}});await sleep(4000);await P.settle();await Q.settle();const x=m42n(Q.$("#main")),y=m42n(P.$("#main"));if(x!==y){let i=0;while(x[i]===y[i])i++;why+=v+" @"+i+": "+x.slice(Math.max(0,i-40),i+160)+" ≠ "+y.slice(Math.max(0,i-40),i+160)+"; "}done(P);done(Q)}
   ok(!why,"with the column open, Journal, Calendar and Insights main = the base's"+(why?"; BAD: "+why:""));
   ok(ALLERR.length===0,"0 page errors"+(ALLERR.length?": "+ALLERR.slice(0,5).join(" | "):""));
   console.log((fails?"FAIL":"PASS")+": "+(n-fails)+"/"+n+" passed");process.exit(fails?1:0);

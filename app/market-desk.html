@@ -1611,6 +1611,36 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 #side .wlmore{margin-top:6px}
 #side .wlmore .wlsh{margin:2px 2px 4px}
 /* END MARKET DESK M38 */
+/* MARKET DESK M42 (T-56): the Add markets panel (every tab), its + button, and the type headers of the Journal's market tiles */
+.mpopen{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--ink2);cursor:pointer}
+.mpopen:hover,.mpopen[aria-expanded="true"]{color:var(--ink);border-color:var(--acc)}
+.mpopen svg,.mpop .mpx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.mpopen:focus-visible,.mpop button:focus-visible,.mpop .mpq:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mpop{position:fixed;z-index:70;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:var(--sh);font-size:13px}
+.mpop .mph{display:flex;align-items:baseline;gap:8px}
+.mpop .mph b{font-size:14px}
+.mpop .mph span{color:var(--mut);font-size:12px}
+.mpop .mpx{margin-left:auto;align-self:center;display:inline-flex;padding:3px;border:0;border-radius:5px;background:none;color:var(--ink2);cursor:pointer}
+.mpop .mpx:hover{color:var(--ink)}
+.mpop .mpq{box-sizing:border-box;width:100%;height:30px;padding:0 9px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.mpop .mpq::placeholder{color:var(--mut)}
+.mpop .mpb{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.mpop .mpgh{margin:8px 2px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.mpop .mpgh:first-child{margin-top:0}
+.mpop .mpi{display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 4px;border-radius:6px}
+.mpop .mpi:hover{background:var(--bg)}
+.mpop .mpt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.mpop .mpt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpop .mpt small{color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpop .mpy{flex:none;color:var(--mut);font-size:11px}
+.mpop .mpadd{flex:none;min-width:62px;height:26px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.mpop .mpadd:hover{border-color:var(--acc)}
+.mpop .mpadd.on{border-color:var(--acc);color:var(--acc)}
+.mpop .mpadd:disabled{opacity:.45;cursor:default}
+.mpop .mpnote{margin:2px 2px 6px;color:var(--mut);font-size:12px}
+.mpgh{grid-column:1/-1;margin:6px 0 -2px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.mpgh:first-child{margin-top:0}
+/* END MARKET DESK M42 */
 /* MARKET DESK M31 (T-45): the Journal's CSV import */
 .jimp{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:0 0 12px}
 .jimp.closed{flex-direction:row;align-items:center;padding:8px 12px}
@@ -3671,6 +3701,61 @@ document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.cl
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches("#side .wlc [data-pvq]")){PV.q=t.value;if(PV.q&&!PV.list)pvMarkets().then(()=>{if(PV.q)wlRefresh()});wlRefresh()}});
 document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Escape"&&t&&t.matches&&t.matches("#side .wlc [data-pvq]")&&PV.q&&!PV.open){PV.q="";t.value="";wlRefresh()}});
 /* END MARKET DESK M38 */
+/* MARKET DESK M42 (T-56): every market can be added from every tab. Tarun (23 Dec): "why dont we have all these markets on other tabs too ?"
+   One "Add markets" panel, opened by the + on the Week and Calendar Markets columns and by "+ Add markets" on the Journal: a search box
+   and every market, his own and every perp, in the Markets card's groups (Indices, Commodities, Crypto, Stocks, Forex, More), with icons
+   and no company names. Adding a perp puts it in his list (sfpPerps, the same list as the stars in All perps), so it shows on every tab.
+   It reuses the Markets card's grouping and search (WL_G, wlGroup, wlMatch, wlName) and the perps list (PV.list, pvType, pvMatch).
+   The Journal's market tiles and the Insights market filter are grouped by the same types when more than one type is there. */
+var MP={el:null,q:"",at:null};
+function mpKey(m){const t=pvType(m);return t==="Indices"?"idx":t==="Commodities"?"cmd":t==="Crypto"?"cry":t==="Stocks"?"stk":t==="FX"?"fx":"more"}
+function mpBtn(cls){return'<button type="button" class="mpopen'+(cls?" "+cls:"")+'" data-mpopen="1" aria-haspopup="dialog" aria-expanded="'+!!MP.el+'" title="Add markets" aria-label="Add markets"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button>'}
+/* a list in the Markets card's type groups: one header per type when more than one type is there */
+function mkGroups(L){const G={};for(const [k] of WL_G)G[k]=[];for(const a of L)G[wlGroup(a)].push(a);return WL_G.filter(([k])=>k!=="week"&&G[k].length).map(([k,t])=>[k,t,G[k]])}
+function mkGrouped(L,f){const U=mkGroups(L);if(U.length<2)return L.map(f).join("");return U.map(([k,t,A])=>'<p class="mpgh">'+esc(t)+' \u00b7 '+A.length+'</p>'+A.map(f).join("")).join("")}
+function mkOpts(L,sel){const o=a=>'<option value="'+esc(a)+'"'+(sel===a?" selected":"")+'>'+esc(mkName(a))+'</option>',U=mkGroups(L);
+  return U.length<2?L.map(o).join(""):U.map(([k,t,A])=>'<optgroup label="'+esc(t)+'">'+A.map(o).join("")+'</optgroup>').join("")}
+function mpBody(){const q=MP.q.trim().toLowerCase(),A=assets(),pins=pvPins(),full=pins.length>=30,G={};for(const [k] of WL_G)G[k]=[];
+  for(const a of A)if(wlMatch(a,q))G[wlGroup(a)].push({a,mine:1});
+  const P=PV.list?PV.list.filter(m=>A.indexOf(m.id)<0&&pvMatch(m,q)).sort((x,y)=>(x.tradeify==null)-(y.tradeify==null)||(x.tradeify!=null?x.tradeify-y.tradeify:(y.vol||0)-(x.vol||0)))
+    :pins.filter(a=>wlMatch(a,q)).map(a=>PV.by[a]||{id:a});
+  for(const m of P)G[m.group||m.tgroup?mpKey(m):wlGroup(m.id)].push({a:m.id,on:pins.indexOf(m.id)>=0});
+  const row=r=>{const a=r.a,nm=pvIs(a)?pvLabel(a):a,fn=wlName(a);
+    return'<div class="mpi" role="listitem">'+mkIcon(a,18)+'<span class="mpt"><b>'+esc(nm)+'</b>'+(fn&&fn!==nm?'<small>'+esc(fn)+'</small>':"")+'</span>'+
+      (r.mine?'<span class="mpy">In your list</span>':'<button type="button" class="mpadd'+(r.on?" on":"")+'" data-mpadd="'+esc(a)+'" aria-pressed="'+!!r.on+'"'+(!r.on&&full?" disabled":"")+
+        ' aria-label="'+(r.on?"Remove ":"Add ")+esc(nm)+(r.on?" from":" to")+' your markets">'+(r.on?"Added":"Add")+'</button>')+'</div>'};
+  let h="",n=0;for(const [k,t] of WL_G){if(k==="week"||!G[k].length)continue;n+=G[k].length;h+='<p class="mpgh">'+esc(t)+' \u00b7 '+G[k].length+'</p>'+G[k].map(row).join("")}
+  return(PV.old?'<p class="mpnote">'+esc(pvWhy({status:404}))+'.</p>':!PV.list?'<p class="mpnote">'+(PV.lerr?"Couldn\u2019t load every market: "+esc(PV.lerr):"Loading every market\u2026")+'</p>':"")+
+    (full?'<p class="mpnote">Your list has 30 perps, the most it keeps. Remove one to add another.</p>':"")+
+    (n?h:q?'<p class="mpnote">No market matches \u201c'+esc(MP.q)+'\u201d</p>':"")}
+function mpPlace(){const d=MP.el;if(!d)return;const r=MP.at||{left:16,bottom:60,top:60},W=window.innerWidth||1200,H=window.innerHeight||800,w=Math.min(360,W-16);
+  const below=H-r.bottom-14,above=r.top-14,up=below<300&&above>below,mh=Math.max(200,Math.min(560,up?above:below));
+  d.style.width=w+"px";d.style.left=Math.max(8,Math.min(r.left,W-w-8))+"px";d.style.maxHeight=mh+"px";
+  if(up){d.style.top="";d.style.bottom=(H-r.top+6)+"px"}else{d.style.bottom="";d.style.top=(r.bottom+6)+"px"}}
+function mpOpen(btn){mpClose();MP.q="";const b=btn.getBoundingClientRect?btn.getBoundingClientRect():null;MP.at=b?{left:b.left,top:b.top,bottom:b.bottom}:null;
+  const d=document.createElement("div");d.className="mpop";d.setAttribute("role","dialog");d.setAttribute("aria-label","Add markets");
+  d.innerHTML='<div class="mph"><b>Add markets</b><span>What you add shows on every tab</span><button type="button" class="mpx" data-mpclose="1" title="Close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>'+
+    '<input type="search" class="mpq" data-mpq="1" placeholder="Find a market" aria-label="Find a market" autocomplete="off" spellcheck="false"><div class="mpb" role="list">'+mpBody()+'</div>';
+  document.body.appendChild(d);MP.el=d;mpPlace();
+  for(const o of document.querySelectorAll("[data-mpopen]"))o.setAttribute("aria-expanded","true");
+  if(!PV.list||!PV.at)pvMarkets().then(()=>{pvKeep();mpRefresh()},()=>mpRefresh());
+  const i=d.querySelector("[data-mpq]");try{i.focus()}catch(e){}}
+function mpClose(back){if(!MP.el)return;MP.el.remove();MP.el=null;
+  for(const o of document.querySelectorAll("[data-mpopen]"))o.setAttribute("aria-expanded","false");
+  if(back){const o=document.querySelector("[data-mpopen]");if(o)try{o.focus()}catch(e){}}}
+function mpRefresh(){const b=MP.el&&MP.el.querySelector(".mpb");if(!b)return;const y=b.scrollTop;b.innerHTML=mpBody();b.scrollTop=y}
+function mpToggle(a){if(!pvIs(a))return;const L=pvPins(),i=L.indexOf(a);if(i>=0)L.splice(i,1);else{if(L.length>=30)return;L.push(a);pvAlias(a)}
+  pvSetPins(L);pvKeep();mpRefresh();render();
+  const b=MP.el&&MP.el.querySelector('[data-mpadd="'+a.replace(/"/g,"")+'"]');if(b)try{b.focus()}catch(e){}}
+document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;
+  const o=t.closest("[data-mpopen]");if(o){e.preventDefault();e.stopPropagation();if(MP.el)mpClose();else mpOpen(o);return}
+  if(!MP.el)return;if(!MP.el.contains(t)){mpClose();return}
+  if(t.closest("[data-mpclose]")){mpClose(true);return}
+  const b=t.closest("[data-mpadd]");if(b&&!b.disabled)mpToggle(b.dataset.mpadd)},true);
+document.addEventListener("input",e=>{const t=e.target;if(MP.el&&t&&MP.el.contains(t)&&t.matches("[data-mpq]")){MP.q=t.value;if(MP.q&&!PV.list)pvMarkets().then(()=>{pvKeep();mpRefresh()},()=>mpRefresh());mpRefresh()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&MP.el&&MP.el.contains(e.target)){e.stopPropagation();if(MP.q){MP.q="";const i=MP.el.querySelector("[data-mpq]");if(i)i.value="";mpRefresh()}else mpClose(true)}},true);
+window.addEventListener("resize",()=>{if(MP.el)mpClose()});
+/* END MARKET DESK M42 */
 
 /* ---------- MARKET DESK M3: top bar (replaces the sidebar navigation) ---------- */
 const MD_IC={week:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3M5 9.5h6"/>',
@@ -4120,7 +4205,7 @@ function wtWatch(C){let prev="";
       (g.ref?'<span class="m">for the pairs</span>':'<span class="wt-pips"><i class="'+wtPip(g,0,C)+'"></i>'+daily+'<i class="'+wtPip(g,2,C)+'"></i><i class="'+wtPip(g,3,C)+'"></i></span><span class="wt-sc">'+g.score+'<small>/4</small></span>')+'</span>'+
       '<span class="wt-res">'+(g.ref?"Reference":g.res[0])+'</span></div>'}).join("");
   const leg='<div class="wt-wlf"><span><span class="wt-pips"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i></span>bias \u00b7 daily \u00b7 own news \u00b7 DXY</span><span><span class="wt-pips"><i class="na"></i></span>n/a counts</span><span><span class="wt-pips"><i class="q"></i></span>not read</span><span>3 of 4 to pick \u00b7 % today</span></div>';
-  return wtSec("watch",{title:"Markets",meta:C.G.length+" \u00b7 picks first",metaHide:true,sum:esc(C.picks.length?"Picks "+C.picks.map(mkName).join(" \u00b7 "):"No picks yet"),extra:wtColx("lc"),body:rows+leg})}
+  return wtSec("watch",{title:"Markets",meta:C.G.length+" \u00b7 picks first",metaHide:true,sum:esc(C.picks.length?"Picks "+C.picks.map(mkName).join(" \u00b7 "):"No picks yet"),extra:mpBtn("wt-mpb")+wtColx("lc"),body:rows+leg})/* MARKET DESK M42 */}
 /* ---- MARKET DESK M11W: the Month card under Markets (design C): the side column's month and stats (mdMonth), Charts folder, Back up now ---- */
 function wtMonth(){const M=mdMonth(),mm=M.mm,ms=M.ms,u=S.unit,u2=u==="usd"?"r":"usd";
   /* the Month value in the other unit too: stats() of the same trades with S.unit switched for this one call */
@@ -4342,9 +4427,9 @@ function weekHtml(){
   if(S.day)h+='<div class="row"><span class="tag long" style="font-size:14px;padding:5px 14px">Showing '+esc(dayl(S.day))+'</span><button type="button" class="link" data-act="clearday">Show whole week</button></div>';
   
   h+='<section aria-label="Assets" style="display:flex;flex-direction:column;gap:10px"><div class="sec"><h2>Assets</h2><span class="m" style="font-size:13px">Tap one for its plan and trades · ☆ to shortlist</span>'+(function(){const sl=assetsAll().filter(a=>P[a]&&P[a].star);return sl.length?'<span style="margin-left:auto;font-size:13px;color:var(--ink2)"><span style="color:var(--star)">★</span> Shortlist ('+sl.length+'): '+sl.map(a=>esc(mkName(a))).join(", ")+'</span>':""})()+'</div><div class="grid">'+
-    assetsAll().map(a=>{const p=P[a],mine=ex.filter(t=>t.asset===a),s=stats(mine),live=hasEntry(p)||mine.length||(PACK[S.ws]&&PACK[S.ws][a]);
-      const sr=!!(p&&p.star);return '<button type="button" class="tile'+(live?" done":" dim")+(sr?" starred":"")+(S.sel===a?" on":"")+'" data-asset="'+esc(a)+'"><span class="t1"><span style="display:inline-flex;flex:none;margin-right:6px">'+mkIcon(a,16)+'</span><span class="nm">'+esc(mkName(a))+'</span><span class="star'+(sr?" on":"")+'" data-star="'+esc(a)+'" title="'+(sr?"Remove from shortlist":"Add to shortlist")+'" aria-hidden="true">'+(sr?"★":"☆")+'</span><span style="margin-left:auto">'+biasTag(p&&p.bias)+'</span></span><span class="t2"><span class="r mono '+(mine.length?cls(s.net):"")+'"'+(mine.length?"":' style="color:var(--'+(live?"mut":"faint")+')"')+'>'+(mine.length?fmt(s.net):"—")+'</span><span class="m" style="margin-left:auto;font-size:12px">'+(mine.length?mine.length+(mine.length===1?" trade":" trades"):"")+'</span></span></button>'}).join("")+
-    (S.assetEdit==="new"?'<div class="tile" style="gap:8px"><input type="text" id="newasset" placeholder="e.g. GER40" aria-label="New asset name"><div class="row"><button type="button" class="btn sm pri" data-act="addasset">Add</button><button type="button" class="link" data-act="cancelasset">Cancel</button></div></div>':'<button type="button" class="addtile" data-act="newasset">+ Add asset</button>')+
+    mkGrouped(assetsAll(),a=>{const p=P[a],mine=ex.filter(t=>t.asset===a),s=stats(mine),live=hasEntry(p)||mine.length||(PACK[S.ws]&&PACK[S.ws][a]);
+      const sr=!!(p&&p.star);return '<button type="button" class="tile'+(live?" done":" dim")+(sr?" starred":"")+(S.sel===a?" on":"")+'" data-asset="'+esc(a)+'"><span class="t1"><span style="display:inline-flex;flex:none;margin-right:6px">'+mkIcon(a,16)+'</span><span class="nm">'+esc(mkName(a))+'</span><span class="star'+(sr?" on":"")+'" data-star="'+esc(a)+'" title="'+(sr?"Remove from shortlist":"Add to shortlist")+'" aria-hidden="true">'+(sr?"★":"☆")+'</span><span style="margin-left:auto">'+biasTag(p&&p.bias)+'</span></span><span class="t2"><span class="r mono '+(mine.length?cls(s.net):"")+'"'+(mine.length?"":' style="color:var(--'+(live?"mut":"faint")+')"')+'>'+(mine.length?fmt(s.net):"—")+'</span><span class="m" style="margin-left:auto;font-size:12px">'+(mine.length?mine.length+(mine.length===1?" trade":" trades"):"")+'</span></span></button>'})+
+    (S.assetEdit==="new"?'<div class="tile" style="gap:8px"><input type="text" id="newasset" placeholder="e.g. GER40" aria-label="New asset name"><div class="row"><button type="button" class="btn sm pri" data-act="addasset">Add</button><button type="button" class="link" data-act="cancelasset">Cancel</button></div></div>':'<button type="button" class="addtile" data-mpopen="1" aria-haspopup="dialog" aria-expanded="false">+ Add markets</button><button type="button" class="addtile" data-act="newasset">+ Your own symbol</button>')+
     '</div></section>';
   if(S.sel)h+=detailHtml(ex);
   h+='<section class="review"><div class="card"><div class="lab">End-of-week review</div><textarea data-wf="review" rows="3" placeholder="What stood out this week, in your words">'+esc(W.review||"")+'</textarea></div><div class="card coach"><div class="row"><div class="lab" style="color:var(--acc)">Coach note</div><button type="button" class="link" data-act="coach" style="margin-left:auto">'+(W.coach?"Ask again":"Ask Claude")+'</button></div><p style="margin:0;font-size:14px;line-height:1.55;color:var(--ink2);white-space:pre-wrap">'+esc(W.coach||"Claude reads this week's plans and trades and writes a short note here.")+'</p></div></section>';
@@ -4406,7 +4491,7 @@ function insightsHtml(){
   const L=rangeTrades(),st=stats(L);
   let h='<div class="top"><div><div class="sub">Study your executions</div><h1>Insights</h1></div>'+toolsHtml(false)+'</div>';
   h+='<div class="row"><div class="seg" role="group" aria-label="Period">'+[["1m","1 month"],["3m","3 months"],["1y","1 year"],["all","All"]].map(r=>'<button type="button" data-range="'+r[0]+'" class="'+(S.range===r[0]?"on":"")+'">'+r[1]+'</button>').join("")+'</div>'+
-    '<select data-fasset style="width:auto;min-width:150px" aria-label="Asset"><option value="">All assets</option>'+assetsAll().map(a=>'<option value="'+esc(a)+'"'+(S.fasset===a?" selected":"")+'>'+esc(mkName(a))+'</option>').join("")+'</select>'+
+    '<select data-fasset style="width:auto;min-width:150px" aria-label="Asset"><option value="">All assets</option>'+mkOpts(assetsAll(),S.fasset)+'</select>'+
     '<button type="button" class="btn sm ghost" data-ask="insights" style="margin-left:auto">'+ico("spark")+' Ask Claude about this</button></div>';
   h+='<section class="kpis">'+[["Net",'<span class="'+cls(st.net)+'">'+fmt(st.net)+'</span>'],["Trades",st.n],["Win rate",st.wr],["Avg win",'<span class="p">'+fmt(st.aw)+'</span>'],["Avg loss",'<span class="l">'+fmt(st.al)+'</span>'],["Profit factor",st.pf],["Expectancy",'<span class="'+cls(st.avg)+'">'+fmt(st.avg)+'</span>']].map(x=>'<div class="card stat"><div class="k">'+x[0]+'</div><div class="v mono">'+x[1]+'</div></div>').join("")+'</section>';
   if(!L.length)return h+'<div class="empty">No trades in this period yet. Log trades on the Week page, or draw them on the Chart tab: a position counts here once it hits its target or stop, or you set a manual exit.</div>';
@@ -5271,7 +5356,7 @@ function elMkts(C,L){let prev="",h='<button type="button" class="el-bt el-wl all
   for(const x of C.order){const sel=C.a===x.a,gb=prev&&x.grp!==prev;prev=x.grp;
     h+='<button type="button" class="el-bt el-wl'+(gb?" grp":"")+(sel?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+sel+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a)+
       '<span class="el-s1"><span class="el-sym">'+esc(mkName(x.a))+'</span>'+elBias(x.b)+'<span class="el-star'+(x.star?" on":"")+'" title="'+(x.star?"Starred":"Not starred")+'">'+wtStar(x.star)+'</span></span></button>'}
-  return elSec("mkts",{title:"Markets",sum:esc(C.all?"All markets":mkName(C.a)),extra:elColx("lc",L.narrow),body:h})}
+  return elSec("mkts",{title:"Markets",sum:esc(C.all?"All markets":mkName(C.a)),extra:mpBtn("el-mpb")+elColx("lc",L.narrow),body:h})}/* MARKET DESK M42 */
 function elLeftRail(C){
   return '<nav class="el-rail" aria-label="Markets, folded"><button type="button" class="el-bt el-rx" data-cx="col" data-c="lc" data-o="1" aria-expanded="false" aria-label="Expand the markets column" title="Expand'+(EL.auto.lc?" (folded for room: the centre would be under 560 px)":"")+'">'+wtIco(WT_IN)+'</button><span class="el-rh">Markets</span>'+
     '<button type="button" class="el-bt el-ra'+(C.all?" sel":"")+'" data-cx="asset" data-a="All" aria-pressed="'+C.all+'" aria-label="All markets" title="All markets">'+EL_ALLG+'<small>All</small></button>'+

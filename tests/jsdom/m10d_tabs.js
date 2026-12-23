@@ -15,6 +15,14 @@
 //  C  (M10c follow-ups) Calendar: the sync note in 24-hour time; elBadge's fallback text has no font-size="8"; an earnings row with no company
 //     name has the title "TICKER earnings"
 "use strict";
+/* M42 (T-56) puts the Journal's tiles and the Insights filter in type groups, adds Add markets buttons and splits the Journal's add tile:
+   those are taken out, and the tiles and options put in one order, before the main areas are compared */
+function m42n(e){const c=e.cloneNode(true);c.querySelectorAll(".mpopen,.mpgh,.addtile[data-mpopen]").forEach(x=>x.remove());
+  c.querySelectorAll(".addtile[data-act=newasset]").forEach(x=>{if(x.textContent==="+ Your own symbol")x.textContent="+ Add asset"});
+  c.querySelectorAll("optgroup").forEach(g=>{while(g.firstChild)g.parentNode.insertBefore(g.firstChild,g);g.remove()});
+  const srt=(box,sel,key)=>{const L=[...box.querySelectorAll(":scope > "+sel)];if(!L.length)return;const at=L[L.length-1].nextSibling;L.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0).forEach(x=>box.insertBefore(x,at))};
+  c.querySelectorAll(".grid").forEach(g=>srt(g,".tile[data-asset]",x=>x.getAttribute("data-asset")));
+  c.querySelectorAll("select[data-fasset]").forEach(s=>srt(s,"option",x=>x.value?"1"+x.value:"0"));return c.innerHTML}
 const fs=require("fs"),path=require("path");
 const {JSDOM,VirtualConsole}=require("jsdom");
 const prices=require("./prices.js");
@@ -86,7 +94,7 @@ async function open(o){o=o||{};const errs=[];const log=(k,e)=>errs.push(k+": "+(
     click:async s=>{const el=typeof s==="string"?d.querySelector(s):s;if(!el)throw new Error("not found: "+s);el.click();await settle()},
     view:()=>(d.querySelector('.mdnav [aria-current="page"]')||{dataset:{}}).dataset.viewGo,tabs:()=>[...d.querySelectorAll(".mdnav button")].map(b=>[b.dataset.viewGo,b.textContent.trim()]),
     cur:()=>(d.querySelector('.mdnav [aria-current="page"]')||{dataset:{}}).dataset.viewGo,
-    main:()=>d.getElementById("main").innerHTML,side:()=>d.getElementById("side").innerHTML,close:()=>{CUR=null;w.close()}};
+    main:()=>m42n(d.getElementById("main")),side:()=>d.getElementById("side").innerHTML,close:()=>{CUR=null;w.close()}};
 }
 
 const firstDiff=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return "at "+i+": "+JSON.stringify(a.slice(Math.max(0,i-60),i+80))+" vs "+JSON.stringify(b.slice(Math.max(0,i-60),i+80))};

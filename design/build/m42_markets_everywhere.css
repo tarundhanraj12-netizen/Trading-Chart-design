@@ -1,0 +1,30 @@
+/* MARKET DESK M42 (T-56): the Add markets panel (every tab), its + button, and the type headers of the Journal's market tiles */
+.mpopen{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--ink2);cursor:pointer}
+.mpopen:hover,.mpopen[aria-expanded="true"]{color:var(--ink);border-color:var(--acc)}
+.mpopen svg,.mpop .mpx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.mpopen:focus-visible,.mpop button:focus-visible,.mpop .mpq:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mpop{position:fixed;z-index:70;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:var(--sh);font-size:13px}
+.mpop .mph{display:flex;align-items:baseline;gap:8px}
+.mpop .mph b{font-size:14px}
+.mpop .mph span{color:var(--mut);font-size:12px}
+.mpop .mpx{margin-left:auto;align-self:center;display:inline-flex;padding:3px;border:0;border-radius:5px;background:none;color:var(--ink2);cursor:pointer}
+.mpop .mpx:hover{color:var(--ink)}
+.mpop .mpq{box-sizing:border-box;width:100%;height:30px;padding:0 9px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.mpop .mpq::placeholder{color:var(--mut)}
+.mpop .mpb{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.mpop .mpgh{margin:8px 2px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.mpop .mpgh:first-child{margin-top:0}
+.mpop .mpi{display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 4px;border-radius:6px}
+.mpop .mpi:hover{background:var(--bg)}
+.mpop .mpt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.mpop .mpt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpop .mpt small{color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpop .mpy{flex:none;color:var(--mut);font-size:11px}
+.mpop .mpadd{flex:none;min-width:62px;height:26px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.mpop .mpadd:hover{border-color:var(--acc)}
+.mpop .mpadd.on{border-color:var(--acc);color:var(--acc)}
+.mpop .mpadd:disabled{opacity:.45;cursor:default}
+.mpop .mpnote{margin:2px 2px 6px;color:var(--mut);font-size:12px}
+.mpgh{grid-column:1/-1;margin:6px 0 -2px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.mpgh:first-child{margin-top:0}
+/* END MARKET DESK M42 */
