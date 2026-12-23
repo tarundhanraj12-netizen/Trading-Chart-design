@@ -1581,6 +1581,7 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 #side .pvs{width:22px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--mut);font-size:13px;line-height:22px;cursor:pointer}
 #side .pvs:hover{background:var(--card);color:var(--ink)}
 #side .pvs[aria-pressed="true"]{color:var(--acc)}
+#side .pvgh{margin:8px 2px 2px;color:var(--mut);font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}/* MARKET DESK M36 */
 #side .pvnote{margin:4px 2px;color:var(--mut);font-size:11.5px;line-height:1.4}
 #side .pvbg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,var(--line2))}
 #side .pvst{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
@@ -3478,7 +3479,10 @@ window.__mdSB=SB;/* for the jsdom checks (tests/jsdom/m34_board.js) */
 var PV={list:null,by:{},at:0,busy:false,err:"",q:"",open:false,mid:{},liveBusy:false};
 function pvIs(a){return typeof a==="string"&&a.indexOf("HL:")===0}
 function pvCoin(a){return String(a).slice(3)}
-function pvName(a){return pvCoin(a)+"-PERP"}
+function pvName(a){const c=pvCoin(a),i=c.indexOf(":"),m=PV.by[a];if(i<0)return c+"-PERP";return(m?m.name:c.slice(i+1))+" perp \u00b7 "+c.slice(0,i)}
+/* MARKET DESK M36 (T-50): the short name in a row (a builder market's perp by its plain name, "Nasdaq 100"), and the search */
+function pvLabel(a){const c=pvCoin(a),i=c.indexOf(":"),m=PV.by[a];return i<0?c+"-PERP":m?m.name:c.slice(i+1)}
+function pvMatch(m,q){if(!q)return true;const f=(m.find||"")+" "+m.coin.toLowerCase()+" "+String(m.name||"").toLowerCase();return q.split(/\s+/).every(w=>f.indexOf(w)>=0)}
 function pvPins(){try{const v=JSON.parse(localStorage.getItem("sfpPerps")||"null");if(Array.isArray(v))return v.filter(pvIs).slice(0,30)}catch(e){}return["HL:BTC","HL:ETH","HL:SOL"]}
 function pvSetPins(L){try{localStorage.setItem("sfpPerps",JSON.stringify(L))}catch(e){}}
 async function pvGet(u){const r=await fetch(u,{cache:"no-store"});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
@@ -3488,33 +3492,38 @@ async function pvLoad(sym){let j;try{j=await pvGet("/api/perps/chart?coin="+enco
   if(!D.m15.length&&!D.h1.length){PV.err="Hyperliquid has no candles for "+pvName(sym);throw new Error(PV.err)}
   PV.err="";D.at=Date.now();DK.data[sym]=D;return D}
 async function pvMarkets(force){if(PV.busy||(!force&&PV.list&&Date.now()-PV.at<30000))return PV.list;PV.busy=true;
-  try{const j=await pvGet("/api/perps/markets");PV.list=j.markets||[];PV.by={};for(const m of PV.list)PV.by[m.id]=m;PV.at=Date.now();PV.lerr=""}
+  try{const j=await pvGet("/api/perps/markets");PV.list=j.markets||[];PV.by={};for(const m of PV.list)PV.by[m.id]=m;PV.missing=j.tradeify_missing||[];PV.at=Date.now();PV.lerr=""}
   catch(e){PV.lerr=e.message||String(e);PV.at=Date.now()}finally{PV.busy=false}return PV.list}
 /* a markets row (same shape as mdWlRow): the latest mid while the chart is open, else the list's mid; change = against 24 h ago */
 function pvRow(a){const m=PV.by[a],D=DK.data[a],L=D&&D.m15&&D.m15[D.m15.length-1];let p=PV.mid[a]||(m&&m.px)||(L?L[4]:null);const prev=m&&m.prev;
   const dec=D&&D.dec!=null?D.dec:m&&m.dec!=null?m.dec:2,c=p&&prev?(p-prev)/prev*100:null;
   const ps=p==null||!isFinite(p)?"\u2014":p.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec}),cs=c==null||!isFinite(c)?"":(c<0?"\u2212":"+")+Math.abs(c).toFixed(2)+"%";
-  return{a,p,c,bias:"",ps,cs,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:pvName(a)+"  "+ps+(cs?"  "+cs+" in 24 h":"")+" \u00b7 Hyperliquid"}}
-function pvIcon(a,px){const t=pvCoin(a).replace(/^k(?=[A-Z])/,"");return'<span class="mkbg pvbg" aria-hidden="true" style="width:'+px+'px;height:'+px+'px;font-size:'+Math.max(7,Math.round(px*.44))+'px">'+esc(t.slice(0,2))+'</span>'}
+  const where=m&&m.dex?" \u00b7 "+m.coin+" on "+(m.venue&&m.venue!==m.dex?m.venue+" ("+m.dex+")":m.dex)+", Hyperliquid":" \u00b7 Hyperliquid";
+  return{a,p,c,bias:"",ps,cs,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:pvName(a)+"  "+ps+(cs?"  "+cs+" in 24 h":"")+where+(m&&m.tradeify!=null?" \u00b7 on Tradeify Perps":"")}}
+function pvIcon(a,px){const m=PV.by[a],c=pvCoin(a),t=(m&&m.short)||c.slice(c.indexOf(":")+1).replace(/^k(?=[A-Z])/,"");return'<span class="mkbg pvbg" aria-hidden="true" style="width:'+px+'px;height:'+px+'px;font-size:'+Math.max(7,Math.round(px*.44))+'px">'+esc(t.slice(0,2))+'</span>'}
 function pvShown(){const L=pvPins();if(pvIs(EX.sym)&&L.indexOf(EX.sym)<0)L.push(EX.sym);return L}
 function pvRowsHtml(){return pvShown().map(a=>{const r=pvRow(a),on=a===EX.sym;
   return'<button type="button" class="mkr'+(on?" on":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(r.tip)+'" aria-label="'+esc(r.tip)+'"'+(on?' aria-current="true"':"")+'>'+pvIcon(a,16)+
-    '<span class="mkn">'+esc(pvName(a))+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}).join("")}
+    '<span class="mkn">'+esc(pvLabel(a))+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}).join("")}
 function pvPickList(){if(!PV.list)return'<p class="pvnote">'+(PV.lerr?"Couldn\u2019t load the perps list: "+esc(PV.lerr):"Loading Hyperliquid\u2019s perps\u2026")+'</p>';
-  const q=PV.q.trim().toUpperCase(),pins=pvPins(),L=PV.list.filter(m=>!q||m.coin.toUpperCase().indexOf(q)>=0);
+  const q=PV.q.trim().toLowerCase(),pins=pvPins(),L=PV.list.filter(m=>pvMatch(m,q));
   if(!L.length)return'<p class="pvnote">No perp matches \u201c'+esc(PV.q)+'\u201d</p>';
-  return L.map(m=>{const r=pvRow(m.id),pin=pins.indexOf(m.id)>=0;
-    return'<div class="pvi" role="listitem"><button type="button" class="mkr'+(m.id===EX.sym?" on":"")+'" data-exsym="'+esc(m.id)+'" data-pvx="1" title="Open '+esc(pvName(m.id))+' on the chart">'+pvIcon(m.id,16)+
-      '<span class="mkn">'+esc(m.coin)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'+
-      '<button type="button" class="pvs" data-pvpin="'+esc(m.id)+'" aria-pressed="'+pin+'" title="'+(pin?"Remove from":"Keep in")+' your perps list" aria-label="'+(pin?"Remove ":"Keep ")+esc(pvName(m.id))+(pin?" from":" in")+' your perps list">'+(pin?"\u2605":"\u2606")+'</button></div>'}).join("")}
+  const row=m=>{const r=pvRow(m.id),pin=pins.indexOf(m.id)>=0,nm=m.dex?m.name:m.coin;
+    return'<div class="pvi" role="listitem"><button type="button" class="mkr'+(m.id===EX.sym?" on":"")+'" data-exsym="'+esc(m.id)+'" data-pvx="1" title="Open '+esc(r.tip)+'">'+pvIcon(m.id,16)+
+      '<span class="mkn">'+esc(nm)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'+
+      '<button type="button" class="pvs" data-pvpin="'+esc(m.id)+'" aria-pressed="'+pin+'" title="'+(pin?"Remove from":"Keep in")+' your perps list" aria-label="'+(pin?"Remove ":"Keep ")+esc(pvName(m.id))+(pin?" from":" in")+' your perps list">'+(pin?"\u2605":"\u2606")+'</button></div>'};
+  const head=(t,n)=>'<p class="pvgh">'+esc(t)+' \u00b7 '+n+'</p>',T=L.filter(m=>m.tradeify!=null).sort((x,y)=>x.tradeify-y.tradeify);let h="";
+  if(T.length||(!q&&(PV.missing||[]).length))h+=head("Tradeify Perps",T.length)+T.map(row).join("")+(!q&&(PV.missing||[]).length?'<p class="pvnote">Not on Hyperliquid right now: '+esc(PV.missing.join(", "))+'</p>':"");
+  for(const g of ["Indices","Commodities","FX","Stocks and more","Crypto"]){const G=L.filter(m=>m.tradeify==null&&(m.group||"Crypto")===g);if(G.length)h+=head(T.length?(g==="Crypto"?"Other crypto":"Other "+g.charAt(0).toLowerCase()+g.slice(1)):g,G.length)+G.map(row).join("")}
+  return h}
 /* the PERPS section under MARKETS: your list (plus the perp on the chart), and All perps to find any of Hyperliquid's */
 function pvSec(){const n=PV.list?PV.list.length:0;if(!PV.at&&!PV.busy)setTimeout(()=>pvMarkets().then(()=>{mdWlLive();if(PV.open)pvListUi()}),0);
   return'<div class="mkh pvh"><span>PERPS \u00b7 HYPERLIQUID</span><button type="button" class="pvall" data-pvpick="1" aria-expanded="'+PV.open+'">'+(PV.open?"Done":"All perps")+'</button></div>'+
     (PV.open?'<div class="pvpk" role="group" aria-label="All Hyperliquid perps"><input type="search" class="pvq" data-pvq="1" placeholder="'+(n?"Find one of "+n+" perps":"Find a perp")+'" aria-label="Find a perp" value="'+esc(PV.q)+'" autocomplete="off" spellcheck="false"><div class="pvls" role="list">'+pvPickList()+'</div></div>':"")+
     '<div class="mkl pvl">'+pvRowsHtml()+'</div>'}
 function pvStrip(){const L=pvShown();if(!L.length)return"";
-  return'<div class="lsmk pvst" role="group" aria-label="Perps">'+L.map(a=>{const r=pvRow(a),on=a===EX.sym;
-    return'<button type="button" class="lsm'+(on?" on":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(r.tip)+'" aria-label="'+esc(r.tip)+'"'+(on?' aria-current="true"':"")+'>'+pvIcon(a,16)+'<span class="lsc">'+esc(pvCoin(a).slice(0,5))+'</span></button>'}).join("")+'</div>'}
+  return'<div class="lsmk pvst" role="group" aria-label="Perps">'+L.map(a=>{const r=pvRow(a),on=a===EX.sym,m=PV.by[a],c=pvCoin(a);
+    return'<button type="button" class="lsm'+(on?" on":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(r.tip)+'" aria-label="'+esc(r.tip)+'"'+(on?' aria-current="true"':"")+'>'+pvIcon(a,16)+'<span class="lsc">'+esc(((m&&m.dex&&m.short)||c.slice(c.indexOf(":")+1)).slice(0,5))+'</span></button>'}).join("")+'</div>'}
 function pvPick(){PV.open=!PV.open;if(PV.open){PV.q="";pvMarkets().then(()=>{if(S.view==="exec"&&PV.open)pvListUi()})}render();if(PV.open){const i=document.querySelector("[data-pvq]");if(i)try{i.focus()}catch(e){}}}
 function pvPin(a){const L=pvPins(),i=L.indexOf(a);if(i>=0)L.splice(i,1);else L.push(a);pvSetPins(L);
   const b=document.querySelector('[data-pvpin="'+a.replace(/"/g,"")+'"]');if(b){const on=i<0;b.setAttribute("aria-pressed",on);b.textContent=on?"\u2605":"\u2606"}
