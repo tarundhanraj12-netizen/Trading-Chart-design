@@ -10,13 +10,16 @@ subscribes to live prices for the journal's symbols and writes, in New York time
   trades.json      every 5 minutes: your closed trades of the last 21 days from the account's deal history
                    (positions of one symbol and side that were open at the same time, a scale-in, are one trade).
                    Market Desk's server.py adds each new one to the Journal.
+and keeps every 1m, 5m and 15m candle it gets in ~/TradingCharts/history/forex.db (23 Dec 2026, T-54), for Replay. In the
+background, when nothing else waits, it also fills that store back: 1m 30 days, 5m 180 days, 15m 365 days (or as far as
+cTrader has), and after a pause it fills the hole since the last candle kept. From then on the store only grows.
 Same format the JournalExporter cBot wrote, so the journal reads either one.
 
 Credentials stay on this Mac only, in ~/.sfp-openapi/credentials.json (readable by you only).
 They are typed in once with:  python3 live_feed.py --setup
 Standard Python only: nothing to install.
 """
-import base64, calendar, getpass, json, os, random, re, socket, ssl, struct, sys, time, traceback
+import base64, calendar, getpass, json, os, random, re, socket, sqlite3, ssl, struct, sys, time, traceback
 from datetime import datetime, timedelta, timezone
 
 HOME = os.path.expanduser("~")
@@ -24,6 +27,7 @@ CRED_DIR = os.path.join(HOME, ".sfp-openapi")
 CRED = os.path.join(CRED_DIR, "credentials.json")
 OUT = os.path.join(HOME, "TradingCharts", "live")
 DATA = os.path.join(HOME, "TradingCharts", "data_live")   # the saved price files (cBot export)
+HIST = os.path.join(HOME, "TradingCharts", "history", "forex.db")   # the candle store (T-54, marketdata/candle_store.py reads it)
 LOG = os.path.join(OUT, "live_feed.log")
 PORT = 5036
 HOSTS = {True: "live.ctraderapi.com", False: "demo.ctraderapi.com"}
@@ -55,6 +59,11 @@ MIN = {"m1": 3 * 86400, "m5": 2 * 86400, "m15": 3 * 86400}
 FILE_TF = {"m1": "1m", "m5": "5m", "m15": "15m"}
 # cTrader limits the time span of one trendbar request by period (M1 to M5: 3.5 days), so long spans are split.
 CHUNK = {M1: 3 * 86400, M5: 3 * 86400, M15: 28 * 86400}
+# 23 Dec 2026 (T-54): the candle store. How far back the background fill reaches, one request at a time when nothing else waits.
+BACK = {"m1": 30 * 86400, "m5": 180 * 86400, "m15": 365 * 86400}
+BACK_ORDER = ("m15", "m1", "m5")
+BACK_PACE = 0.5                      # seconds between fill requests (cTrader allows 5 history requests a second)
+BACK_EMPTY = 10 * 86400              # this much time with no candles at all = cTrader holds nothing older
 # 18 Dec 2026 (T-40): closed trades for the Journal, read from the account's deal history.
 DEALS_EVERY = 300                    # seconds between reads (and once on connect)
 DEALS_BACK = 21 * 86400              # how far back each read reaches
@@ -236,6 +245,58 @@ def merge(old, rows, keep_from):
     return [m[k] for k in sorted(m) if k >= keep_from]
 
 
+# ---------------------------------------------------------------- candle store (T-54)
+class Store:
+    """~/TradingCharts/history/forex.db, the same SQLite layout as marketdata/candle_store.py (which the server reads it with):
+    candles(sym, tf, t, o, h, l, c) with t in UTC seconds and prices in 1/100000 as cTrader sends them; meta(sym, tf, k, v)."""
+    def __init__(self, path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.db = sqlite3.connect(path, timeout=10)
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=NORMAL")
+        self.db.executescript(
+            "CREATE TABLE IF NOT EXISTS candles (sym TEXT NOT NULL, tf TEXT NOT NULL, t INTEGER NOT NULL,"
+            " o NUMERIC, h NUMERIC, l NUMERIC, c NUMERIC, PRIMARY KEY (sym, tf, t)) WITHOUT ROWID;"
+            "CREATE TABLE IF NOT EXISTS meta (sym TEXT NOT NULL, tf TEXT NOT NULL, k TEXT NOT NULL, v, PRIMARY KEY (sym, tf, k)) WITHOUT ROWID;")
+        self.ends = {}                # (sym, tf) -> [oldest t, newest t] held
+
+    def span(self, sym, tf):
+        if (sym, tf) not in self.ends:
+            r = self.db.execute("SELECT MIN(t), MAX(t) FROM candles WHERE sym=? AND tf=?", (sym, tf)).fetchone()
+            self.ends[(sym, tf)] = [r[0], r[1]] if r and r[0] is not None else [None, None]
+        return self.ends[(sym, tf)]
+
+    def put(self, sym, tf, rows, all_rows=False):
+        """Rows [[utc s, o, h, l, c], ...] (whole numbers). Unless all_rows, only candles outside what is held, and the
+        newest held one (it may have been the running candle), are written: the every-minute refresh writes a few rows."""
+        e = self.span(sym, tf)
+        if not all_rows and e[0] is not None:
+            rows = [r for r in rows if r[0] >= e[1] or r[0] < e[0]]
+        if not rows: return 0
+        with self.db:
+            self.db.executemany("INSERT OR REPLACE INTO candles VALUES (?,?,?,?,?,?,?)", [(sym, tf) + tuple(r) for r in rows])
+        lo, hi = min(r[0] for r in rows), max(r[0] for r in rows)
+        e[0] = lo if e[0] is None else min(e[0], lo)
+        e[1] = hi if e[1] is None else max(e[1], hi)
+        return len(rows)
+
+    def get(self, sym, tf, k, default=None):
+        r = self.db.execute("SELECT v FROM meta WHERE sym=? AND tf=? AND k=?", (sym, tf, k)).fetchone()
+        return r[0] if r else default
+
+    def set(self, sym, tf, k, v):
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO meta VALUES (?,?,?,?)", (sym, tf, k, v))
+
+
+def open_store():
+    try:
+        return Store(HIST)
+    except Exception as e:
+        log("Candle store not opened (%s): Replay history isn't kept this time" % e)
+        return None
+
+
 # ---------------------------------------------------------------- closed trades from deals (T-40)
 def _i(v, d=0):
     try: return int(v)
@@ -318,12 +379,18 @@ class Feed:
         self.last_deep = 0
         self.queue = []        # trendbar requests waiting (rate limit 5/s for history)
         self.last_req = 0
+        self.last_q = 0        # last request from the queue (the store's fill requests don't hold up live_bars.json)
         self.names = {}        # symbolId -> journal name (cTrader name for symbols the journal doesn't list)
         self.ccy = None        # account currency, e.g. USD or INR
         self.deals = {}        # dealId -> deal, for the read under way
         self.deal_wait = {}    # clientMsgId -> (from ms, to ms) of deal requests not answered yet
         self.deal_fail = False
         self.last_deals = 0
+        self.store = None            # T-54: every candle is kept here too (opened on connect)
+        self.back_wait = {}          # clientMsgId -> (symbolId, key, from s, to s) of the fill request under way
+        self.back_empty = {}         # (code, key) -> seconds of time answered with no candles in a row
+        self.back_done = set()       # (code, key) filled back as far as asked (or as cTrader has)
+        self.back_last = 0
 
     def send(self, pt, payload=None, mid=None):
         self.n += 1
@@ -361,6 +428,7 @@ class Feed:
             self.send(PT["ACC_AUTH"], {"ctidTraderAccountId": self.c["ctidTraderAccountId"], "accessToken": self.c["accessToken"]})
             self.wait(PT["ACC_AUTH_RES"])
         log("Connected to %s, account %s" % (host, self.c.get("accountNumber")))
+        if self.store is None: self.store = open_store()
         self.currency()
         self.symbols()
 
@@ -415,6 +483,11 @@ class Feed:
                     self.sym[int(s["symbolId"])]["digits"] = int(s["digits"])
         except Exception as e:
             log("Symbol digits not read (%s): using 5" % e)
+        if self.store:
+            try:
+                for s in self.sym.values(): self.store.set(s["code"], "", "digits", s["digits"])
+            except Exception as e:
+                log("Candle store: %s" % e)
         self.send(PT["SUB_SPOTS"], {"ctidTraderAccountId": acc, "symbolId": ids, "subscribeToSpotTimestamp": True})
         self.wait(PT["SUB_SPOTS_RES"])
         log("Live prices on for %d symbols: %s" % (len(ids), ", ".join(v["code"] for v in self.sym.values())))
@@ -480,6 +553,10 @@ class Feed:
             for per in (M1, M5, M15):
                 s["from"][KEY[per]] = reach(s["code"], KEY[per], t)
                 span = int((t - s["from"][KEY[per]]) * 1000) if deep else 86400000
+                if deep and self.store:                 # T-54: after a pause, also the hole since the newest candle kept
+                    newest = self.store.span(s["code"], KEY[per])[1]
+                    if newest is not None and t - BACK[KEY[per]] < newest < t - span / 1000:
+                        span = int((t - newest + STEP[per]) * 1000)
                 to, frm = now + 60000, now - span
                 while to > frm:
                     a = max(frm, to - CHUNK[per] * 1000)
@@ -489,7 +566,47 @@ class Feed:
         self.last_bars = time.time()
         if deep: self.last_deep = self.last_bars
 
-    # ---------------- incoming
+    # ---------------- the candle store's background fill (T-54)
+    def next_back(self):
+        """Asks for the next span the store lacks: per timeframe (BACK_ORDER) and symbol, 3 days (1m, 5m) or 28 days (15m)
+        older than the oldest candle kept, until BACK is reached or cTrader has nothing older. Returns False when all is done."""
+        now = time.time()
+        for key in BACK_ORDER:
+            per = {v: k for k, v in KEY.items()}[key]
+            for sid, s in self.sym.items():
+                code = s["code"]
+                if (code, key) in self.back_done: continue
+                if self.store.get(code, key, "floor") is not None:
+                    self.back_done.add((code, key)); continue
+                oldest = self.store.span(code, key)[0]
+                b = self.store.get(code, key, "back") or oldest
+                if b is None: continue           # nothing kept yet: the first refresh comes first
+                b = min(int(b), oldest if oldest is not None else int(b))
+                target = now - BACK[key]
+                if b <= target:
+                    self.back_done.add((code, key)); continue
+                a = int(max(target, b - CHUNK[per]))
+                self.n += 1
+                mid = "back%d" % self.n
+                self.back_wait[mid] = (sid, key, a, b)
+                self.send(PT["TRENDBARS"], {"ctidTraderAccountId": self.c["ctidTraderAccountId"], "symbolId": sid, "period": per,
+                                            "fromTimestamp": a * 1000, "toTimestamp": b * 1000}, mid)
+                self.back_last = self.last_req = time.time()
+                return True
+        return False
+
+    def got_back(self, s, key, span, whole):
+        code, a, b = s["code"], span[2], span[3]
+        self.store.set(code, key, "back", a)
+        if whole:
+            self.back_empty[(code, key)] = 0
+            return
+        self.back_empty[(code, key)] = self.back_empty.get((code, key), 0) + (b - a)
+        if self.back_empty[(code, key)] >= BACK_EMPTY:  # nothing for 10 days: cTrader holds nothing older
+            self.store.set(code, key, "floor", a)
+            self.back_done.add((code, key))
+            log("Candle store: %s %s goes back to %s" % (code, key, nys(self.store.span(code, key)[0] or b)))
+
     def handle(self, pt, p, mid=None):
         if pt == PT["DEALS_RES"]:
             self.got_deals(p, mid)
@@ -505,16 +622,32 @@ class Feed:
             s["t"] = ts
             if p.get("bid") is not None: self.tick(s, s["bid"], ts)
             self.dirty = True
+        elif pt in (PT["OA_ERROR"], PT["ERROR"]) and mid in self.back_wait:
+            sid, key, a, b = self.back_wait.pop(mid)
+            s = self.sym.get(sid)
+            if s: self.back_done.add((s["code"], key))
+            log("Candle store: cTrader gave no %s candles for %s before %s (%s %s)" % (key, s and s["code"], nys(b),
+                p.get("errorCode"), p.get("description", "")))
         elif pt == PT["TRENDBARS_RES"]:
             s = self.sym.get(int(p.get("symbolId", -1)))
             per = int(p.get("period", 0))
             if not s or per not in STEP: return
-            rows = []
+            rows, whole = [], []
             for b in p.get("trendbar") or []:
                 lo = int(b.get("low", 0))
-                rows.append([int(b["utcTimestampInMinutes"]) * 60, (lo + int(b.get("deltaOpen", 0))) / 1e5,
-                             (lo + int(b.get("deltaHigh", 0))) / 1e5, lo / 1e5, (lo + int(b.get("deltaClose", 0))) / 1e5])
+                t = int(b["utcTimestampInMinutes"]) * 60
+                o, h, c = lo + int(b.get("deltaOpen", 0)), lo + int(b.get("deltaHigh", 0)), lo + int(b.get("deltaClose", 0))
+                rows.append([t, o / 1e5, h / 1e5, lo / 1e5, c / 1e5])
+                whole.append([t, o, h, lo, c])
             key = KEY[per]
+            back = self.back_wait.pop(mid, None) if mid else None
+            if self.store:
+                try:
+                    self.store.put(s["code"], key, whole, all_rows=back is not None)
+                    if back: self.got_back(s, key, back, whole)
+                except Exception as e:
+                    log("Candle store: %s" % e)
+            if back: return                     # older than what live_bars.json holds: only for the store
             s[key] = merge(s[key], rows, s["from"].get(key, time.time() - KEEP[key]))
             self.dirty = True
         elif pt == PT["HEARTBEAT"]:
@@ -575,7 +708,11 @@ class Feed:
             if now - last_hb >= 10:
                 self.send(PT["HEARTBEAT"]); last_hb = now
             if self.queue and now - self.last_req >= 0.3:
-                self.send(PT["TRENDBARS"], self.queue.pop(0)); self.last_req = now
+                self.send(PT["TRENDBARS"], self.queue.pop(0)); self.last_req = self.last_q = now
+            elif self.store and not self.queue and now - self.last_req >= BACK_PACE:
+                if self.back_wait and now - self.back_last > 30:      # no answer: ask again later
+                    self.back_wait = {}
+                if not self.back_wait: self.next_back()
             if now - self.last_deep >= DEEP_EVERY:
                 self.ask_bars(deep=True)
             elif now - self.last_bars >= BARS_EVERY and not self.queue:
@@ -585,7 +722,7 @@ class Feed:
                 self.ask_deals()
             if self.dirty and now - self.last_write >= WRITE_EVERY:
                 self.write_live(); self.dirty = False; self.last_write = now
-            if not self.queue and self.last_bars > bars_written and now - self.last_req > 2:
+            if not self.queue and self.last_bars > bars_written and now - self.last_q > 2:
                 self.write_bars(); bars_written = now
             if self.c.get("expiresAt") and self.c["expiresAt"] - now < 3 * 86400 and self.c.get("refreshToken"):
                 try: self.refresh()
@@ -661,6 +798,9 @@ if __name__ == "__main__":
     if "--out" in a: OUT = a[a.index("--out") + 1]
     if "--cred" in a: CRED = a[a.index("--cred") + 1]; CRED_DIR = os.path.dirname(CRED)
     if "--data" in a: DATA = a[a.index("--data") + 1]
+    if "--history" in a: HIST = a[a.index("--history") + 1]
+    if "--test-back" in a:                # days of 1m, 5m, 15m the store's fill reaches back (tests)
+        BACK.update(zip(("m1", "m5", "m15"), (float(x) * 86400 for x in a[a.index("--test-back") + 1].split(","))))
     try:
         setup() if "--setup" in a else main()
     except KeyboardInterrupt:

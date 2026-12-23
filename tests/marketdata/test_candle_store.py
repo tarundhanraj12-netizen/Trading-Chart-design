@@ -1,0 +1,300 @@
+"""Tests for marketdata/candle_store.py and GET /api/history in mac-app/server.py (T-54, 23 Dec 2026).
+
+A fake Hyperliquid answers instead of the real one, and every store is a temporary file (nothing goes over the network or into ~).
+
+    python3 -m unittest discover -s tests/marketdata -v
+"""
+import datetime, importlib.util, json, os, shutil, sys, tempfile, threading, unittest, urllib.request, warnings
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+def load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, rel))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+CS = load("cs_under_test", "marketdata/candle_store.py")
+HL = load("hl_for_store", "marketdata/hyperliquid.py")
+LF = load("lf_for_store", "live-feed/live_feed.py")
+from test_hyperliquid import Fake, FakeBinance  # noqa: E402  the same fake Hyperliquid as the perps tests
+
+DAY = 86400
+
+
+def utc(*a):
+    return int(datetime.datetime(*a, tzinfo=datetime.timezone.utc).timestamp())
+
+
+class Clock:
+    def __init__(self, t): self.t = t
+    def __call__(self): return self.t
+
+
+class Tmp(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter("ignore", ResourceWarning)     # stores are left open, as the server does
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+
+class StoreBasics(Tmp):
+    def test_put_replaces_by_time_and_reads_in_order(self):
+        s = CS.Store(os.path.join(self.tmp, "x", "perps.db"))
+        s.put("BTC", "m1", [[120, 3, 4, 2, 3.5], [60, 1, 2, 0.5, 1.5]])
+        s.put("BTC", "m1", [[120, 3, 5, 1, 4.5]])
+        self.assertEqual(s.rows("BTC", "m1"), [[60, 1, 2, 0.5, 1.5], [120, 3, 5, 1, 4.5]])
+        self.assertEqual(s.span("BTC", "m1"), (60, 120, 2))
+        self.assertEqual(s.span("ETH", "m1"), (None, None, 0))
+        s.set("BTC", "m1", "back", 60)
+        self.assertEqual(s.get("BTC", "m1", "back"), 60)
+        self.assertEqual(s.get("BTC", "m5", "back", "none"), "none")
+
+    def test_another_process_can_read_while_one_writes(self):
+        p = os.path.join(self.tmp, "forex.db")
+        w = CS.Store(p)
+        w.put("EURUSD", "m1", [[60, 1, 2, 0, 1]])
+        r = CS.Store(p, readonly=True)
+        w.put("EURUSD", "m1", [[120, 1, 2, 0, 1]])
+        self.assertEqual(r.span("EURUSD", "m1")[2], 2)
+        with self.assertRaises(Exception):
+            r.put("EURUSD", "m1", [[180, 1, 2, 0, 1]])
+
+    def test_new_york_time_and_daylight_saving(self):
+        self.assertEqual(CS.ny_wall(utc(2026, 12, 15, 13, 0)), utc(2026, 12, 15, 8, 0))      # winter: 5 hours
+        self.assertEqual(CS.ny_wall(utc(2026, 7, 15, 12, 0)), utc(2026, 7, 15, 8, 0))        # summer: 4 hours
+        self.assertEqual(CS.ny_wall(utc(2026, 3, 8, 7, 0)), utc(2026, 3, 8, 3, 0))           # clocks go forward at 07:00 UTC
+        self.assertEqual(CS.ny_wall(utc(2026, 11, 1, 5, 59)), utc(2026, 11, 1, 1, 59))
+        self.assertEqual(CS.ny_wall(utc(2026, 11, 1, 6, 0)), utc(2026, 11, 1, 1, 0))         # and back at 06:00 UTC
+        for t in range(utc(2026, 1, 1), utc(2027, 1, 1), 3 * 3607):                            # the same as hyperliquid.py's rule
+            self.assertEqual(CS.ny_wall(t), HL.ny_wall(t))
+
+    def test_to_app_merges_the_repeated_hour(self):
+        a = utc(2026, 11, 1, 5, 0)
+        rows = CS.to_app([[a, 1, 2, 0, 1], [a + 3600, 1, 3, 0.5, 2]], "h1")
+        self.assertEqual(rows, [[utc(2026, 11, 1, 1, 0), 1, 3, 0, 2]])
+        self.assertEqual(CS.to_app([[a, 100000, 200000, 50000, 150000]], "d1", 100000, 5), [[a, 1.0, 2.0, 0.5, 1.5]])
+
+
+class Answer(Tmp):
+    def test_forex_from_the_live_feeds_store(self):
+        LF.HIST = os.path.join(self.tmp, "forex.db")
+        w = LF.Store(LF.HIST)
+        w.set("EURUSD", "", "digits", 5)
+        w.set("NQ", "", "digits", 1)
+        now = utc(2026, 12, 15, 13, 0)
+        w.put("EURUSD", "m1", [[now - 40 * DAY, 108000, 108010, 107990, 108005], [now - 60, 108123, 108130, 108100, 108111]])
+        w.put("EURUSD", "m15", [[now - 300 * DAY, 107000, 107010, 106990, 107005], [now - 900, 108000, 108010, 107990, 108005]])
+        w.put("NQ", "m5", [[now - 300, 2608050000, 2608100000, 2608000000, 2608060000]])
+        h = CS.History(self.tmp)
+        a = h.answer("EURUSD")
+        self.assertEqual(a["tfs"]["m1"], [[CS.ny_wall(now - 60), 1.08123, 1.0813, 1.081, 1.08111]])   # 30 days at most
+        self.assertEqual(len(a["tfs"]["m15"]), 2)
+        self.assertEqual(a["held"]["m1"], [now - 40 * DAY, now - 60, 2])
+        self.assertNotIn("m5", a["tfs"])
+        self.assertEqual(h.answer("NQ")["tfs"]["m5"], [[CS.ny_wall(now - 300), 26080.5, 26081.0, 26080.0, 26080.6]])
+        self.assertEqual(h.answer("GBPUSD")["tfs"], {})
+
+    def test_nothing_kept_yet(self):
+        h = CS.History(os.path.join(self.tmp, "none"))
+        self.assertEqual(h.answer("EURUSD"), {"sym": "EURUSD", "tfs": {}, "held": {}})
+        self.assertEqual(h.answer("HL:BTC")["tfs"], {})
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "none")))
+        with self.assertRaises(ValueError):
+            h.answer("")
+
+    def test_perps_every_timeframe(self):
+        s = CS.Store(os.path.join(self.tmp, "perps.db"))
+        now = utc(2026, 12, 15, 13, 0)
+        for tf, st in CS.STEP.items():
+            s.put("xyz:XYZ100", tf, [[now - st, 25000.5, 25010, 24990, 25001.25]])
+        a = CS.History(self.tmp).answer("HL:xyz:XYZ100")
+        self.assertEqual(sorted(a["tfs"]), sorted(CS.STEP))
+        self.assertEqual(a["tfs"]["m15"], [[CS.ny_wall(now - 900), 25000.5, 25010, 24990, 25001.25]])
+        self.assertEqual(a["tfs"]["d1"], [[now - DAY, 25000.5, 25010, 24990, 25001.25]])
+
+
+class Collector(Tmp):
+    """The collector reads from the source the chart uses (marketdata/perps.py): Binance for BTC and ETH, Hyperliquid for the rest."""
+    def make(self, t=None, share=CS.SHARE):
+        load("md_server_pkg_for_store", "mac-app/server.py")          # registers the marketdata package, as the server does
+        hlm, bnm, pm = (sys.modules["marketdata." + n] for n in ("hyperliquid", "binance", "perps"))
+        self.clock = Clock(t or utc(2026, 12, 15, 13, 0, 30))
+        self.fake, self.bget = Fake(self.clock), FakeBinance(self.clock)
+        self.hl = hlm.Hyperliquid(post=self.fake, clock=self.clock)
+        self.bn = bnm.Binance(get=self.bget, clock=self.clock)
+        self.p = pm.Perps(self.hl, self.bn)
+        self.store = CS.Store(os.path.join(self.tmp, "perps.db"))
+        self.c = CS.PerpsCollector(self.p, self.store, clock=self.clock, share=share)
+        return self.c
+
+    def reads(self):
+        return [(b["req"]["coin"], b["req"]["interval"], b["req"]["startTime"] // 1000) for b in self.fake.calls if b["type"] == "candleSnapshot"]
+
+    def klines(self):
+        return [(c[1]["interval"], c[1]["startTime"] // 1000) for c in self.bget.calls if c[0] == "/fapi/v1/klines"]
+
+    def until_done(self, n=200):
+        for _ in range(n):
+            ok, made = self.c.run_once()
+            if ok and not made:
+                return
+            if not ok:
+                self.clock.t += 61
+        raise AssertionError("still reading")
+
+    def test_nothing_opened_nothing_read(self):
+        c = self.make()
+        self.assertEqual(c.run_once(), (True, 0))
+        self.assertEqual(self.reads() + self.klines(), [])
+
+    def test_hyperliquid_coin_is_filled_back_to_its_limit(self):
+        c = self.make(share=10 ** 6)
+        c.opened("xyz:TSLA")
+        self.until_done()
+        R = self.reads()
+        self.assertEqual(sorted(r[1] for r in R), sorted(["1m", "5m", "15m", "1h", "4h", "1d"]))
+        for coin, iv, start in R:
+            self.assertEqual(start, int(self.clock() - 5000 * CS.STEP[{"1m": "m1", "5m": "m5", "15m": "m15", "1h": "h1", "4h": "h4", "1d": "d1"}[iv]]))
+        self.assertEqual(self.store.span("xyz:TSLA", "m1")[2], 5000)
+        self.assertGreater(self.store.span("xyz:TSLA", "m15")[1] - self.store.span("xyz:TSLA", "m15")[0], 52 * DAY)
+        self.assertEqual(self.klines(), [])
+        self.assertEqual(c.kept(), ["xyz:TSLA"])
+        self.fake.calls.clear()
+        self.clock.t += 600
+        self.assertEqual(c.run_once(), (True, 0))           # nothing more until the hour is up
+
+    def test_binance_coin_is_filled_back_to_the_window(self):
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        self.until_done()
+        self.assertEqual(self.reads(), [])                  # crypto comes from Binance only
+        now = self.clock()
+        for tf in ("m1", "m5", "m15"):
+            a, b, n = self.store.span("BTC", tf)
+            self.assertLessEqual(a, now - CS.WINDOW[tf] * DAY + CS.STEP[tf], tf)
+            self.assertEqual(n, (b - a) // CS.STEP[tf] + 1, tf + ": no hole")
+            self.assertTrue(self.store.get("BTC", tf, "done"))
+        self.assertGreater(self.store.span("BTC", "m1")[2], 30 * 1440 - 2)
+
+    def test_catch_up_starts_at_the_newest_candle_and_the_store_grows(self):
+        c = self.make(share=10 ** 6)
+        c.opened("xyz:TSLA")
+        self.until_done()
+        n0, new0 = self.store.span("xyz:TSLA", "m1")[2], self.store.span("xyz:TSLA", "m1")[1]
+        self.fake.calls.clear()
+        self.clock.t += 2 * 3600
+        self.until_done()
+        m1 = [r for r in self.reads() if r[1] == "1m"][0]
+        self.assertEqual(m1[2], new0)
+        self.assertEqual(self.store.span("xyz:TSLA", "m1")[2], n0 + 120)      # nothing dropped: the store keeps growing
+        self.fake.calls.clear()
+        self.clock.t += 4 * DAY                               # the server was off: only Hyperliquid's latest 5000 can be read
+        self.until_done()
+        m1 = [r for r in self.reads() if r[1] == "1m"][0]
+        self.assertEqual(m1[2], int(self.clock() - 5000 * 60))
+
+    def test_the_budget_share_comes_first(self):
+        c = self.make(share=0.12)                              # 108 of Hyperliquid's 900
+        c.opened("xyz:TSLA")
+        ok, made = c.run_once()
+        self.assertFalse(ok)
+        self.assertEqual(len(self.reads()), 1)
+        self.assertLessEqual(sum(w for _, w in self.hl.spent), 108)
+        self.clock.t += 61
+        c.run_once()
+        self.assertEqual(len(self.reads()), 2)
+
+    def test_binance_failure_reads_from_hyperliquid_meanwhile(self):
+        c = self.make(share=10 ** 6)
+        self.bn.symbols()
+        self.bget.down = True
+        c.opened("BTC")
+        c.run_once()                                          # the first read fails; Binance is counted down for 5 minutes
+        c.run_once()
+        self.assertTrue(self.reads())                         # then the coin is read from Hyperliquid
+        self.assertTrue(all(r[0] == "BTC" for r in self.reads()))
+
+    def test_a_coin_that_fails_does_not_stop_the_others(self):
+        c = self.make(share=10 ** 6)
+        real = self.fake.__call__
+
+        def post(body):
+            if body.get("req", {}).get("coin") == "xyz:BAD":
+                raise OSError("unknown coin")
+            return real(body)
+        self.hl.post = post
+        c.opened("xyz:BAD"); c.opened("xyz:AAPL")
+        self.until_done()
+        self.assertEqual(self.store.span("xyz:AAPL", "h1")[2], 5000)
+        self.assertEqual(self.store.span("xyz:BAD", "h1")[2], 0)
+        self.assertIn("xyz:BAD", c.err)
+        n = len(self.fake.calls)
+        c.run_once()
+        self.assertEqual(len(self.fake.calls), n)            # and it isn't asked again for 10 minutes
+
+    def test_a_coin_not_opened_for_30_days_is_left(self):
+        c = self.make(share=10 ** 6)
+        c.opened("xyz:TSLA")
+        c.run_once()
+        self.clock.t += 31 * DAY
+        self.assertEqual(c.kept(), [])
+
+    def test_does_not_hold_the_charts_lock_while_reading(self):
+        c = self.make(share=10 ** 6)
+        seen = []
+        real = self.fake.__call__
+
+        def post(body):
+            got = self.hl.lock.acquire(blocking=False)
+            seen.append(got)
+            if got: self.hl.lock.release()
+            return real(body)
+        self.hl.post = post
+        c.opened("xyz:TSLA")
+        t = threading.Thread(target=c.run_once); t.start(); t.join(30)
+        self.assertTrue(seen and all(seen))
+
+
+class Api(Tmp):
+    def test_history_route(self):
+        os.environ["MD_HISTORY_DIR"] = self.tmp
+        os.environ["MD_PERPS_OFF"] = "1"
+        try:
+            CS2 = load("cs_env", "marketdata/candle_store.py")
+            self.assertEqual(CS2.DIR, self.tmp)
+            srv = load("md_server_history", "mac-app/server.py")
+        finally:
+            del os.environ["MD_HISTORY_DIR"], os.environ["MD_PERPS_OFF"]
+        s = CS.Store(os.path.join(self.tmp, "perps.db"))
+        s.put("BTC", "m5", [[utc(2026, 12, 15, 13, 0), 1, 2, 0.5, 1.5]])
+        httpd = srv.ThreadingHTTPServer(("127.0.0.1", 0), srv.H)
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            def get(q):
+                req = urllib.request.Request("http://127.0.0.1:%d/api/history?%s" % (port, q))
+                try:
+                    with urllib.request.urlopen(req, timeout=10) as r:
+                        return r.status, json.loads(r.read())
+                except urllib.error.HTTPError as e:
+                    return e.code, json.loads(e.read())
+            code, j = get("sym=HL%3ABTC")
+            self.assertEqual(code, 200)
+            self.assertEqual(j["tfs"]["m5"], [[utc(2026, 12, 15, 8, 0), 1, 2, 0.5, 1.5]])
+            code, j = get("sym=EURUSD")
+            self.assertEqual((code, j["tfs"]), (200, {}))
+            code, j = get("sym=")
+            self.assertEqual(code, 400)
+            self.assertIsNone(srv.HIST_PERPS)          # without the perps source nothing is collected
+        finally:
+            httpd.shutdown(); httpd.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
