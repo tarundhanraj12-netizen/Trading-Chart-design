@@ -42,7 +42,7 @@ function stub(w){w.fetch=u=>{u=String(u);calls.push(u);const ans=(c,j)=>Promise.
   ok((await find("tesla"))[0]==="Tesla","B5 a stock by its company name");
   await find("");
   await P.click(P.$('#side .pvls [data-exsym="HL:xyz:XYZ100"]'));await sleep(300);await P.settle();
-  ok(P.w.localStorage.getItem("sfpExSym")==="HL:xyz:XYZ100"&&calls.includes("/api/perps/chart?coin=xyz%3AXYZ100"),"C1 the Nasdaq 100 opens from its own coin, xyz:XYZ100",calls.filter(u=>/chart/.test(u)));
+  ok(P.w.localStorage.getItem("sfpExSym")==="HL:xyz:XYZ100"&&!calls.includes("/api/perps/chart?coin=xyz%3AXYZ100"),"C1 the Nasdaq 100 opens from his US100 files, not the server (M38)",calls.filter(u=>/chart/.test(u)));
   ok(P.$(".tbas b").textContent==="Nasdaq 100 perp"&&P.$(".tbas small").textContent==="Perp","C2 toolbar: Nasdaq 100 perp",P.$(".tbas").textContent);
   ok(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"] .mkn').textContent==="Nasdaq 100"&&!/xyz|Hyperliquid/.test(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"]').title),"C3 its row says Nasdaq 100; its tooltip names no company",P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"]').title);
   {const ic=P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"] .mks');ok(ic&&/100/.test(ic.textContent),"C4 its icon is US100's (flag and 100), since M37",ic&&ic.outerHTML.slice(0,120))}

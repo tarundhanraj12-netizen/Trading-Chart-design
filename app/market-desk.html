@@ -1679,8 +1679,8 @@ function beActive(a,mon){const fs=desk&&desk.fs,s0=add(mon,-1),s1=add(mon,5);if(
   return W.map(w=>Object.assign(w,{a:toDT(w.s),b:toDT(w.e)}))}
 function activeHtml(a,mon){const W=beActive(a,mon);const head='<span>Be active <em class="m">ET \u00b7 30 minutes before each medium or high impact release</em></span>';
   if(W==null)return '<div class="fld bact">'+head+'<p class="m">'+(desk&&desk.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar.")+'</p></div>';
-  if(W.out)return '<div class="fld bact">'+head+'<p class="m"><b>Out this week</b> \u00b7 no medium or high impact '+esc(W.out)+' news, so no '+esc(a)+' trades.</p></div>';
-  if(!W.length)return '<div class="fld bact">'+head+'<p class="m">No medium or high impact releases for '+esc(a)+' this week.</p></div>';
+  if(W.out)return '<div class="fld bact">'+head+'<p class="m"><b>Out this week</b> \u00b7 no medium or high impact '+esc(W.out)+' news, so no '+esc(mkName(a))+' trades.</p></div>';
+  if(!W.length)return '<div class="fld bact">'+head+'<p class="m">No medium or high impact releases for '+esc(mkName(a))+' this week.</p></div>';
   const now=ecNowNY(),nowM=now?(dt(now.slice(0,10)).getTime()-dt(add(mon,-1)).getTime())/6e4+(+now.slice(11,13))*60+(+now.slice(14,16)):-1;let nextDone=false;
   const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   return '<div class="fld bact">'+head+'<ul>'+W.map(w=>{const live=nowM>=w.s&&nowM<=w.e,past=nowM>w.e,nx=!live&&!past&&!nextDone;if(nx)nextDone=true;
@@ -1851,13 +1851,13 @@ function exBpPln(wk){const P=plans(wk),prof={low:"Low formed",high:"High formed"
   L.sort((a,b)=>(a===EX.sym?-1:b===EX.sym?1:0));
   if(!L.length)return exBpEmpty('<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',"No plan on the Week tab for this week yet");
   return '<div class="ebn"><span>This week’s plan from the Week tab</span>'+exBpGo("Open the Week tab","plan")+'</div><table class="ebtb"><thead><tr><th>Symbol</th><th>Bias</th><th>Daily</th><th>Weekly profile</th><th>Plan</th></tr></thead><tbody>'+
-    L.map(a=>{const p=P[a],b=p.bias;return '<tr'+(a===EX.sym?' class="on"':"")+'><td class="sy">'+(p.star?'<span class="mu" title="Starred">★ </span>':"")+esc(a)+'</td><td class="'+(b==="long"?"up":b==="short"?"dn":"mu")+'">'+(b==="long"?"Long":b==="short"?"Short":b==="wait"?"Wait":"Not set")+'</td>'+
+    L.map(a=>{const p=P[a],b=p.bias;return '<tr'+(a===EX.sym?' class="on"':"")+'><td class="sy">'+(p.star?'<span class="mu" title="Starred">★ </span>':"")+esc(mkName(a))+'</td><td class="'+(b==="long"?"up":b==="short"?"dn":"mu")+'">'+(b==="long"?"Long":b==="short"?"Short":b==="wait"?"Wait":"Not set")+'</td>'+
       '<td class="mu">'+(p.gDaily===true?"Agrees":p.gDaily===false?"Disagrees":"Not read")+'</td><td>'+esc(prof[p.wprof]||"Not formed yet")+'</td><td class="nt">'+esc(p.plan||"")+'</td></tr>'}).join("")+'</tbody></table>'}
 function exBpNws(wk){const a=EX.sym,cur=new Set(["USD"].concat((EC_OWN[a]||"").split(" ").filter(Boolean))),today=nyToday(),last=add(wk,4);
   const NEWS=desk&&desk.fs?EC.news:(EC.cw&&EC.cw[add(wk,-1)]?EC.cw[add(wk,-1)].news:null);if(desk&&desk.fs&&!EC.news&&!EC.loading)ecLoad(false);
   if(!NEWS)return exBpEmpty('<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',EC.loading?"Reading the calendar…":"The calendar hasn’t loaded yet");
   const L=NEWS.map(ecCsv).filter(c=>c[0]&&c[0].slice(0,10)>=wk&&c[0].slice(0,10)<=last&&(c[3]==="High"||c[3]==="Medium")&&cur.has(c[2])).sort((x,y)=>(x[0]+x[1]<y[0]+y[1]?-1:1));
-  const head='<div class="ebn"><span>'+esc(a)+' · medium and high releases this week · '+esc([...cur].join(", "))+' · ET</span>'+exBpGo("Open the Calendar","cal")+'</div>';
+  const head='<div class="ebn"><span>'+esc(mkName(a))+' · medium and high releases this week · '+esc([...cur].join(", "))+' · ET</span>'+exBpGo("Open the Calendar","cal")+'</div>';
   if(!L.length)return head+exBpEmpty('<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',"No medium or high releases for "+a+" this week");
   return head+'<table class="ebtb"><thead><tr><th>Day</th><th>Time</th><th>Currency</th><th>Impact</th><th>Event</th><th class="r">Actual</th><th class="r">Forecast</th><th class="r">Previous</th></tr></thead><tbody>'+
     L.map(c=>{const d=c[0].slice(0,10);return '<tr'+(d===today?' class="on"':"")+'><td>'+exBpDay(d)+(d===today?' <span class="mu">· today</span>':"")+'</td><td>'+esc(c[1]||"All day")+'</td><td>'+esc(c[2])+'</td><td class="'+(c[3]==="High"?"hi":"md")+'">'+esc(c[3])+'</td><td class="sy">'+esc(c[4]||"")+'</td><td class="r">'+esc(c[7]||"—")+'</td><td class="r mu">'+esc(c[5]||"—")+'</td><td class="r mu">'+esc(c[6]||"—")+'</td></tr>'}).join("")+'</tbody></table>'}
@@ -1891,7 +1891,7 @@ const mdBias=(r,strip)=>r.bias?'<i class="mkb '+(r.bias==="short"?"sh":"lg")+(st
 function mdWlCard(){const L=mdWlAll();
   return'<section class="mkc" aria-label="Markets"><div class="mkh"><span>MARKETS</span></div><div class="mkl">'+L.map(r=>{const on=r.a===EX.sym;
     return'<button type="button" class="mkr'+(on?" on":"")+'" data-exsym="'+esc(r.a)+'" data-mk="'+esc(r.a)+'" title="'+esc(r.tip)+'" aria-label="'+esc(r.tip)+'"'+(on?' aria-current="true"':"")+'>'+mdSym(r.a,16,on?"var(--sel)":"var(--card)")+
-      '<span class="mkn">'+esc(r.a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}).join("")+'</div>'+pvSec()+'<div class="mkd"></div></section>'}/* MARKET DESK M35: PERPS section */
+      '<span class="mkn">'+esc(mkName(r.a))+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}).join("")+'</div>'+pvSec()+'<div class="mkd"></div></section>'}/* MARKET DESK M35: PERPS section */
 function mdWlStrip(){const L=mdWlAll();
   return'<span class="lslab">MARKETS</span><div class="lsmk" role="group" aria-label="Markets">'+L.map(r=>{const on=r.a===EX.sym;
     return'<button type="button" class="lsm'+(on?" on":"")+'" data-exsym="'+esc(r.a)+'" data-mk="'+esc(r.a)+'" title="'+esc(r.tip)+'" aria-label="'+esc(r.tip)+'"'+(on?' aria-current="true"':"")+'>'+(MDIX[r.a]?mdFlag("US",16):mdSym(r.a,16,on?"var(--sel)":"var(--card)"))+'<span class="lsc">'+esc(mdCode(r.a))+'</span>'+mdBias(r,true)+'</button>'}).join("")+'</div>'+pvStrip()}/* MARKET DESK M35 */
@@ -1934,17 +1934,17 @@ function mdFlow(a){const wk=weekOf(nyToday()),p=plans(wk)[a]||{},c=p.chk||{},
   /* MARKET DESK M10d: desk-only week (every trade from deskTrades(), none in the Journal) -> Execution and Review open the Review tab */const dOnly=T.length>0&&T.every(t=>t.desk===true);
   const cur=L.findIndex(x=>!x[1]);return L.map((x,i)=>({n:i+1,t:x[0],st:x[1]?"done":i===cur?"cur":"open",sub:x[2],go:i>=3&&dOnly?"review":"week"}))}
 const MD_ST={done:"done",cur:"next step",open:"open"};
-const mdFlowTip=(a,x)=>x.n+" \u00b7 "+x.t+": "+MD_ST[x.st]+" \u00b7 "+x.sub+" \u00b7 "+(x.go==="review"?"opens the Review tab (this week)":"opens "+a+" in the Journal (this week)");
+const mdFlowTip=(a,x)=>x.n+" \u00b7 "+x.t+": "+MD_ST[x.st]+" \u00b7 "+x.sub+" \u00b7 "+(x.go==="review"?"opens the Review tab (this week)":"opens "+mkName(a)+" in the Journal (this week)");
 const mdFlowSig=(a,L)=>a+"|"+L.map(x=>x.st+":"+x.sub+":"+x.go).join("|");let MDFS="";
 function mdFlowRows(a,L){return L.map(x=>'<button type="button" class="mdwr '+x.st+'" data-mdgo="'+x.go+'" data-mda="'+esc(a)+'" data-mdstep="'+x.n+'" title="'+esc(mdFlowTip(a,x))+'" aria-label="'+esc(mdFlowTip(a,x))+'"'+(x.st==="cur"?' aria-current="step"':"")+'>'+
   '<span class="mdwt"><b>'+esc(x.t)+'</b><small>'+esc(x.sub)+'</small></span><span class="mdwm" aria-hidden="true">'+(x.st==="done"?mdLi("check",12,2.4):"")+'</span></button>').join("")}
 function mdFlowStripRows(a,L){return L.map(x=>'<button type="button" class="lsf '+x.st+'" data-mdgo="'+x.go+'" data-mda="'+esc(a)+'" data-mdstep="'+x.n+'" title="'+esc(mdFlowTip(a,x))+'" aria-label="'+esc(mdFlowTip(a,x))+'"'+(x.st==="cur"?' aria-current="step"':"")+'>'+
   '<i aria-hidden="true">'+(x.st==="done"?mdLi("check",12,2.4):x.n)+'</i></button>').join("")}
 function mdFlowCard(){const a=EX.sym||"",L=mdFlow(a);MDFS=mdFlowSig(a,L);
-  return'<section class="mdwf" aria-label="Workflow"><div class="mdwh"><span>WORKFLOW \u00b7 '+esc(a)+'</span></div><div class="mdwl" data-mdflow="card">'+mdFlowRows(a,L)+'</div></section>'}
+  return'<section class="mdwf" aria-label="Workflow"><div class="mdwh"><span>WORKFLOW \u00b7 '+esc(mkName(a))+'</span></div><div class="mdwl" data-mdflow="card">'+mdFlowRows(a,L)+'</div></section>'}
 /* quick links: real destinations only. Three use the top bar's data-view-go; "New journal entry" opens the Journal like the rows plus the newtrade form */
 const MD_QL=[["pen","New journal entry","opens the Journal on this week with a new trade for "],["plan","Weekly plan","opens the Week tab","plan"],["calendar","News calendar","opens the Calendar tab","cal"],["studies","Study library","opens the Studies tab","study"]];
-const mdQlAttr=(q,a)=>(q[3]?'data-view-go="'+q[3]+'"':'data-mdgo="week" data-mda="'+esc(a)+'" data-mdnew="1"')+' title="'+esc(q[1]+": "+q[2]+(q[3]?"":a))+'" aria-label="'+esc(q[1]+": "+q[2]+(q[3]?"":a))+'"';
+const mdQlAttr=(q,a)=>(q[3]?'data-view-go="'+q[3]+'"':'data-mdgo="week" data-mda="'+esc(a)+'" data-mdnew="1"')+' title="'+esc(q[1]+": "+q[2]+(q[3]?"":mkName(a)))+'" aria-label="'+esc(q[1]+": "+q[2]+(q[3]?"":mkName(a)))+'"';
 function mdLinksCard(){const a=EX.sym||"";
   return'<section class="mdql" aria-label="Quick links"><div class="mdwh"><span>QUICK LINKS</span></div><div class="mdqx">'+MD_QL.map(q=>'<button type="button" class="mdqr" '+mdQlAttr(q,a)+'>'+mdLi(q[0])+'<span>'+esc(q[1])+'</span></button>').join("")+'</div></section>'}
 /* strip groups: FLOW (numbered state circles) and LINKS (icons) between MARKETS and the calendar / backup buttons */
@@ -1982,7 +1982,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
     return'<button type="button" role="option" aria-selected="'+(a===EX.sym)+'" class="exlr exasr'+(a===EX.sym?" on":"")+'" data-exsym="'+esc(a)+'"><i class="dot '+(g?(g.ny?"ny":"ld"):"")+'" title="'+(g?(g.ny?"Suggested session: New York":"Suggested session: London"):"")+'"></i><span class="exasn">'+(P[a]&&P[a].star?'<i class="exst" aria-label="Starred">★</i>':"")+esc(mkName(a))+'</span>'+(b==="long"||b==="short"?'<em class="exbt2 '+(b==="long"?"lg":"sh")+'">'+b.toUpperCase()+'</em>':"")+(a===EX.sym?'<i class="exck">✓</i>':"")+'</button>'};
   const chips=starred||S.exAs?(S.exAs?[...list,...all.filter(a=>list.indexOf(a)<0)]:list).map(chip).join(""):"";if(!cur)chip(EX.sym);
   h+='<div class="extb" role="toolbar" aria-label="Chart tools">'+
-    '<div class="exlayw tbasw"><button type="button" class="tba'+(S.exAs?" on":"")+'" data-act="exas" aria-haspopup="listbox" aria-expanded="'+!!S.exAs+'" aria-label="Asset: '+esc(EX.sym)+'" title="Choose the asset"><span class="tbas"><b>'+esc(pvIs(EX.sym)?pvName(EX.sym):EX.sym)+'</b><small>'+(pvIs(EX.sym)?"Perp":"cTrader CFD")+'</small></span>'+exIt("chev",14,"var(--mut)")+'</button>'+
+    '<div class="exlayw tbasw"><button type="button" class="tba'+(S.exAs?" on":"")+'" data-act="exas" aria-haspopup="listbox" aria-expanded="'+!!S.exAs+'" aria-label="Asset: '+esc(mkName(EX.sym))+'" title="Choose the asset"><span class="tbas"><b>'+esc(pvIs(EX.sym)?pvName(EX.sym):EX.sym)+'</b><small>'+(pvIs(EX.sym)?"Perp":"cTrader CFD")+'</small></span>'+exIt("chev",14,"var(--mut)")+'</button>'+
       (S.exAs?'<div class="exlayp exas" role="listbox" aria-label="Asset">'+chips+'</div>':"")+'</div>'+
     '<div class="tbtf" role="group" aria-label="Timeframe">'+Object.entries(EX_TF).map(([k,v])=>'<button type="button" class="'+(EX.tf===k?"on":"")+'" aria-pressed="'+(EX.tf===k)+'" data-extf="'+k+'">'+({m1:"1m",m5:"5m",m15:"15m"}[k]||v[0])+'</button>').join("")+'</div>'+
     '<div class="exlayw"><button type="button" class="tbb exscb'+(S.exSc?" on":"")+'" data-act="exsc" aria-expanded="'+!!S.exSc+'" aria-label="Price scale" title="Price scale (Alt+R resets)">'+exIt("scale",15,"var(--ink2)")+'<span class="tbl">'+exPsLabel()+'</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exSc?exScHtml():"")+'</div>'+
@@ -1990,7 +1990,7 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
     '<div class="exlayw"><button type="button" class="tbb'+(S.exLay==="ict"?" on":"")+'" data-act="exict" aria-haspopup="dialog" aria-expanded="'+(S.exLay==="ict")+'" aria-label="ICT" title="ICT levels">'+exIt("ict",15,"var(--acc)")+'<span class="tbl tbx">ICT</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exLay==="ict"?exLayHtml("ict"):"")+'</div>'+
     '<div class="exlayw"><button type="button" class="tbb'+(S.exLay==="zn"?" on":"")+'" data-act="exzn" aria-haspopup="dialog" aria-expanded="'+(S.exLay==="zn")+'" aria-label="Zones" title="Zones">'+exIt("zones",15,"var(--dn)")+'<span class="tbl tbx">Zones</span>'+exIt("chev",12,"var(--mut)")+'</button>'+(S.exLay==="zn"?exLayHtml("zn"):"")+'</div>'+
     '<div class="exlayw tblay"><button type="button" class="tbi'+(S.exSide&&S.exRTab==="lay"?" on":"")+'" data-act="exlay" aria-label="Layers" title="Layers (right panel)">'+exIt("layers",16)+'</button></div>'+
-    '<span class="exnote">'+(cur&&cur.D&&EX.tf==="m1"&&!((DK.data[cur.a]||{}).m1||[]).length?"No 1-minute prices yet: they come from the cTrader live feed on your Mac":cur&&cur.D===null?"Loading prices…":cur&&cur.D===false?"No cTrader prices for "+esc(cur.a):(wd===0||wd===6)?"Weekend: rules read for the next trading day":"")+'</span>'+
+    '<span class="exnote">'+(cur&&cur.D&&EX.tf==="m1"&&!((DK.data[cur.a]||{}).m1||[]).length?"No 1-minute prices yet: they come from the cTrader live feed on your Mac":cur&&cur.D===null?"Loading prices…":cur&&cur.D===false?"No cTrader prices for "+esc(mkName(cur.a)):(wd===0||wd===6)?"Weekend: rules read for the next trading day":"")+'</span>'+
     '<div class="exslots" data-slots="compare memory" aria-hidden="true"></div>'+
     '<button type="button" class="tbi tbr" data-act="exrefresh" title="Reload the latest cTrader prices and calendar" aria-label="Refresh chart">'+exIt("refresh",16)+'</button>'+
     '<div class="exlayw"><button type="button" class="tbi'+(S.exMore?" on":"")+'" data-act="exmore" aria-expanded="'+!!S.exMore+'" title="More" aria-label="More actions">⋯</button>'+(S.exMore?'<div class="exlayp exmorep" role="menu"><button type="button" class="exlr" role="menuitem" data-act="exfibclr"><span>Remove this asset’s fibs…<small>Asks first · ⌘Z undoes</small></span></button></div>':"")+'</div>'+
@@ -2047,7 +2047,7 @@ function exFocus(on){if(on===!!S.exFocus)return;const lr=EX.chart?EX.chart.timeS
   S.exFocus=on;render();if(!EX.chart)return;const sv=on?null:EX.fsave;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(sv&&sv.lr)EX.chart.timeScale().setVisibleLogicalRange(sv.lr);exPsApply()}))}
 function exAskFibClr(){const H=DRW.hosts.ex;if(!H)return;const sym=H.a.sym(),n=Object.values(DK.drw).filter(d=>d.sym===sym&&d.type==="fib").length,el=H.dlg;if(!n){H.a.toast("No fibs on "+sym);return}
-  el.hidden=false;el.innerHTML='<b>Remove '+n+' fib'+(n>1?"s":"")+' on '+esc(sym)+'?</b><span>Other drawings and your long / short positions stay. Undo (\u2318Z) brings the fibs back.</span><div><button type="button" class="btn sm pri" data-dq="yes">Remove</button><button type="button" class="btn sm" data-dq="no">Cancel</button></div>';
+  el.hidden=false;el.innerHTML='<b>Remove '+n+' fib'+(n>1?"s":"")+' on '+esc(mkName(sym))+'?</b><span>Other drawings and your long / short positions stay. Undo (\u2318Z) brings the fibs back.</span><div><button type="button" class="btn sm pri" data-dq="yes">Remove</button><button type="button" class="btn sm" data-dq="no">Cancel</button></div>';
   el.onclick=e=>{const b=e.target.closest("[data-dq]");if(!b)return;el.hidden=true;if(b.dataset.dq==="yes")drwClear(H,"fib")}}
 function exOpRow(k,v,min){return'<div class="exlop"><input type="range" min="'+min+'" max="100" step="1" value="'+Math.round(v*100)+'" data-exop="'+k+'" aria-label="'+(k==="ict"?"ICT Everything":k==="zones"?"Zones":"Positions fill")+' strength"><span data-exopv="'+k+'">'+Math.round(v*100)+'%</span></div>'}
 document.addEventListener("input",e=>{const t=e.target;if(!t.matches||!t.matches("[data-exop]"))return;if(!CHS||typeof CHS!=="object")CHS={};const k=t.dataset.exop,v=Math.max(k==="posFill"?0:.1,Math.min(1,+t.value/100));CHS[k]=+v.toFixed(2);
@@ -2191,7 +2191,7 @@ function exDayOf(t){let d=new Date((t+7*3600)*1000).toISOString().slice(0,10);wh
 function exCornerHtml(C){const sym=EX.sym,rpT=EX.rp?EX.rp.t:null,day=rpT!=null?exDayOf(rpT):nyToday(),bias=(plans(weekOf(day))[sym]||{}).bias,D0=DK.data[sym];
   const D=D0&&rpT!=null?{dec:D0.dec,d1:D0.d1.filter(x=>new Date(x[0]*1000).toISOString().slice(0,10)<day),m15:D0.m15.filter(x=>x[0]<=rpT)}:D0;
   const tag=rpT!=null?'<em class="rptag">Replay '+DN3(day)+" "+day.slice(5)+'</em> ':"";
-  if(bias!=="long"&&bias!=="short")return'<button type="button" class="exc" data-act="excx">'+tag+'<b>No bias set for '+esc(sym)+(rpT!=null?" that week":"")+'</b></button>'+(EXCX?'<div class="excp">Set long or short for '+esc(sym)+' on the Week tab'+(rpT!=null?" for the week of "+weekOf(day):"")+'; the suggestion follows your bias.</div>':"");
+  if(bias!=="long"&&bias!=="short")return'<button type="button" class="exc" data-act="excx">'+tag+'<b>No bias set for '+esc(mkName(sym))+(rpT!=null?" that week":"")+'</b></button>'+(EXCX?'<div class="excp">Set long or short for '+esc(mkName(sym))+' on the Week tab'+(rpT!=null?" for the week of "+weekOf(day):"")+'; the suggestion follows your bias.</div>':"");
   const k=sym+"|"+day+"|"+(D0&&D0.at)+"|"+EC.sig+"|"+rpT;if(!EX.sess||EX.sess.k!==k){const R=D?exRules(sym,D,EC.news,day):[];EX.sess={k,R,g:R.length?exSugg(R):null}}
   const R=EX.sess.R,g=EX.sess.g,ny=g&&g.ny,ses=ny?"New York 07:00–10:00":"London 02:00–05:00",L=bias==="long",dec=C.dec,f=v=>v.toFixed(dec);
   if(C.tfSec>1860)return'<button type="button" class="exc '+(ny?"ny":"ld")+'"><b>'+(L?"Buy":"Sell")+' · '+(ny?"New York":"London")+'</b> <span>switch to 15m for the zone</span></button>';
@@ -2416,7 +2416,7 @@ function drwEsc(H){if(H.draft){H.draft=null;H.phase=0;H.down=false;H.a.lock(fals
 function drwClear(H,type){const sym=H.a.sym(),L=Object.values(DK.drw).filter(d=>d.sym===sym&&(!type||d.type===type));if(!L.length){H.a.toast("No "+(type==="fib"?"fibs":"drawings")+" on "+sym);return}
   const batch=L.map(d=>({id:d.id,kind:"d",before:JSON.parse(JSON.stringify(d))}));L.forEach(d=>dkDrop(d));DK.hist.push({batch});if(DK.hist.length>80)DK.hist.shift();drwSel(H,null);H.a.toast("Removed "+L.length+(type==="fib"?" fib":" drawing")+(L.length>1?"s":"")+" on "+sym,true)}
 function drwAskClear(H){const sym=H.a.sym(),n=Object.values(DK.drw).filter(d=>d.sym===sym).length,el=H.dlg;if(!n){H.a.toast("No drawings on "+sym);return}
-  el.hidden=false;el.innerHTML='<b>Remove all '+n+' drawing'+(n>1?"s":"")+' on '+esc(sym)+'?</b><span>Long and short positions stay: they are your journal trades. Undo (⌘Z) brings the drawings back.</span><div><button type="button" class="btn sm pri" data-dq="yes">Remove</button><button type="button" class="btn sm" data-dq="no">Cancel</button></div>';
+  el.hidden=false;el.innerHTML='<b>Remove all '+n+' drawing'+(n>1?"s":"")+' on '+esc(mkName(sym))+'?</b><span>Long and short positions stay: they are your journal trades. Undo (⌘Z) brings the drawings back.</span><div><button type="button" class="btn sm pri" data-dq="yes">Remove</button><button type="button" class="btn sm" data-dq="no">Cancel</button></div>';
   el.onclick=e=>{const b=e.target.closest("[data-dq]");if(!b)return;el.hidden=true;if(b.dataset.dq==="yes")drwClear(H)}}
 /* ---------------- tool rail and the selected-drawing bar ---------------- */
 function drwRail(H){const el=H.rail;if(!el)return;const ex=el.classList.contains("exrail"),drwIcon=k=>ex?drwIconB(k):drwIconOld(k),on=k=>H.tool===k;let h='<button type="button" data-dr="cursor" aria-pressed="'+!H.tool+'" data-tip="Cursor (Esc)" aria-label="Cursor">'+drwIcon("cursor")+'</button><i></i>';
@@ -2558,7 +2558,7 @@ function exRp(a){const rp=EX.rp;
   else if(a==="play"){if(rp.timer)exRpStop();else rp.timer=setInterval(()=>{if(S.view!=="exec"||!EX.rp){exRpStop();return}exRpStep(1)},1000/rp.speed);exRpUi()}}
 /* empty / error states, shown in the middle of the chart (the toolbar note can be squeezed out on narrow windows) */
 function exEmptyUi(){const el=EX.box&&EX.box.querySelector(".exempty");if(!el)return;const a=EX.sym,D=DK.data[a];let m="";
-  if(desk&&desk.fs&&a){if(!D)m=EXD[a]===false?pvIs(a)?pvNoData(a):"<b>No cTrader prices for "+esc(a)+"</b><span>The chart reads ~/TradingCharts/data_live/"+esc(DK_CODE[a]||a)+"_15m_ET.csv. Check that the JournalExporter cBot has exported it, then press \u21bb.</span>":"<b>Loading prices\u2026</b>";
+  if(desk&&desk.fs&&a){if(!D)m=EXD[a]===false?pvIs(a)?pvNoData(a):"<b>No cTrader prices for "+esc(mkName(a))+"</b><span>The chart reads ~/TradingCharts/data_live/"+esc(DK_CODE[a]||a)+"_15m_ET.csv. Check that the JournalExporter cBot has exported it, then press \u21bb.</span>":"<b>Loading prices\u2026</b>";
     else if(EX.tf==="m1"&&!(D.m1||[]).length)m="<b>No 1-minute prices yet</b><span>1-minute candles come from the cTrader live feed program on your Mac (about the last 24 hours). Other timeframes work as usual.</span>";
     else if(!EX.bars.length&&!EX.rp)m="<b>No candles for this timeframe yet</b>"}
   if(el.innerHTML!==m)el.innerHTML=m;el.hidden=!m;if(!EX.bars.length){const ce=EX.box.querySelector(".excorner");if(ce&&ce.innerHTML)ce.innerHTML=""}}
@@ -2699,10 +2699,10 @@ const exDrwRows=()=>Object.values(DK.drw||{}).filter(d=>d&&d.sym===EX.sym&&DT[d.
 const exRsTip=(k,n)=>k==="drw"?"Drawings · "+n+" on "+EX.sym:k==="ctx"?"Context":k==="wz"?"Watch · "+Object.keys(WZ.d).length+" watched zones":"Layers";
 let EXDL="";
 function exDrwHtml(){const L=exDrwRows(),H=DRW.hosts.ex,sel=H&&H.sel,hid=DRW.hide;
-  if(!L.length)return'<p class="m exdlc">No drawings on '+esc(EX.sym)+'. Draw with the tools on the left of the chart.</p>';
-  return'<p class="m exdlc">'+L.length+' drawing'+(L.length>1?"s":"")+' on '+esc(EX.sym)+(hid?' · hidden on the chart':"")+'</p>'+
+  if(!L.length)return'<p class="m exdlc">No drawings on '+esc(mkName(EX.sym))+'. Draw with the tools on the left of the chart.</p>';
+  return'<p class="m exdlc">'+L.length+' drawing'+(L.length>1?"s":"")+' on '+esc(mkName(EX.sym))+(hid?' · hidden on the chart':"")+'</p>'+
     (hid?'<button type="button" class="exlr" role="switch" aria-checked="false" data-exlay="drw"><span>Drawings<small>Show them on the chart</small></span><i class="sw" aria-hidden="true"></i></button>':"")+
-    '<ul class="exdlu" aria-label="Drawings on '+esc(EX.sym)+'">'+L.map(d=>{const nm=DT[d.type][0],tx=String(d.text||"").trim(),on=!hid&&sel===d.id,
+    '<ul class="exdlu" aria-label="Drawings on '+esc(mkName(EX.sym))+'">'+L.map(d=>{const nm=DT[d.type][0],tx=String(d.text||"").trim(),on=!hid&&sel===d.id,
       b='<i class="exdsw" style="background:'+esc(u4(d.color||DT_COL[d.type]||"#2962ff"))+'" aria-hidden="true"></i><span class="exdnm">'+esc(nm)+(tx?'<small>'+esc(tx)+'</small>':"")+'</span>';
       return'<li class="exdr'+(on?" on":"")+'">'+(hid?'<span class="exds">'+b+'</span>':'<button type="button" class="exds" data-exdsel="'+esc(d.id)+'" aria-pressed="'+on+'" title="Show on the chart and select">'+b+'</button><button type="button" class="exdx" data-exddel="'+esc(d.id)+'" aria-label="Delete '+esc(nm+(tx?" "+tx:""))+'" title="Delete (⌘Z undoes)">'+drwIconB("trash")+'</button>')+'</li>'}).join("")+'</ul>'}
 function exRpHtml(ctx){const t=S.exRTab;let body;
@@ -2775,7 +2775,7 @@ const exMcRows=o=>[["Weekly high",exMcF(o.wh,o.dec),"This week so far, from Sund
   ["PDH",exMcF(o.ph,o.dec),"Previous day high: the weekday before, 17:00 to 17:00 New York, on the 15m candles (the Zones overlay's PDH)"],["PDL",exMcF(o.pl,o.dec),"Previous day low: the weekday before, 17:00 to 17:00 New York, on the 15m candles (the Zones overlay's PDL)"]];
 function exMcBody(a){const o=exMcVals(a),row=(k,v,t)=>'<div'+(t?' title="'+esc(t)+'"':"")+'><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
   const top='<div class="mxs">'+mdSym(a,22,"var(--soft)")+'<b>'+esc(pvIs(a)?pvName(a):a)+'</b><small>'+(pvIs(a)?"Perp":"cTrader CFD")+'</small>'+(o.rp?'<em class="rptag" title="The card shows the market up to the replay candle">Replay '+DN3(o.rp)+" "+o.rp.slice(5)+'</em>':"")+'</div>',pf=row("Weekly profile",o.prof,"Your weekly plan (Week tab), as in the workflow");
-  if(o.st!=="ok")return top+'<p class="m mxn">'+(o.st==="none"?"No cTrader prices for "+esc(a):"Loading prices…")+'</p><dl class="mxl">'+pf+'</dl>';
+  if(o.st!=="ok")return top+'<p class="m mxn">'+(o.st==="none"?"No cTrader prices for "+esc(mkName(a)):"Loading prices…")+'</p><dl class="mxl">'+pf+'</dl>';
   return top+'<div class="mxp" title="Last 15m close · change against the previous trading-day close (as in MARKETS; in Replay, the replay candle)"><b>'+esc(o.r.ps)+'</b>'+(o.r.cs?'<span class="'+o.r.cc+'">'+esc(o.r.cs)+'</span>':"")+'</div>'+
     '<dl class="mxl">'+exMcRows(o).map(x=>row(x[0],x[1],x[2])).join("")+pf+'</dl>'}
 let EXMB="",EXMP="";
@@ -2788,7 +2788,7 @@ const EXCD={mc:true,ict:true,ses:true,tf:true,ba:false},exCo=k=>typeof EXCS[k]==
 document.addEventListener("toggle",e=>{const t=e.target,k=t&&t.classList&&t.classList.contains("mxc")?t.dataset.exsec:"";if(!Object.prototype.hasOwnProperty.call(EXCD,k)||exCo(k)===t.open)return;/* only a real change is written */
   EXCS[k]=t.open;const o={mc:exCo("mc"),ict:exCo("ict")};for(const x of ["ses","tf","ba"])if(typeof EXCS[x]==="boolean")o[x]=EXCS[x];try{localStorage.setItem("sfpExCards",JSON.stringify(o))}catch(x){}},true);
 function exMcHtml(){const a=EX.sym,b=(plans(weekOf(nyToday()))[a]||{}).bias,op=EXCS.mc!==false;EXMB=exMcBody(a);
-  const tag=b==="long"||b==="short"||b==="wait"?'<span class="mxg '+(b==="short"?"mxgs":b==="long"?"mxgl":"mxgw")+'" title="Your weekly bias for '+esc(a)+' (Week tab)">'+(b==="short"?"↓ ":b==="long"?"↑ ":"")+'Weekly '+b+'</span>':"";
+  const tag=b==="long"||b==="short"||b==="wait"?'<span class="mxg '+(b==="short"?"mxgs":b==="long"?"mxgl":"mxgw")+'" title="Your weekly bias for '+esc(mkName(a))+' (Week tab)">'+(b==="short"?"↓ ":b==="long"?"↑ ":"")+'Weekly '+b+'</span>':"";
   return'<details class="mxc" data-exsec="mc"'+(op?" open":"")+'><summary class="mxh"><span class="mxt">Market Context</span>'+tag+mxChev()+'</summary><div class="mxb" id="mxMcB">'+EXMB+'</div></details>'}
 /* the range table's "Suggested SD" (ictSvg's range profile), as the chart shows it; "" while the table is hidden */
 function exIcProf(){const t=EX.box&&EX.box.querySelector(".extbl");if(!t||t.hidden)return"";for(const r of t.children){const k=r.firstElementChild,v=r.querySelector("b");if(k&&v&&k.textContent==="Suggested SD")return v.textContent}return""}
@@ -2800,7 +2800,7 @@ function exIcHtml(){const op=EXCS.ict!==false,on=!!EXLAY.ict,pr=exIcProf();EXMP=
     '<div class="mxf" id="mxIcP" title="The range table’s Suggested SD (FX, 30 min and below)"'+(pr?"":" hidden")+'><span>Range profile today</span><b>'+esc(pr)+'</b></div></div></details>'}
 const exCtxCards=()=>{queueMicrotask(exIcObs);return exMcHtml()+exIcHtml()};
 function exRsBias(){const b=(plans(weekOf(nyToday()))[EX.sym]||{}).bias;if(b!=="long"&&b!=="short")return"";
-  return'<span class="mxsb '+(b==="short"?"mxss":"mxsl")+'" title="Your weekly bias for '+esc(EX.sym)+' (Week tab)">'+esc(EX.sym)+' · '+b.toUpperCase()+'</span>'}
+  return'<span class="mxsb '+(b==="short"?"mxss":"mxsl")+'" title="Your weekly bias for '+esc(mkName(EX.sym))+' (Week tab)">'+esc(mkName(EX.sym))+' · '+b.toUpperCase()+'</span>'}
 /* every ICT tick and SD count on the page (toolbar ICT menu, Layers tab, this card) from the one ICTO, after a change in any of them */
 function exIctSync(){document.querySelectorAll("#main [data-ictk]").forEach(c=>{const v=!!ICTO[c.dataset.ictk];if(c.checked!==v)c.checked=v});
   document.querySelectorAll("#main [data-ictn]").forEach(x=>{const v=String(ICTO.sdn);if(x.value!==v)x.value=v});exCtxLive()}
@@ -2825,9 +2825,9 @@ function exSfRpTx(k){if(!EX.rp||EX.rp.t==null)return"";const d=exDayOf(EX.rp.t),
 const exSfRpHtml=k=>{const t=exSfRpTx(k);return'<p class="mzn mzrp" data-mzrp="'+k+'"'+(t?"":" hidden")+'>'+esc(t)+'</p>'};
 function exSsHtml(cur){const R=cur&&cur.R,ny=!!(R&&cur.g&&cur.g.ny),lab="Today";
   const w=(on,n,t)=>'<div class="mzw'+(on?" on":"")+'"><b>'+n+'</b><span>'+t+' ET</span>'+(on?'<em>'+lab+'</em>':"")+'</div>';
-  return'<details class="mxc" data-exsec="ses"'+(exCo("ses")?" open":"")+'><summary class="mxh"><span class="mxt">Sessions</span><span class="mzsy">'+esc(EX.sym)+'</span>'+mxChev()+'</summary><div class="mxb">'+exSfRpHtml("ses")+
+  return'<details class="mxc" data-exsec="ses"'+(exCo("ses")?" open":"")+'><summary class="mxh"><span class="mxt">Sessions</span><span class="mzsy">'+esc(mkName(EX.sym))+'</span>'+mxChev()+'</summary><div class="mxb">'+exSfRpHtml("ses")+
     (R?'<div class="mzb" title="London is the default; a ✗ rule suggests New York">'+w(!ny,"London","02:00–05:00")+w(ny,"New York","07:00–10:00")+'</div>'+
-      '<p class="mzhl">Session rules · '+esc(cur.a)+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</p>'+
+      '<p class="mzhl">Session rules · '+esc(mkName(cur.a))+' · London 02:00–05:00 is the default; a ✗ suggests New York 07:00–10:00</p>'+
       '<div class="mzl">'+R.map(r=>'<div class="mzr"><i class="'+r[0]+'">'+EXSR(r)+'</i><div><span>'+esc(r[1])+'</span><small>'+esc(r[2])+'</small></div></div>').join("")+'</div>'+
       '<p class="mzk">✗ rule hit · ! warning only · ✓ clear · FOMC whipsaw: after 14:00 price took both the pre-release high and low.</p>'
      :'<p class="m mzk">Reading the rules…</p>')+'</div></details>'}
@@ -2837,7 +2837,7 @@ function exTfHtml(ba){const a=EX.sym,T=document.createElement("template");T.inne
   else{const rows=[];let nm=null;for(const el of g.children){if(el.classList.contains("ban"))nm=el;else if(nm&&el.classList.contains("bc")&&el.classList.contains("td")){rows.push([nm,el]);nm=null}}
     const mine=rows.filter(([x])=>(x.querySelector("b")||{}).textContent===a),L=mine.concat(rows.filter(r=>mine.indexOf(r)<0));
     body=L.length?L.map(([x,c])=>'<div class="mzf'+(c.classList.contains("out")?" mzo":"")+'"><div class="mzfa">'+x.innerHTML+'</div><div class="mzfc">'+c.innerHTML+'</div></div>').join(""):'<p class="m mzn">No session today: the next windows are in Be active this week.</p>';
-    if(L.length&&!mine.length)body+='<p class="m mzn">'+esc(a)+' is not starred this week: star it on the Week tab to see it here.</p>'}
+    if(L.length&&!mine.length)body+='<p class="m mzn">'+esc(mkName(a))+' is not starred this week: star it on the Week tab to see it here.</p>'}
   return'<details class="mxc" data-exsec="tf"'+(exCo("tf")?" open":"")+'><summary class="mxh"><span class="mxt">Today’s Focus</span>'+mxChev()+'</summary><div class="mxb">'+exSfRpHtml("tf")+body+'</div></details>'}
 const exBaHtml=ba=>'<details class="mxc" data-exsec="ba"'+(exCo("ba")?" open":"")+'><summary class="mxh"><span class="mxt">Be active this week</span>'+mxChev()+'</summary><div class="mxb">'+ba.replace('<section class="card bact slact ba2"','<section class="bact slact ba2 exba"')+'</div></details>';
 function exSfLive(){if(S.view!=="exec"||document.hidden)return;document.querySelectorAll("#exrpb .mzrp").forEach(p=>{const t=exSfRpTx(p.dataset.mzrp);if(p.textContent!==t)p.textContent=t;if(p.hidden!==!t)p.hidden=!t})}
@@ -2913,7 +2913,7 @@ function filterHtml(){const P=plans(),mon=S.ws,DN=["Sun","Mon","Tue","Wed","Thu"
     const tradeDays=Object.keys(days),isDay=tradeDays.includes(nyToday());
     let qc="";if(isDay)qc=lv?quickCheck(x.a,L,lv):'<div class="qc"><b>Today: quick check</b><span class="m">'+(desk&&desk.fs?"Reading prices\u2026":"Open Market Desk on your Mac for the price read.")+'</span></div>';
     else{const nx=tradeDays.find(d=>d>nyToday());qc=nx?'<p class="m" style="margin:0;font-size:12.5px">Quick check (weekly, daily, 4H, 1H) appears here on '+DN[dt(nx).getUTCDay()]+'.</p>':""}
-    h+='<div class="fa'+(isDay?" today":"")+'"><div class="fh"><b>'+esc(x.a)+'</b> <i class="tag '+(L?"lg":"sh")+'">'+(L?"LONG":"SHORT")+'</i> <i class="tag ok">TRADE</i>'+(x.asia?' <small class="m">'+x.asia+' Asia-hours window'+(x.asia>1?"s":"")+' skipped (Topstep)</small>':"")+'</div><ul>'+dayLines+'</ul>'+lev+qc+
+    h+='<div class="fa'+(isDay?" today":"")+'"><div class="fh"><b>'+esc(mkName(x.a))+'</b> <i class="tag '+(L?"lg":"sh")+'">'+(L?"LONG":"SHORT")+'</i> <i class="tag ok">TRADE</i>'+(x.asia?' <small class="m">'+x.asia+' Asia-hours window'+(x.asia>1?"s":"")+' skipped (Topstep)</small>':"")+'</div><ul>'+dayLines+'</ul>'+lev+qc+
       '<ol class="how"><li>Wait for the week\u2019s '+(L?"low":"high")+' to hold: price has '+(L?"bounced up":"dropped away")+' from it.</li><li>Enter in '+(L?"discount (below the 50%)":"premium (above the 50%)")+' inside a window above, or after its release.</li><li>Stop beyond the week\u2019s '+(L?"low":"high")+', target the week\u2019s '+(L?"high":"low")+'. Skip it if that is under 2R.</li><li>Topstep: flat by 16:10 ET.</li></ol></div>'}
   if(outs.length)h+='<p class="m outs"><b>Out:</b> '+outs.map(o=>esc(o[0])+' ('+esc(o[1])+')').join(" \u00b7 ")+'</p>';
   if(loaded&&!res.length)h+='<p class="m" style="margin:0">Nothing passes both filters this week yet. Set a long or short bias on the assets you like.</p>';
@@ -2973,7 +2973,7 @@ const rvHm=t=>new Date(t*1000).toISOString().slice(11,16);
 const rvMist=o=>(o.mist||[]).map(m=>m==="Chased"?"FOMO / chased":m);
 function rvChart(t,o){const D=DK.data[t.sym];if(!D||!D.m15||!D.m15.length)return"";const end=(o.t||t.t)+5400,B=D.m15.filter(b=>b[0]>=t.t-3*3600&&b[0]<=end).slice(-80);if(B.length<4)return"";
   const W=340,H=130,hi=Math.max(t.tp,t.sl,...B.map(b=>b[2])),lo=Math.min(t.tp,t.sl,...B.map(b=>b[3])),Y=p=>4+(hi-p)/(hi-lo||1)*(H-8),bw=W/B.length,X=i=>i*bw+bw/2;
-  let s='<svg class="rvch" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(t.sym)+' 15-minute chart around the trade">';const ei=B.findIndex(b=>b[0]>=t.t),xi=ei<0?0:X(ei)-bw/2;
+  let s='<svg class="rvch" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(mkName(t.sym))+' 15-minute chart around the trade">';const ei=B.findIndex(b=>b[0]>=t.t),xi=ei<0?0:X(ei)-bw/2;
   s+='<rect x="'+xi+'" y="'+Math.min(Y(t.tp),Y(t.entry))+'" width="'+(W-xi)+'" height="'+Math.abs(Y(t.tp)-Y(t.entry))+'" fill="#089981" fill-opacity=".12"/><rect x="'+xi+'" y="'+Math.min(Y(t.sl),Y(t.entry))+'" width="'+(W-xi)+'" height="'+Math.abs(Y(t.sl)-Y(t.entry))+'" fill="#f23645" fill-opacity=".12"/>';
   B.forEach((b,i)=>{const up=b[4]>=b[1],c=up?"#089981":"#f23645";s+='<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+Y(b[2])+'" y2="'+Y(b[3])+'" stroke="'+c+'"/><rect x="'+(X(i)-bw*.35)+'" y="'+Math.min(Y(b[1]),Y(b[4]))+'" width="'+bw*.7+'" height="'+Math.max(1,Math.abs(Y(b[1])-Y(b[4])))+'" fill="'+c+'"/>'});
   s+='<line x1="'+xi+'" x2="'+W+'" y1="'+Y(t.entry)+'" y2="'+Y(t.entry)+'" stroke="#787b86" stroke-dasharray="3 2"/>';return s+'</svg>'}
@@ -3001,7 +3001,7 @@ function reviewHtml(){dkSubscribe();const ws=S.ws,P=plans(ws),all=Object.values(
     if(S.rvF)h+='<p class="m" style="margin:0">Showing trades tagged \u201c'+esc(S.rvF)+'\u201d \u00b7 <button type="button" class="link" data-rv="filter" data-m="'+esc(S.rvF)+'">show all</button></p>';
     for(const d of days){h+='<div class="rvday"><h3>'+esc(dayl(d))+'</h3>';
       for(const [t,o] of F.filter(([t])=>rvDay(t.t)===d)){const pl=planOf(t),b=(P[t.sym]||{}).bias,risk=Math.abs(t.entry-t.sl),k=DK_KIND[o.kind]||DK_KIND.nodata,ch=rvChart(t,o),M=rvMist(t);
-        h+='<article class="card rvt"><div class="rvh"><b>'+esc(t.sym)+'</b><span class="tag '+(t.dir>0?"long":"short")+'">'+(t.dir>0?"Long":"Short")+'</span><span class="m mono">'+rvHm(t.t)+' ET \u00b7 '+rvSess(t.t)+'</span>'+
+        h+='<article class="card rvt"><div class="rvh"><b>'+esc(mkName(t.sym))+'</b><span class="tag '+(t.dir>0?"long":"short")+'">'+(t.dir>0?"Long":"Short")+'</span><span class="m mono">'+rvHm(t.t)+' ET \u00b7 '+rvSess(t.t)+'</span>'+
           '<span class="rvpl '+pl+'">'+(pl==="with"?"\u2713 With my "+esc(b)+" bias":pl==="against"?"\u2717 Against my "+esc(b)+" bias":"Not in my plan")+'</span><span class="rvres" style="background:'+k[1]+'">'+esc(k[0])+' \u00b7 '+(o.kind==="nodata"?"\u2014":dkR(o.R)+(o.kind!=="open"?" \u00b7 "+dkUsd(o.R*ru(t)):""))+'</span></div>'+
           '<div class="rvb">'+(ch?'<div class="rvc">'+ch+'<small class="m mono">Entry '+dkP(t.sym,t.entry)+' \u00b7 stop '+dkP(t.sym,t.sl)+' ('+(risk/dkPip(t.sym)).toFixed(1)+' '+dkUnit(t.sym)+') \u00b7 target '+dkP(t.sym,t.tp)+'</small></div>':'<div class="rvc m mono" style="font-size:12.5px">Entry '+dkP(t.sym,t.entry)+'<br>Stop '+dkP(t.sym,t.sl)+'<br>Target '+dkP(t.sym,t.tp)+'</div>')+
           '<div class="rvf"><label class="lab" for="rvn'+t.id+'">What happened and why</label><textarea id="rvn'+t.id+'" data-rv-note="'+t.id+'" rows="3" placeholder="Your reason for the trade, and what you saw">'+esc(t.note||"")+'</textarea>'+
@@ -3069,7 +3069,7 @@ function stPbEdit(p){const A=assets(),mk=new Set(p.markets||[]),se=new Set(p.ses
   const chip=t=>{const on=ids.has(t.id),v=val(t),auto=!on&&T.indexOf(t)>=0;return'<button type="button" class="rvchip'+(on||auto?" on":"")+'" data-st="pbtrade" data-tid="'+esc(t.id)+'" aria-pressed="'+(on||auto)+'"'+(auto?' disabled title="Linked by its tag"':"")+'>'+esc(stDay(t.date)+" \u00b7 "+t.asset+" "+(t.side==="short"?"short":"long")+" \u00b7 ")+'<span class="'+cls(v)+'">'+esc(fmt(v))+'</span></button>'};
   let h='<article class="card sted" aria-label="Play"><input type="text" class="sttitle" data-stq="name" value="'+esc(p.name||"")+'" placeholder="Name of the setup" aria-label="Name">'+
     '<div class="lab">Status</div><div class="rvchips" role="group" aria-label="Status">'+PB_ST.map(k=>'<button type="button" class="rvchip'+(p.status===k?" on":"")+'" data-st="pbst" data-v="'+k+'" aria-pressed="'+(p.status===k)+'">'+PB_STL[k]+'</button>').join("")+'</div>'+
-    '<div class="lab">Markets</div><div class="rvchips" role="group" aria-label="Markets">'+A.concat((p.markets||[]).filter(a=>A.indexOf(a)<0)).map(a=>'<button type="button" class="rvchip'+(mk.has(a)?" on":"")+'" data-st="pbmk" data-v="'+esc(a)+'" aria-pressed="'+mk.has(a)+'">'+esc(a)+'</button>').join("")+'</div>'+
+    '<div class="lab">Markets</div><div class="rvchips" role="group" aria-label="Markets">'+A.concat((p.markets||[]).filter(a=>A.indexOf(a)<0)).map(a=>'<button type="button" class="rvchip'+(mk.has(a)?" on":"")+'" data-st="pbmk" data-v="'+esc(a)+'" aria-pressed="'+mk.has(a)+'">'+esc(mkName(a))+'</button>').join("")+'</div>'+
     '<div class="pbgrid"><div><div class="lab">Sessions</div><div class="rvchips" role="group" aria-label="Sessions">'+PB_SES.map(([k,t])=>'<button type="button" class="rvchip'+(se.has(k)?" on":"")+'" data-st="pbses" data-v="'+k+'" aria-pressed="'+se.has(k)+'">'+t+'</button>').join("")+'</div></div>'+
     '<label class="lab">Timeframes<input type="text" data-stq="tf" value="'+esc(p.tf||"")+'" placeholder="For example 15m context, 1m entry"></label></div>'+
     '<div class="pbgrid">'+PB_TX.map(([k,l,ph])=>'<label class="lab">'+l+'<textarea data-stq="'+k+'" rows="3" placeholder="'+esc(ph)+'">'+esc(p[k]||"")+'</textarea></label>').join("")+
@@ -3108,16 +3108,16 @@ function stBoardHtml(){const ws=S.ws,P=plans(ws);let G;try{G=wkGrade(ws).G}catch
   const nn=a=>Object.values(ST.d).filter(n=>n.asset===a&&n.ws===ws).length;
   let h='<p class="stlead">Your plan for each market this week. It is the same plan as on the Week tab, so a change here shows there too.</p><div class="stgrid">';
   for(const g of G){const a=g.a,p=P[a]||{},res=g.res||null,n=nn(a),pk=PACK[ws]&&PACK[ws][a],ch=(p.charts||[]).slice(-3),id=a.replace(/[^\w-]/g,"_");
-    h+='<article class="card stc'+(p.star?" star":"")+'" aria-label="'+esc(a)+'"><header class="stch"><b>'+esc(a)+'</b>'+biasTag(p.bias)+(res?'<span class="stg '+esc(res[2])+'" title="'+esc(res[0]+" \u00b7 "+res[1])+'">'+esc(res[0])+'</span>':"")+
-      '<button type="button" class="stst'+(p.star?" on":"")+'" data-star="'+esc(a)+'" aria-pressed="'+!!p.star+'" aria-label="Shortlist '+esc(a)+'">\u2605</button></header>'+
-      '<div class="stbias" role="group" aria-label="Your bias for '+esc(a)+'">'+[["long","Long"],["short","Short"],["wait","No bias"]].map(([v,t])=>'<button type="button" class="rvchip'+(p.bias===v?" on":"")+'" data-st="bias" data-a="'+esc(a)+'" data-v="'+v+'" aria-pressed="'+(p.bias===v)+'">'+t+'</button>').join("")+'</div>'+
+    h+='<article class="card stc'+(p.star?" star":"")+'" aria-label="'+esc(mkName(a))+'"><header class="stch"><b>'+esc(mkName(a))+'</b>'+biasTag(p.bias)+(res?'<span class="stg '+esc(res[2])+'" title="'+esc(res[0]+" \u00b7 "+res[1])+'">'+esc(res[0])+'</span>':"")+
+      '<button type="button" class="stst'+(p.star?" on":"")+'" data-star="'+esc(a)+'" aria-pressed="'+!!p.star+'" aria-label="Shortlist '+esc(mkName(a))+'">\u2605</button></header>'+
+      '<div class="stbias" role="group" aria-label="Your bias for '+esc(mkName(a))+'">'+[["long","Long"],["short","Short"],["wait","No bias"]].map(([v,t])=>'<button type="button" class="rvchip'+(p.bias===v?" on":"")+'" data-st="bias" data-a="'+esc(a)+'" data-v="'+v+'" aria-pressed="'+(p.bias===v)+'">'+t+'</button>').join("")+'</div>'+
       '<label class="lab" for="stl-'+id+'">Levels</label><textarea id="stl-'+id+'" data-stp="'+esc(a)+'|levels" rows="2" placeholder="Your levels for the week">'+esc(p.levels||"")+'</textarea>'+
       '<label class="lab" for="stp-'+id+'">Plan</label><textarea id="stp-'+id+'" data-stp="'+esc(a)+'|plan" rows="3" placeholder="What you want to see before you act">'+esc(p.plan||"")+'</textarea>'+
       '<div class="stshots">'+(pk?shot(packOf(ws,a)[1][1]):"")+stShots(ch,"rmplan")+stAddBtn("st:"+a,"+ Add chart")+'</div>'+
       '<div class="stfoot"><button type="button" class="btn sm" data-st="notesfor" data-a="'+esc(a)+'">'+(n?n+(n>1?" notes":" note"):"Write a note")+'</button><button type="button" class="btn sm" data-st="week" data-a="'+esc(a)+'">Open in Week</button></div></article>'}
   return h+'</div>'}
 function stNotesHtml(){const L=stList(),all=Object.values(ST.d),tags=[...new Set(all.flatMap(stTags))].sort((x,y)=>x.localeCompare(y)),open=ST.d[S.stOpen];
-  let h='<div class="stbar"><input type="search" data-stk="q" value="'+esc(S.stQ||"")+'" placeholder="Search notes" aria-label="Search notes"><select data-stk="a" aria-label="Market"><option value="">All markets</option>'+assets().map(a=>'<option'+(S.stA===a?" selected":"")+'>'+esc(a)+'</option>').join("")+'</select><button type="button" class="btn sm" data-st="new">New note</button></div>';
+  let h='<div class="stbar"><input type="search" data-stk="q" value="'+esc(S.stQ||"")+'" placeholder="Search notes" aria-label="Search notes"><select data-stk="a" aria-label="Market"><option value="">All markets</option>'+assets().map(a=>'<option'+(S.stA===a?" selected":"")+'>'+esc(mkName(a))+'</option>').join("")+'</select><button type="button" class="btn sm" data-st="new">New note</button></div>';
   if(tags.length)h+='<div class="rvchips" role="group" aria-label="Tags">'+tags.map(t=>'<button type="button" class="rvchip'+(S.stTag===t?" on":"")+'" data-st="tag" data-v="'+esc(t)+'" aria-pressed="'+(S.stTag===t)+'">'+esc(t)+'</button>').join("")+'</div>';
   if(!all.length&&!open)return h+'<div class="card stempty">'+(!ST.ld?"Loading your notes\u2026":"No notes yet. Write up a setup, a mistake or a lesson, paste screenshots, and link it to its week, market and trades.")+'<button type="button" class="btn sm" data-st="new">New note</button></div>';
   h+='<div class="stnotes"><div class="stli">'+(L.length?L.map(n=>'<button type="button" class="stit'+(n.id===S.stOpen?" on":"")+'" data-st="open" data-id="'+esc(n.id)+'" aria-current="'+(n.id===S.stOpen)+'"><b>'+esc(n.title||"Untitled")+'</b><small>'+esc([n.asset,n.ws?"week of "+label(n.ws):"",stTags(n).join(", ")].filter(Boolean).join(" \u00b7 "))+'</small>'+(n.body?'<span>'+esc(String(n.body).slice(0,140))+'</span>':"")+'</button>').join(""):'<p class="m">No notes match.</p>')+'</div>';
@@ -3126,7 +3126,7 @@ function stNotesHtml(){const L=stList(),all=Object.values(ST.d),tags=[...new Set
 function stEditHtml(n){const wks=[...new Set(Object.keys(S.weeks||{}).concat([S.ws,weekOf(nyToday()),n.ws]).filter(Boolean))].sort().reverse().slice(0,52);if(n.ws&&wks.indexOf(n.ws)<0)wks.push(n.ws);
   const T=stTrades(n.ws,n.asset),ids=new Set(n.trades||[]),extra=S.trades.concat(deskTrades()).filter(t=>ids.has(t.id)&&T.indexOf(t)<0),TT=T.concat(extra);
   let h='<article class="card sted" aria-label="Note"><input type="text" class="sttitle" data-stn="title" value="'+esc(n.title||"")+'" placeholder="Title" aria-label="Title">'+
-    '<div class="strow"><label class="lab">Market<select data-stn="asset"><option value="">Any market</option>'+assets().concat(n.asset&&assets().indexOf(n.asset)<0?[n.asset]:[]).map(a=>'<option'+(n.asset===a?" selected":"")+'>'+esc(a)+'</option>').join("")+'</select></label>'+
+    '<div class="strow"><label class="lab">Market<select data-stn="asset"><option value="">Any market</option>'+assets().concat(n.asset&&assets().indexOf(n.asset)<0?[n.asset]:[]).map(a=>'<option'+(n.asset===a?" selected":"")+'>'+esc(mkName(a))+'</option>').join("")+'</select></label>'+
     '<label class="lab">Week<select data-stn="ws">'+wks.map(w=>'<option value="'+w+'"'+(n.ws===w?" selected":"")+'>'+esc(label(w))+'</option>').join("")+'</select></label>'+
     '<label class="lab">Tags<input type="text" data-stn="tags" value="'+esc(stTags(n).join(", "))+'" placeholder="Comma separated"></label></div>'+
     '<textarea data-stn="body" rows="10" placeholder="What you saw, what you did, what you will do next time" aria-label="Note">'+esc(n.body||"")+'</textarea>'+
@@ -3145,7 +3145,7 @@ function stRvHtml(){const ws=S.ws,P=plans(ws),A=assets(),cur=weekOf(nyToday())==
     if(W&&!W.none){const ch=(W.c-W.o)/W.o*100,b=p.bias==="long"||p.bias==="short"?p.bias:"",up=W.c>W.o,dn=W.c<W.o;
       const vs2=!b||(!up&&!dn)?"":(b==="long")===up?'<div class="stok">'+(W.done?"Closed":"So far")+' in your bias\u2019s direction</div>':'<div class="stno">'+(W.done?"Closed":"So far")+' against your bias</div>';
       px='<td class="mono">'+f(W.o,W.dec)+'</td><td class="mono">'+f(W.h,W.dec)+'</td><td class="mono">'+f(W.l,W.dec)+'</td><td class="mono">'+f(W.c,W.dec)+(W.done?"":' <span class="m">so far</span>')+'</td><td class="mono">'+(up?"Up ":dn?"Down ":"Flat ")+(ch>0?"+":ch<0?"\u2212":"")+Math.abs(ch).toFixed(2)+"%"+vs2+'</td>'}
-    h+='<tr><th scope="row">'+esc(a)+'</th><td>'+biasTag(p.bias)+'</td><td class="stlv">'+esc(p.levels||"\u2014")+'</td>'+px+'<td class="mono">'+(tr.length?tr.length+(tr.length>1?" trades":" trade")+' \u00b7 <span class="'+cls(net)+'">'+esc(fmt(net))+'</span>':"None")+'<div><button type="button" class="link" data-st="newfor" data-a="'+esc(a)+'">Write a review note</button></div></td></tr>'}
+    h+='<tr><th scope="row">'+esc(mkName(a))+'</th><td>'+biasTag(p.bias)+'</td><td class="stlv">'+esc(p.levels||"\u2014")+'</td>'+px+'<td class="mono">'+(tr.length?tr.length+(tr.length>1?" trades":" trade")+' \u00b7 <span class="'+cls(net)+'">'+esc(fmt(net))+'</span>':"None")+'<div><button type="button" class="link" data-st="newfor" data-a="'+esc(a)+'">Write a review note</button></div></td></tr>'}
   return h+'</tbody></table></div>'}
 async function stImage(blob){const t=S.target||"",ws=S.ws;
   try{if(t==="stnote"){const n=ST.d[S.stOpen];if(!n){toast("Open a note first, then paste.");return}const rel=await saveImage(blob,"studies/"+n.id,"shot-"+stamp());if(rel){stSave(Object.assign({},n,{shots:(n.shots||[]).concat(rel)}));render();toast("Screenshot added to the note")}return}
@@ -3418,10 +3418,10 @@ async function drawerUi(){const btn=$r('[data-sb="drawer"]');btn.setAttribute("a
     '<button type="button" class="pill pri" data-dw="lay">Lay out this week on the board</button>'+
     '<div class="chips">'+A.map(x=>{const b=pl(ws,x).bias;return'<button type="button" class="chip" data-dw="a" data-a="'+esc(x)+'" aria-pressed="'+(x===a)+'"><i class="'+(b==="long"||b==="short"?b:"")+'"></i>'+esc(mkName(x))+'</button>'}).join("")+'</div>'+
     '<div data-dw="th"><p class="mut">Looking for '+esc(mkName(a))+'\u2019s charts\u2026</p></div>'+
-    (pt?'<p class="pt">'+esc(pt)+'</p><button type="button" class="pill" data-dw="plan">Add the plan as a sticky note</button>':'<p class="mut">No plan for '+esc(a)+' that week.</p>');
+    (pt?'<p class="pt">'+esc(pt)+'</p><button type="button" class="pill" data-dw="plan">Add the plan as a sticky note</button>':'<p class="mut">No plan for '+esc(mkName(a))+' that week.</p>');
   const F=await relsFor(ws,a);if(n!==drN||!Q.drawer)return;const th=drw.querySelector('[data-dw="th"]');if(!th)return;
   th.innerHTML=F.length?'<p class="mut">Drag a chart onto the board, or click to add it.</p><div class="th">'+F.map(([cap,rel],i)=>{const s=IMG[rel];if(!s)loadImg(rel);return'<button type="button" class="thumb" draggable="true" data-dw="ch" data-i="'+i+'"><img alt="" data-rel="'+esc(rel)+'"'+(s?' src="'+s+'"':" hidden")+'><span class="ph" data-ph="'+esc(rel)+'"'+(s?" hidden":"")+'>Loading\u2026</span><span>'+esc(cap)+'</span></button>'}).join("")+'</div>':
-    '<p class="mut">'+(fileMode()?"No charts for "+esc(a)+" that week.":"Charts are on your Mac. Open Market Desk there to add them.")+'</p>';
+    '<p class="mut">'+(fileMode()?"No charts for "+esc(mkName(a))+" that week.":"Charts are on your Mac. Open Market Desk there to add them.")+'</p>';
   th._f=F}
 async function layWeek(){const ws=Q.wk,rows=[];for(const a of assets()){const pt=planText(ws,a),F=await relsFor(ws,a);if(pt||F.length)rows.push([a,pt,F.slice(0,2)])}
   if(!rows.length){say("Nothing planned for the week of "+label(ws)+" yet.");return}
@@ -3485,17 +3485,31 @@ function pvLabel(a){const c=pvCoin(a),i=c.indexOf(":"),m=PV.by[a];return i<0?c+"
 function pvMatch(m,q){if(!q)return true;const f=(m.find||"")+" "+m.coin.toLowerCase()+" "+String(m.name||"").toLowerCase();return q.split(/\s+/).every(w=>f.indexOf(w)>=0)}
 function pvPins(){try{const v=JSON.parse(localStorage.getItem("sfpPerps")||"null");if(Array.isArray(v))return v.filter(pvIs).slice(0,30)}catch(e){}return["HL:BTC","HL:ETH","HL:SOL"]}
 function pvSetPins(L){try{localStorage.setItem("sfpPerps",JSON.stringify(L))}catch(e){}}
-async function pvGet(u){const r=await fetch(u,{cache:"no-store"});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+async function pvGet(u){const r=await fetch(u,{cache:"no-store"});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||("HTTP "+r.status));e.status=r.status;e.v=j.v;throw e}return j}
+/* MARKET DESK M38 (T-52): the Nasdaq 100, S&P 500, Dow, gold, WTI and FX perps chart from his own cTrader files (the same market as US100,
+   US500, US30, XAUUSD, USOIL and the pairs; prices differ a little, the structure is the same). Brent and the other commodities, stocks and
+   crypto come from the Mac app's server (crypto from Binance there). If his files for that market are missing, the server's candles are used. */
+var MK_CT={XYZ100:"US100",US100:"US100",NDX:"US100",NAS100:"US100",USTECH:"US100",NASDAQ:"US100",SP500:"US500",US500:"US500",SPX:"US500",US30:"US30",DJI:"US30",DJIA:"US30",
+  GOLD:"XAUUSD",XAU:"XAUUSD",XAUUSD:"XAUUSD",CL:"USOIL",WTI:"USOIL",USOIL:"USOIL",EUR:"EURUSD",EURUSD:"EURUSD",GBP:"GBPUSD",GBPUSD:"GBPUSD",JPY:"USDJPY",USDJPY:"USDJPY",DXY:"DXY"};
+function pvCt(a){if(!pvIs(a))return"";const c=pvCoin(a),i=c.indexOf(":");return i<0?"":MK_CT[c.slice(i+1).toUpperCase()]||""}
+function pvOwn(a){const t=pvCt(a);return!!(t&&DK.data[a]&&DK.data[a]===DK.data[t])}
+function pvWhy(e){if(e&&(e.status===404||(e.status===400&&!e.v)))return"Market Desk\u2019s server on your Mac is an older version. Run the install command again, then open Market Desk again";return e&&e.message||String(e)}
+/* his files are used while they are current: a last 15m candle more than 4 days old (feed not running) means the server's candles instead */
+function pvFresh(D){const L=D&&D.m15&&D.m15[D.m15.length-1];return!!L&&(Date.now()/1000-5*3600)-L[0]<4*86400}
 /* every timeframe at once, from the server's memory (it re-reads Hyperliquid's latest candles at most every 20 s) */
-async function pvLoad(sym){let j;try{j=await pvGet("/api/perps/chart?coin="+encodeURIComponent(pvCoin(sym)))}catch(e){PV.err=e.message||String(e);throw e}
+async function pvLoad(sym){const t=pvCt(sym);
+  if(t&&desk&&desk.fs){try{const D=DK.data[t]&&Date.now()-(DK.data[t].at||0)<60000?DK.data[t]:await dkLoadData(t,true);if(pvFresh(D)){DK.data[sym]=D;PV.err="";return D}}catch(e){}}
+  let j;try{j=await pvGet("/api/perps/chart?coin="+encodeURIComponent(pvCoin(sym)))}catch(e){PV.err=pvWhy(e);throw e}
   const D={dec:j.dec!=null?j.dec:2,m1:j.m1||[],m5:j.m5&&j.m5.length?j.m5:null,m15:j.m15||[],h1:j.h1||[],h4:j.h4||[],d1:j.d1||[],perp:1};
   if(!D.m15.length&&!D.h1.length){PV.err="No candles for "+pvName(sym);throw new Error(PV.err)}
   PV.err="";D.at=Date.now();DK.data[sym]=D;return D}
 async function pvMarkets(force){if(PV.busy||(!force&&PV.list&&Date.now()-PV.at<30000))return PV.list;PV.busy=true;
-  try{const j=await pvGet("/api/perps/markets");PV.list=j.markets||[];PV.by={};for(const m of PV.list)PV.by[m.id]=m;PV.missing=j.tradeify_missing||[];pvKeep();PV.at=Date.now();PV.lerr=""}
-  catch(e){PV.lerr=e.message||String(e);PV.at=Date.now()}finally{PV.busy=false}return PV.list}
+  try{const j=await pvGet("/api/perps/markets");PV.list=j.markets||[];PV.by={};for(const m of PV.list)PV.by[m.id]=m;PV.missing=j.tradeify_missing||[];PV.old=!(j.v>=2);PV.at=Date.now();PV.lerr=PV.old?pvWhy({status:404}):"";pvKeep()}
+  catch(e){PV.lerr=pvWhy(e);PV.at=Date.now()}finally{PV.busy=false}return PV.list}
 /* a markets row (same shape as mdWlRow): the latest mid while the chart is open, else the list's mid; change = against 24 h ago */
-function pvRow(a){const m=PV.by[a],D=DK.data[a],L=D&&D.m15&&D.m15[D.m15.length-1];let p=PV.mid[a]||(m&&m.px)||(L?L[4]:null);const prev=m&&m.prev;
+function pvRow(a){const m=PV.by[a],D=DK.data[a],L=D&&D.m15&&D.m15[D.m15.length-1];
+  if(pvOwn(a)){const r=mdWlRow(pvCt(a),plans(weekOf(nyToday())));return Object.assign({},r,{a,bias:"",tip:pvName(a)+"  "+r.ps+(r.cs?"  "+r.cs:"")})}
+  let p=PV.mid[a]||(m&&m.px)||(L?L[4]:null);const prev=m&&m.prev;
   const dec=D&&D.dec!=null?D.dec:m&&m.dec!=null?m.dec:2,c=p&&prev?(p-prev)/prev*100:null;
   const ps=p==null||!isFinite(p)?"\u2014":p.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec}),cs=c==null||!isFinite(c)?"":(c<0?"\u2212":"+")+Math.abs(c).toFixed(2)+"%";
   return{a,p,c,bias:"",ps,cs,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:pvName(a)+"  "+ps+(cs?"  "+cs+" in 24 h":"")}}
@@ -3515,7 +3529,7 @@ function pvPickList(){if(!PV.list)return'<p class="pvnote">'+(PV.lerr?"Couldn\u2
     return'<div class="pvi" role="listitem"><button type="button" class="mkr'+(m.id===EX.sym?" on":"")+'" data-exsym="'+esc(m.id)+'" data-pvx="1" title="Open '+esc(r.tip)+'">'+pvIcon(m.id,16)+
       '<span class="mkn">'+esc(nm)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'+
       '<button type="button" class="pvs" data-pvpin="'+esc(m.id)+'" aria-pressed="'+pin+'" title="'+(pin?"Remove from":"Add to")+' your markets on every tab" aria-label="'+(pin?"Remove ":"Add ")+esc(pvName(m.id))+(pin?" from":" to")+' your markets">'+(pin?"\u2605":"\u2606")+'</button></div>'};
-  let h=!q&&(PV.missing||[]).length?'<p class="pvnote">Not available right now: '+esc(PV.missing.join(", "))+'</p>':"";
+  let h=(PV.old?'<p class="pvnote">'+esc(pvWhy({status:404}))+'.</p>':"")+(!q&&(PV.missing||[]).length?'<p class="pvnote">Not available right now: '+esc(PV.missing.join(", "))+'</p>':"");
   for(const [g,t] of PV_TYPES){const G=L.filter(m=>pvType(m)===g).sort((x,y)=>(x.tradeify==null)-(y.tradeify==null)||(x.tradeify!=null?x.tradeify-y.tradeify:(y.vol||0)-(x.vol||0)));
     if(G.length)h+='<p class="pvgh">'+esc(t)+' \u00b7 '+G.length+'</p>'+G.map(row).join("")}
   return h}
@@ -3534,9 +3548,9 @@ function pvPin(a){const L=pvPins(),i=L.indexOf(a);if(i>=0)L.splice(i,1);else L.p
 function pvListUi(){const el=document.querySelector("#side .pvls");if(el)el.innerHTML=pvPickList();const i=document.querySelector("[data-pvq]");if(i&&PV.list)i.placeholder="Find one of "+PV.list.length+" perps"}
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches("[data-pvq]")){PV.q=t.value;pvListUi()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&PV.open&&e.target&&e.target.matches&&e.target.matches("[data-pvq]")){PV.open=false;render()}});
-function pvNoData(a){return"<b>No prices for "+esc(pvName(a))+"</b><span>"+(PV.err?esc(PV.err)+". ":"")+"Perps are read through Market Desk on your Mac (its server). Check the internet connection; if it keeps saying this, run the install command again. The chart tries again in a minute.</span>"}
+function pvNoData(a){return"<b>No prices for "+esc(pvName(a))+"</b><span>"+(PV.err?esc(PV.err)+". ":PV.old?esc(pvWhy({status:404}))+". ":"")+"Perps are read through Market Desk on your Mac (its server). Check the internet connection; if it keeps saying this, run the install command again. The chart tries again in a minute.</span>"}
 /* live: while a perp is on the chart, its latest candles every second (the server reads Hyperliquid's mid prices once a second) */
-async function pvTick(){const a=EX.sym;if(!pvIs(a)||S.view!=="exec"||document.hidden||PV.liveBusy||!EX.series)return;const D=DK.data[a];if(!D)return;PV.liveBusy=true;
+async function pvTick(){const a=EX.sym;if(!pvIs(a)||S.view!=="exec"||document.hidden||PV.liveBusy||!EX.series||pvOwn(a))return;const D=DK.data[a];if(!D||!D.perp)return;PV.liveBusy=true;
   try{const j=await pvGet("/api/perps/live?coin="+encodeURIComponent(pvCoin(a)));if(DK.data[a]!==D)return;
     for(const tf of ["m1","m5","m15","h1","h4","d1"]){const rows=D[tf];if(!rows)continue;for(const r of (j.tails&&j.tails[tf])||[])lvPut(rows,r,true)}
     if(j.mid)PV.mid[a]=j.mid;if(EX.sym===a)exLiveDraw()}catch(e){}finally{PV.liveBusy=false}}
@@ -3855,7 +3869,7 @@ function wtHead(C){const R=C.R,real=C.G.filter(g=>!g.ref),nB=real.filter(g=>g.b)
   const starred=C.G.filter(g=>g.p.star),pStar=R.picks.filter(g=>g.p.star).length,starOk=R.picks.length>0&&pStar===R.picks.length&&starred.length===R.picks.length;
   const gState=biased.length&&graded===biased.length?"done":mr.miss.length&&!mr.change&&R.picks.length===2?"warn":"open";
   const S4=[["Bias",nB>=Math.min(6,real.length)?"done":"open",nB+"/"+real.length],
-    ["Grade",gState,gState==="done"?"":graded+"/"+biased.length+(mr.miss.length?" \u00b7 "+mr.miss.map(a=>'<button type="button" class="wt-bt wt-lnk" data-wsel="'+esc(a)+'" title="No daily read yet: opens '+esc(a)+'">'+esc(mkName(a))+'</button>').join(", "):"")],
+    ["Grade",gState,gState==="done"?"":graded+"/"+biased.length+(mr.miss.length?" \u00b7 "+mr.miss.map(a=>'<button type="button" class="wt-bt wt-lnk" data-wsel="'+esc(a)+'" title="No daily read yet: opens '+esc(mkName(a))+'">'+esc(mkName(a))+'</button>').join(", "):"")],
     ["Pick",R.picks.length===2?"done":"open",R.picks.length+"/2"],["Star",starOk?"done":"open",pStar+"/"+R.picks.length]],cur=S4.findIndex(s=>s[1]==="open");
   const U=WT.ui,prevW=add(C.mon,-7),nextW=add(C.mon,7);
   return '<header class="wt-wkh"><h1 title="'+(C.past?"A past week":C.done?"This week closed at Fri 17:00":C.cur?"This week \u00b7 bias from the Friday close":"Weekend prep \u00b7 bias from the Friday close")+' \u00b7 times in ET">Week of '+wtWeekLab(C.mon)+'</h1>'+
@@ -4006,7 +4020,7 @@ function wtPrim(g,H,c){const {f,sm,PR,pw,X,xn,now,bands,nowLine,svg,C}=c,a=g.a,L
   const g1='<div class="wt-gl1">'+wtBadge(a)+'<span class="wt-sym">'+esc(mkName(a))+'</span><button type="button" class="wt-bt wt-star'+(g.p.star?" on":"")+'" data-star="'+esc(a)+'" aria-pressed="'+!!g.p.star+'" aria-label="'+(g.p.star?"Unstar ":"Star ")+esc(mkName(a))+'" title="'+(g.p.star?"Starred: shows first in Chart":"Not starred")+'">'+wtStar(g.p.star)+'</button></div>'+
     '<div class="wt-gl2">'+wtChip(g)+'<span class="wt-pgres">'+(g.ref?"Reference":g.res[0]+" \u00b7 "+g.score+"/4")+'</span></div>'+gl+'<button type="button" class="wt-bt wt-lnk wt-jump" data-wjump="plan" title="The plan for '+esc(mkName(a))+' is under the timeline">Plan below</button>';
   const box=msg==null?"":'<div class="wt-msg">'+(msg?'<span class="wt-msgt">'+esc(msg)+'</span>':"")+(desk&&desk.fs&&!fsOn?'<span>The timeline reads your candles from <b>'+esc(dkDir())+'</b>.</span><button type="button" class="btn sm pri" data-act="grant">Allow folder access</button>':"")+'</div>';
-  return '<div class="wt-row wt-lane wt-prim sel" data-wlane="'+esc(a)+'"><div class="wt-g">'+g1+'</div><div class="wt-pw">'+svg(H,s,a+(L&&L.src==="4H"?" 4H closes":L&&L.src==="4H+15m"?" 4H then 15m closes":" 15m price")+" this week, with its news windows")+box+'</div></div>'}
+  return '<div class="wt-row wt-lane wt-prim sel" data-wlane="'+esc(a)+'"><div class="wt-g">'+g1+'</div><div class="wt-pw">'+svg(H,s,mkName(a)+(L&&L.src==="4H"?" 4H closes":L&&L.src==="4H+15m"?" 4H then 15m closes":" 15m price")+" this week, with its news windows")+box+'</div></div>'}
 function wtMini(g,H,c,isPick,first){const {f,pw,X,xn,now,bands,nowLine,svg,C}=c,a=g.a,L=wtLane(a,C.mon),wins=wtWins(g).filter(w=>w.e>=C.M0-30&&w.s<=C.M1);
   let s=bands(H)+wtShade(wins,X,H,now,.8);
   if(L&&!L.empty){const marks=isPick?C.marks.filter(t=>t.asset===a):[],pos=isPick?C.pos.filter(p=>p.sym===a):[],top=Math.round(f*.95),bot=H-4,{Y}=wtScale(L,marks.concat(pos),top,bot),xe=Math.max(X(L.lastM),xn!=null?xn:0);
@@ -4026,7 +4040,7 @@ function wtPip(g,i,C){if(g.ref)return"";if(i===3&&g.x.na)return"na";if(i===1&&g.
 function wtWatch(C){let prev="";
   const rows=C.order.map((g,i)=>{const a=g.a,pk=C.picks.indexOf(a)>=0,grp=pk?"pick":g.res[2]==="bk"?"bk":g.res[2]==="out"?"out":"ref",gb=i>0&&grp!==prev;prev=grp;const L=wtLane(a,C.mon),on=C.sel===a;
     const px=L&&L.px!=null?wtFx(L.px,L.dec):desk&&desk.fs&&fsOn&&!WT.fail[a]?"\u2026":"\u2013",pc=L?wtPc(L.dayChg):"",pcc=!L||L.dayChg==null||Math.round(L.dayChg*100)===0?"wt-fl":L.dayChg>0?"wt-up":"wt-dn";
-    const tip=a+" \u00b7 "+g.res[0]+(g.ref?"":" \u00b7 "+g.score+" of 4")+" \u00b7 "+g.res[1]+"\n"+wtChecks(g,C).map(k=>wtCkI(k[0])+" "+k[1]).join("\n")+(L&&!L.empty?"\nWeek range "+wtFx(L.lo,L.dec)+"\u2013"+wtFx(L.hi,L.dec)+" \u00b7 last "+wtFx(L.last,L.dec):"")+(L&&L.prev!=null?"\n"+wtDayChgTxt(L):"");
+    const tip=mkName(a)+" \u00b7 "+g.res[0]+(g.ref?"":" \u00b7 "+g.score+" of 4")+" \u00b7 "+g.res[1]+"\n"+wtChecks(g,C).map(k=>wtCkI(k[0])+" "+k[1]).join("\n")+(L&&!L.empty?"\nWeek range "+wtFx(L.lo,L.dec)+"\u2013"+wtFx(L.hi,L.dec)+" \u00b7 last "+wtFx(L.last,L.dec):"")+(L&&L.prev!=null?"\n"+wtDayChgTxt(L):"");
     const daily=g.b&&!g.ref?'<button type="button" class="wt-bt wt-pipb '+wtPip(g,1,C)+'" data-wg="gDaily" data-wa="'+esc(a)+'" aria-label="'+esc(mkName(a))+' daily agrees with the weekly bias: tap to change" title="Daily agrees: tap to change"></button>':'<i class="'+wtPip(g,1,C)+'"></i>';
     return '<div class="wt-wl '+grp+(gb?" grp":"")+(on?" sel":"")+'">'+
       '<button type="button" class="wt-bt wt-wlb" data-wsel="'+esc(a)+'" aria-pressed="'+on+'" aria-label="'+esc(mkName(a)+", "+g.res[0]+(g.ref?"":", "+g.score+" of 4")+(L&&L.px!=null?", last "+wtFx(L.px,L.dec):"")+(g.p.star?", starred":""))+'" title="'+esc(tip)+'"></button>'+
@@ -4049,7 +4063,7 @@ function wtMonth(){const M=mdMonth(),mm=M.mm,ms=M.ms,u=S.unit,u2=u==="usd"?"r":"
   return wtSec("month",{title:"Month",meta:esc(MONL[+mm[1]-1]+" "+mm[0]),sum:esc(ms.n?fmt(ms.net)+" \u00b7 "+ms.n+" trade"+(ms.n>1?"s":""):"no trades"),extra:ex,body})}
 function wtLeftRail(C){const bm=g=>g.b?'<svg class="wt-bm" width="8" height="7" viewBox="0 0 8 7" aria-hidden="true"><path d="'+(g.b==="long"?"M4 0 8 7H0z":"M0 0h8L4 7z")+'" style="fill:'+(g.b==="long"?"var(--up)":"var(--dn)")+'"/></svg>':"";
   return '<nav class="wt-rail" aria-label="Markets, collapsed"><button type="button" class="wt-bt wt-rx" data-wcol="lc" aria-expanded="false" aria-label="Expand the markets column" title="Expand">'+wtIco(WT_IN)+'</button><span class="wt-rh">Markets</span>'+
-    C.order.map(g=>{const L=wtLane(g.a,C.mon);return '<button type="button" class="wt-bt wt-ra'+(C.picks.indexOf(g.a)>=0?" pick":"")+(C.sel===g.a?" sel":"")+'" data-wsel="'+esc(g.a)+'" aria-pressed="'+(C.sel===g.a)+'" aria-label="'+esc(g.a)+'" title="'+esc(g.a+" \u00b7 "+(g.b||"no bias")+" \u00b7 "+g.res[0]+(g.ref?"":" "+g.score+"/4")+(L&&L.px!=null?" \u00b7 "+wtFx(L.px,L.dec)+(L.dayChg!=null?" "+wtPc(L.dayChg):""):""))+'">'+wtBadge(g.a,20)+'<span>'+esc(wtCode(g.a))+'</span>'+bm(g)+'</button>'}).join("")+
+    C.order.map(g=>{const L=wtLane(g.a,C.mon);return '<button type="button" class="wt-bt wt-ra'+(C.picks.indexOf(g.a)>=0?" pick":"")+(C.sel===g.a?" sel":"")+'" data-wsel="'+esc(g.a)+'" aria-pressed="'+(C.sel===g.a)+'" aria-label="'+esc(mkName(g.a))+'" title="'+esc(g.a+" \u00b7 "+(g.b||"no bias")+" \u00b7 "+g.res[0]+(g.ref?"":" "+g.score+"/4")+(L&&L.px!=null?" \u00b7 "+wtFx(L.px,L.dec)+(L.dayChg!=null?" "+wtPc(L.dayChg):""):""))+'">'+wtBadge(g.a,20)+'<span>'+esc(wtCode(g.a))+'</span>'+bm(g)+'</button>'}).join("")+
     '<hr><button type="button" class="wt-bt wt-ra" data-act="backup" aria-label="Back up now" title="Back up now'+(S.settings&&S.settings.lastBackup?" \u00b7 last "+esc(S.settings.lastBackup):"")+'"><svg class="wt-i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5V9.5h6v4"/></svg></button></nav>'}
 
 /* ---- plan for the selected asset, under the timeline ---- */
@@ -4069,7 +4083,7 @@ function wtPlan(C){const g=C.BY[C.sel];if(!g)return"";const a=g.a,p=g.p,b=g.b,Lg
   const tgS=wtSec("trig",{sub:true,title:"Trigger windows",meta:wins.length?wins.length+" this week \u00b7 be active 30 minutes before each medium or high release \u00b7 ET":"none this week",metaHide:true,sum:esc(wins.length?wins.length+" windows \u00b7 next "+wtNextOwn(g,C.nowM):g.n?g.n.txt:"loading the calendar"),
     body:'<div class="wt-c">'+(wins.length?'<div class="wt-tgr">'+days.map(d=>{const day=add(mon,d-1),ws=wins.filter(w=>w.d===day||(d===1&&w.d<day));
       return '<div class="'+(day===C.today?"td":"")+'"><h4>'+WT_DN[d]+" "+(+day.slice(8))+'</h4>'+(ws.length?ws.map(w=>{const st=wtState(w,C.nowM);return '<p class="'+(st==="live"?"live":st==="past"?"past":"")+'" title="'+esc(wtWinTip(a,w,C.nowM))+'"><svg width="9" height="9" viewBox="-4.5 -4.5 9 9" aria-hidden="true">'+wtDia(0,0,3.6,w.hi,st==="past"?"next":st)+'</svg>'+(w.d!==day?WT_DN[dt(w.d).getUTCDay()]+" ":"")+w.a+"\u2013"+w.b+'</p>'}).join(""):'<span class="wt-none">None</span>')+'</div>'}).join("")+'</div>'
-      :'<div class="wt-hint">'+(W==null?(desk&&desk.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar."):esc(g.n.txt)+": no "+esc(a)+" trades this week.")+'</div>')+'</div>'});
+      :'<div class="wt-hint">'+(W==null?(desk&&desk.fs?"Loading the calendar\u2026":"Open Market Desk on your Mac once to load this week\u2019s calendar."):esc(g.n.txt)+": no "+esc(mkName(a))+" trades this week.")+'</div>')+'</div>'});
   let qc="";if(lv&&b){try{qc=quickCheck(a,Lg,lv)}catch(e){qc=""}}
   const jumps='<div class="qb"><button type="button" class="btn sm" data-qa="'+esc(a)+'">Weekly + daily chart</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h4">4H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="h1">1H</button><button type="button" class="btn sm" data-goex="'+esc(a)+'" data-tf="m15">15m</button></div>';
   const lvl=hi!=null?'<div class="wt-lv"><span><i>Week high so far</i> '+f(hi)+'</span><span><i>Week low so far</i> '+f(lo)+'</span><span><i>Last</i> '+f(last)+'</span></div>':"";
@@ -4080,7 +4094,7 @@ function wtPlan(C){const g=C.BY[C.sel];if(!g)return"";const a=g.a,p=g.p,b=g.b,Lg
     body:'<div class="wt-pkg">'+pk.map(([t,rel])=>'<figure>'+(built?shot(rel,null):'<span class="m wt-ph">'+(fsOn?"Not built yet":"In the Mac app")+'</span>')+'<figcaption>'+esc(t)+'</figcaption></figure>').join("")+'</div>'});
   if(fsOn)wtPack(mon);
   const ntS=wtSec("notes",{sub:true,title:"Plan notes",sum:esc(p.plan||"empty"),body:'<div class="wt-c wt-notes"><textarea data-pf="plan" rows="2" placeholder="What you are watching this week">'+esc(p.plan||"")+'</textarea></div>'});
-  const chS=wtSec("chart",{sub:true,title:"4H chart",lazy:true,meta:"last week and this week \u00b7 weekend closed up \u00b7 new in this tab",metaHide:true,sum:esc(L&&!L.empty?a+" "+wtFx(L.last,L.dec)+" \u00b7 week "+wtFx(L.lo,L.dec)+"\u2013"+wtFx(L.hi,L.dec):"collapsed"),body:'<div class="wt-chart" id="wtChart">'+(wtOff("plan")||wtOff("chart")?"":wtChartSvg(C))+'</div>'});
+  const chS=wtSec("chart",{sub:true,title:"4H chart",lazy:true,meta:"last week and this week \u00b7 weekend closed up \u00b7 new in this tab",metaHide:true,sum:esc(L&&!L.empty?mkName(a)+" "+wtFx(L.last,L.dec)+" \u00b7 week "+wtFx(L.lo,L.dec)+"\u2013"+wtFx(L.hi,L.dec):"collapsed"),body:'<div class="wt-chart" id="wtChart">'+(wtOff("plan")||wtOff("chart")?"":wtChartSvg(C))+'</div>'});
   const body='<div class="wt-ck">'+wtChecks(g,C).map(k=>'<span><i class="'+k[0]+'">'+wtCkI(k[0])+'</i>'+esc(k[1])+'</span>').join("")+'</div>'+
     '<div class="wt-plb"><div class="wt-pll">'+inS+tgS+'</div><div class="wt-plr">'+qcS+packS+ntS+'</div></div><div class="wt-plw">'+chS+'</div>';
   return wtSec("plan",{cls:"wt-pl",label:"Plan for "+mkName(a),title:wtBadge(a)+'<span class="wt-pln">'+esc(mkName(a))+'</span>',meta:wtChip(g)+' <span class="wt-plres">'+esc(g.res[0]+" \u00b7 "+g.res[1]+(g.ref?"":" \u00b7 "+g.score+" of 4"))+'</span> <span class="m">'+esc(g.cls)+'</span>',extra:go,body})}
@@ -4109,12 +4123,12 @@ function wtChartSvg(C){const g=C.BY[C.sel];if(!g)return"";const a=g.a,L=wtLane(a
   if(gap){const t="last "+(L.lastM<C.nowM-1440?wtDayN(L.lastM)+" ":"")+wtHm(L.lastM)+" ET",w=wtTw(t,f*.846),right=xn-xl>w+12;
     s+='<line x1="'+xl.toFixed(1)+'" x2="'+xn.toFixed(1)+'" y1="'+yl.toFixed(1)+'" y2="'+yl.toFixed(1)+'" style="stroke:'+(up?"var(--up)":"var(--dn)")+';stroke-opacity:.35;stroke-dasharray:1 3"/><text class="wt-x wt-chl wt-lst" x="'+(right?xl+5:xl-5).toFixed(1)+'" y="'+(yl-5).toFixed(1)+'"'+(right?"":' text-anchor="end"')+'>'+t+'</text>'}
   s+='<line x1="'+(gap?xn:xl).toFixed(1)+'" x2="'+pw+'" y1="'+yl.toFixed(1)+'" y2="'+yl.toFixed(1)+'" style="stroke:'+(up?"var(--up)":"var(--dn)")+';stroke-dasharray:1 2"/><rect x="'+(pw+1)+'" y="'+(yl-f*.62).toFixed(1)+'" width="'+(PR-2)+'" height="'+(f*1.24).toFixed(1)+'" rx="3" style="fill:'+(up?"var(--up)":"var(--dn)")+'"/><text class="wt-x wt-ptag" x="'+(pw+6)+'" y="'+(yl+f*.33).toFixed(1)+'" style="fill:'+(up?"var(--page)":"var(--ink)")+'">'+fv(L.last)+'</text>';
-  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(a)+' 4H candles, last week and this week">'+s+'</svg>'}
+  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(mkName(a))+' 4H candles, last week and this week">'+s+'</svg>'}
 
 /* ---- right column: rules, week so far, Friday review (same rules and counts as before) ---- */
 function wtRight(C){const R=C.R,tToday=C.tw.filter(t=>t.date===C.today).length,loss={};C.tw.forEach(t=>{const v=val(t);if(v!==null&&v<0)loss[t.asset]=(loss[t.asset]||0)+1});
   const drop=R.picks.some(x=>(loss[x.a]||0)>=2),todayT=C.marks.filter(t=>t.date===C.today);
-  const lossRow=R.picks.map(x=>esc(x.a)+' <span class="wt-lossp" aria-label="'+(loss[x.a]||0)+' of 2 losses" title="'+esc(x.a+" "+(loss[x.a]||0)+"/2")+'">'+[0,1].map(i=>'<i class="'+(i<(loss[x.a]||0)?"x":"")+'"></i>').join("")+'</span>').join(" \u00b7 ");
+  const lossRow=R.picks.map(x=>esc(mkName(x.a))+' <span class="wt-lossp" aria-label="'+(loss[x.a]||0)+' of 2 losses" title="'+esc(x.a+" "+(loss[x.a]||0)+"/2")+'">'+[0,1].map(i=>'<i class="'+(i<(loss[x.a]||0)?"x":"")+'"></i>').join("")+'</span>').join(" \u00b7 ");
   let h=wtSec("rules",{title:"Rules",meta:"this week",metaHide:true,pre:wtColx("rc"),sum:esc(tToday+"/1 trade today"+(drop?" \u00b7 drop an asset":"")),body:'<div class="wt-stx">'+
     '<div class="wt-rule"><span class="wt-mk '+(tToday>=1?"w":"y")+'">'+tToday+'/1</span><p>One trade a day at most'+(tToday>=1?": done for today":"")+'<small>'+(tToday>=1?esc("Used today"+(todayT.length?" by "+todayT.map(t=>t.asset+" "+t.side+(t.time?" at "+t.time:"")).join(", "):"")):"None taken today")+'</small></p></div>'+
     '<div class="wt-rule"><span class="wt-mk '+(drop?"n":"y")+'">'+(drop?"\u2717":"\u2713")+'</span><p>Two losses on an asset: drop it for the week<small>'+(lossRow||"No picks yet")+'</small></p></div>'+
@@ -4231,7 +4245,7 @@ function jiHtml(){if(!JI.open)return'<div class="card jimp closed"><button type=
   h+='<p class="jim">'+esc(JI.name)+': '+R.trades.length+' trade'+(R.trades.length===1?"":"s")+' found, '+nw+' new'+(R.trades.length-nw?", "+(R.trades.length-nw)+" already in your journal":"")+(R.skipped.length?", "+R.skipped.length+" row"+(R.skipped.length>1?"s":"")+" skipped":"")+'. Times are shown in New York time.'+(R.ccy?" Account currency "+esc(R.ccy)+".":"")+'</p>';
   h+='<div class="jif"><label class="jim">Times in the file are '+(tzl?'<b>'+esc(tzl)+'</b>':'<select data-ji-tz aria-label="Time zone of the file">'+JI_TZ.map(([k,l])=>'<option value="'+k+'"'+(String(JI.tz)===k?" selected":"")+'>'+l+'</option>').join("")+'</select>')+'</label>'+(R.dmy!=null?'<span class="jim">Dates read as '+(R.dmy?"day/month":"month/day")+'</span>':"")+'</div>';
   if(R.trades.length)h+='<div class="jiw"><table><thead><tr><th scope="col">Opened (NY)</th><th scope="col">Closed (NY)</th><th scope="col">Market</th><th scope="col">Side</th><th scope="col">Entry</th><th scope="col">Exit</th><th scope="col">Net</th><th scope="col">Positions</th><th scope="col">Status</th></tr></thead><tbody>'+
-    R.trades.map((t,i)=>'<tr class="'+(st[i]==="new"?"":"dup")+'"><td>'+esc(t.open)+'</td><td>'+esc(t.close)+'</td><td>'+esc(t.sym)+(t.contracts?' <span class="jim">'+esc(t.contracts.join(", "))+'</span>':"")+'</td><td>'+(t.side==="long"?"Long":"Short")+'</td><td>'+esc(t.entry==null?"\u2014":String(t.entry))+'</td><td>'+esc(t.exit==null?"\u2014":String(t.exit))+'</td><td class="'+cls(t.net)+'">'+(t.net==null?"\u2014":esc((t.net>0?"+":"")+t.net.toFixed(2)))+'</td><td>'+t.positions.length+'</td><td>'+(st[i]==="new"?"New":st[i]==="in"?"Already imported":"Same day, market and side in your journal")+'</td></tr>').join("")+'</tbody></table></div>';
+    R.trades.map((t,i)=>'<tr class="'+(st[i]==="new"?"":"dup")+'"><td>'+esc(t.open)+'</td><td>'+esc(t.close)+'</td><td>'+esc(mkName(t.sym))+(t.contracts?' <span class="jim">'+esc(t.contracts.join(", "))+'</span>':"")+'</td><td>'+(t.side==="long"?"Long":"Short")+'</td><td>'+esc(t.entry==null?"\u2014":String(t.entry))+'</td><td>'+esc(t.exit==null?"\u2014":String(t.exit))+'</td><td class="'+cls(t.net)+'">'+(t.net==null?"\u2014":esc((t.net>0?"+":"")+t.net.toFixed(2)))+'</td><td>'+t.positions.length+'</td><td>'+(st[i]==="new"?"New":st[i]==="in"?"Already imported":"Same day, market and side in your journal")+'</td></tr>').join("")+'</tbody></table></div>';
   if(R.skipped.length)h+='<p class="jim">Skipped: '+esc(R.skipped.slice(0,6).map(x=>"row "+x.n+" ("+x.why+")").join(", "))+(R.skipped.length>6?" and "+(R.skipped.length-6)+" more":"")+'.</p>';
   h+='<div class="jif">'+(nw?'<button type="button" class="btn sm pri" data-ji="add">Add '+nw+' trade'+(nw>1?"s":"")+' to the Journal</button>':'<span class="jim">Nothing new to add.</span>')+'<span class="jim">Stop and R stay empty for you to fill in. Your existing trades are not changed.</span></div>';
   return h+'</section>'}
@@ -4648,7 +4662,7 @@ async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym]
   const D={dec:m15.dec||dkDec(sym),m1:m1&&m1.length?m1:[],m5:m5&&m5.length?m5:null,m15:m15.rows,h1:dkResample(m15.rows,3600,0),h4:h4&&h4.length?h4:dkResample(m15.rows,14400,DK_CODE[sym]?7200:3600),d1:d1&&d1.length?d1:dkResample(m15.rows,86400,0)};
   try{const j=await lvBars(),e=j&&j[code];if(e)lvMerge(sym,D,(e.m15||[]).map(lvRow),(e.m5||[]).map(lvRow),(e.m1||[]).map(lvRow));
     const L=LV.j&&LV.j[code];if(L&&L.bar15&&Date.now()-LV.at<15000){const c=x=>[lvT(x.t),+x.o,+x.h,+x.l,+x.c];lvMerge(sym,D,[c(L.bar15)],L.bar5?[c(L.bar5)]:[],L.bar1?[c(L.bar1)]:[])}}catch(e){}
-  D.at=Date.now();DK.data[sym]=D;return D}
+  D.at=Date.now();DK.data[sym]=D;for(const k in DK.data)if(pvIs(k)&&pvCt(k)===sym&&!DK.data[k].perp)DK.data[k]=D;/* MARKET DESK M38 */return D}
 /* Live feed (11 Dec 2026): the JournalExporter cBot writes ~/TradingCharts/live/live.json every second (bid, ask, running 5m and 15m candle)
    and live_bars.json every minute (last 24 h of 5m and 15m candles). Times are New York wall-clock, like the CSV files. */
 const LV={txt:"",at:0,on:false,busy:false,bars:null,barsAt:0};
@@ -4757,13 +4771,13 @@ function dkLib(){return window.LightweightCharts?Promise.resolve():new Promise((
 function dkShowMsg(html){const m=$("dkMsg");m.hidden=!html;if(html)m.innerHTML="<div>"+html+"</div>"}
 async function dkShow(){dkBuild();dkSubscribe();const A=assets();if(!DK.sym||A.indexOf(DK.sym)<0){let v="";try{v=localStorage.getItem("sfpDeskSym")||""}catch(e){}DK.sym=A.indexOf(v)>=0?v:A[0]}
   try{const t=localStorage.getItem("sfpDeskTf");if(DK_TF[t])DK.tf=t}catch(e){}
-  $("dkSym").innerHTML=A.map(a=>'<option'+(a===DK.sym?" selected":"")+'>'+esc(a)+'</option>').join("");dkPanel(DK.panel);
+  $("dkSym").innerHTML=A.map(a=>'<option'+(a===DK.sym?" selected":"")+'>'+esc(mkName(a))+'</option>').join("");dkPanel(DK.panel);
   if(!desk||!desk.fs){dkShowMsg("The Chart desk reads the candles your cTrader cBot exports, so it works in the Mac app.<br><br>Open Market Desk from your Dock.");return}
   if(!fsOn){dkShowMsg('The Chart desk reads your candles from <b>'+esc(dkDir())+'</b>.<button type="button" class="dk-btn pri" data-dk-act="grant">Allow folder access</button>');return}
   try{await dkLib()}catch(e){dkShowMsg("The chart library didn't load. Check your internet connection, then right-click and choose Refresh chart.");return}
   dkMakeChart();if(DK.loading)return;if(!DK.bars.length||DK.keepSym!==DK.sym)dkLoad(true);else dkUi()}
 async function dkLoad(keep,force){const sym=DK.sym;DK.loading=sym;try{localStorage.setItem("sfpDeskSym",sym);localStorage.setItem("sfpDeskTf",DK.tf)}catch(e){}
-  try{await Promise.all([dkLoadData(sym,force),dkLoadNews(force)])}catch(e){DK.loading="";if(e.message==="fs")return;dkShowMsg('No candles for <b>'+esc(sym)+'</b> yet.<br>The daily job writes them to '+esc(dkDir())+' after each New York close. Check that the cBot is running, then right-click and choose Refresh chart.');dkUi();return}
+  try{await Promise.all([dkLoadData(sym,force),dkLoadNews(force)])}catch(e){DK.loading="";if(e.message==="fs")return;dkShowMsg('No candles for <b>'+esc(mkName(sym))+'</b> yet.<br>The daily job writes them to '+esc(dkDir())+' after each New York close. Check that the cBot is running, then right-click and choose Refresh chart.');dkUi();return}
   DK.loading="";if(sym!==DK.sym)return;dkShowMsg("");const D=DK.data[sym],r=DK.chart.timeScale().getVisibleRange();
   DK.bars=D[DK.tf].map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]}));DK.series.setData(DK.bars);dkEq(sym,D);dkPdUi();
   DK.series.applyOptions({priceFormat:{type:"price",precision:D.dec,minMove:1/10**D.dec}});
@@ -4854,7 +4868,7 @@ function dkAcctChange(){const a=dkAcct();a.bal=+$("dkBal").value||0;a.rp=+$("dkR
 function dkMenu(e){e.preventDefault();const r=$("dkStage").getBoundingClientRect(),m=$("dkCm");
   m.innerHTML='<button type="button" data-a="refresh">Refresh chart</button><button type="button" data-a="reset">Reset chart view <small>Alt+R</small></button>'+(DK.sel?'<hr><button type="button" data-a="del">Delete selected <small>Del</small></button>':"")+
     (DK.pd?'<hr><button type="button" data-a="pdcut">End P/D range here</button>'+(DK.pdCut&&DK.pdCut.sym===DK.sym?'<button type="button" data-a="pdlive">P/D range up to the latest bar</button>':""):"")+
-    '<hr><button type="button" data-a="clear">Remove drawings on '+esc(DK.sym)+'</button><button type="button" data-a="import">Import from Trades Workbench…</button>';
+    '<hr><button type="button" data-a="clear">Remove drawings on '+esc(mkName(DK.sym))+'</button><button type="button" data-a="import">Import from Trades Workbench…</button>';
   m.hidden=false;m.style.left=Math.min(e.clientX-r.left,r.width-220)+"px";m.style.top=Math.min(e.clientY-r.top,r.height-m.offsetHeight-6)+"px";
   const cx=e.clientX-r.left;
   m.onclick=ev=>{const b=ev.target.closest("[data-a]");if(!b)return;ev.stopPropagation();m.hidden=true;const a=b.dataset.a;
@@ -4880,7 +4894,7 @@ function dkInsp(live){const o=dkFind(DK.sel),el=$("dkInsp");
     $("dkC").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;dkSnap(o.id);o.color=b.dataset.c;dkPut(o);dkInsp();const H=DRW.hosts.dk;if(H)drwBar(H)};
     if($("dkPv"))$("dkPv").onchange=e=>{dkSnap(o.id);o.p=+e.target.value;dkPut(o)};$("dkD").onclick=dkDelete;$("dkX").onclick=()=>dkSelect(null);return}
   const t=o,P=(S.weeks[t.week]&&S.weeks[t.week].plans&&S.weeks[t.week].plans[t.sym])||{},bias=P.bias||"",against=(bias==="long"&&t.dir<0)||(bias==="short"&&t.dir>0);
-  el.innerHTML='<h2>'+esc(t.sym)+' '+(t.dir>0?"long":"short")+'<span class="dk-sub" style="margin:0;font-weight:400">'+esc(dkT(t.t))+'</span>'+close+'</h2><div id="dkRes"></div>'+
+  el.innerHTML='<h2>'+esc(mkName(t.sym))+' '+(t.dir>0?"long":"short")+'<span class="dk-sub" style="margin:0;font-weight:400">'+esc(dkT(t.t))+'</span>'+close+'</h2><div id="dkRes"></div>'+
     (bias?'<p class="dk-sub" style="margin:-4px 0 10px">Weekly bias in your plan: <b style="color:'+(against?"var(--tvdn)":"var(--ink)")+'">'+esc(bias)+'</b>'+(against?" · this position is against it":"")+'</p>':"")+
     '<div class="dk-g3"><label class="dk-f" for="dkE">Entry<input id="dkE" type="number" step="'+step+'" value="'+t.entry+'"></label><label class="dk-f" for="dkS">Stop<input id="dkS" type="number" step="'+step+'" value="'+t.sl+'"></label><label class="dk-f" for="dkT">Target<input id="dkT" type="number" step="'+step+'" value="'+t.tp+'"></label></div><div class="dk-kv" id="dkKv"></div>'+
     '<div class="dk-row"><label><input type="radio" name="dkEx" value="auto" '+(t.exitMode!=="manual"?"checked":"")+'> From the chart</label><label><input type="radio" name="dkEx" value="manual" '+(t.exitMode==="manual"?"checked":"")+'> Closed at</label>'+
@@ -4901,7 +4915,7 @@ function dkInsp(live){const o=dkFind(DK.sel),el=$("dkInsp");
 function dkKv(t){const o=dkOutcome(t),risk=Math.abs(t.entry-t.sl),rew=Math.abs(t.tp-t.entry),pip=dkPip(t.sym),u=dkUnit(t.sym),ru=dkRiskUsd(t),K=DK_KIND[o.kind];
   $("dkRes").innerHTML='<div class="dk-big" style="color:'+K[1]+'">'+esc((o.kind==="open"?"Open ":"")+dkR(o.R))+' <span style="font-size:14px">'+esc(dkUsd(o.R*ru))+'</span></div><div class="dk-sub">'+esc(K[0]+(o.kind==="open"&&o.price!=null?" · last "+dkP(t.sym,o.price):o.kind==="bad"||o.kind==="nodata"?"":" · "+dkT(o.t))+(o.both?" · stop and target in one candle, counted as stop":""))+'</div>';
   $("dkKv").innerHTML=[["Risk",(risk/pip).toFixed(1)+" "+u],["Reward",(rew/pip).toFixed(1)+" "+u],["R:R",(rew/risk).toFixed(2)],["At risk",dkUsd(ru)],["Size",dkLots(t).toFixed(2)+" lots"],["If target",dkUsd(ru*rew/risk)]].map(([k,v])=>'<div>'+k+'<b class="mono">'+esc(v)+'</b></div>').join("")}
-function dkList(){const T=Object.values(DK.pos).sort((a,b)=>b.t-a.t);$("dkLst").innerHTML=T.length?T.map(t=>{const o=dkOutcome(t);return '<button type="button" data-dk-go="'+esc(t.id)+'" aria-current="'+(DK.sel===t.id)+'"><span><b>'+esc(t.sym)+'</b> '+(t.dir>0?"long":"short")+'<br><small>'+esc(dkT(t.t))+' · '+esc(DK_KIND[o.kind][0])+'</small></span><b class="mono '+(o.R>0?"dk-up":o.R<0?"dk-dn":"")+'">'+esc(dkR(o.R))+'</b></button>'}).join(""):'<p class="dk-sub" style="margin:0">No positions yet.</p>'}
+function dkList(){const T=Object.values(DK.pos).sort((a,b)=>b.t-a.t);$("dkLst").innerHTML=T.length?T.map(t=>{const o=dkOutcome(t);return '<button type="button" data-dk-go="'+esc(t.id)+'" aria-current="'+(DK.sel===t.id)+'"><span><b>'+esc(mkName(t.sym))+'</b> '+(t.dir>0?"long":"short")+'<br><small>'+esc(dkT(t.t))+' · '+esc(DK_KIND[o.kind][0])+'</small></span><b class="mono '+(o.R>0?"dk-up":o.R<0?"dk-dn":"")+'">'+esc(dkR(o.R))+'</b></button>'}).join(""):'<p class="dk-sub" style="margin:0">No positions yet.</p>'}
 function dkStats(){const c=Object.values(DK.pos).map(dkOutcome).filter(o=>o.kind!=="open"&&o.kind!=="bad"&&o.kind!=="nodata"),w=c.filter(o=>o.R>0).length,tot=c.reduce((a,o)=>a+o.R,0);
   $("dkStats").innerHTML='<span>Positions<b>'+Object.keys(DK.pos).length+'</b></span><span>Win rate<b>'+(c.length?Math.round(w/c.length*100)+"%":"—")+'</b></span><span>Total<b class="'+(tot>0?"dk-up":tot<0?"dk-dn":"")+'">'+(c.length?dkR(tot):"—")+'</b></span>'}
 function dkUi(fromSnap){if(!DK.built)return;dkEl.querySelectorAll("[data-dk-tf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dkTf===DK.tf));dkStats();dkList();
@@ -5155,7 +5169,7 @@ function elMkts(C,L){let prev="",h='<button type="button" class="el-bt el-wl all
 function elLeftRail(C){
   return '<nav class="el-rail" aria-label="Markets, folded"><button type="button" class="el-bt el-rx" data-cx="col" data-c="lc" data-o="1" aria-expanded="false" aria-label="Expand the markets column" title="Expand'+(EL.auto.lc?" (folded for room: the centre would be under 560 px)":"")+'">'+wtIco(WT_IN)+'</button><span class="el-rh">Markets</span>'+
     '<button type="button" class="el-bt el-ra'+(C.all?" sel":"")+'" data-cx="asset" data-a="All" aria-pressed="'+C.all+'" aria-label="All markets" title="All markets">'+EL_ALLG+'<small>All</small></button>'+
-    C.order.map(x=>'<button type="button" class="el-bt el-ra'+(C.a===x.a?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+(C.a===x.a)+'" aria-label="'+esc(x.a)+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a,20)+'<small>'+esc(wtCode(x.a))+'</small></button>').join("")+'</nav>'}
+    C.order.map(x=>'<button type="button" class="el-bt el-ra'+(C.a===x.a?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+(C.a===x.a)+'" aria-label="'+esc(mkName(x.a))+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a,20)+'<small>'+esc(wtCode(x.a))+'</small></button>').join("")+'</nav>'}
 
 /* ---- right: Be active (beActive, the same words and the same Now / Next as before) ---- */
 /* another week than this one: its Be active state for the folded strip (no now in it) */

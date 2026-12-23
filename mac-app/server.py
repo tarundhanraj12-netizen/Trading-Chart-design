@@ -325,16 +325,20 @@ def cal_start():
 
 # ---------------------------------------------------------------------------------------------------------------------------------
 # Hyperliquid perps (23 Dec 2026, DECISIONS T-49). The Chart tab's perps come from Hyperliquid's public market data, read by
-# marketdata/hyperliquid.py (installed next to this file; in the repository it sits one folder up). Read on demand only, while the
-# app asks: GET /api/perps/markets, /api/perps/chart?coin=BTC, /api/perps/live?coin=BTC. No account or key. MD_PERPS_OFF=1 turns it off.
+# marketdata/ (installed next to this file; in the repository it sits one folder up): crypto from Binance, the rest from Hyperliquid
+# (T-52). Read on demand only, while the app asks: GET /api/perps/markets, /api/perps/chart?coin=BTC, /api/perps/live?coin=BTC,
+# /api/perps/status. No account or key. MD_PERPS_OFF=1 turns it off.
 def perps_source():
+    """Loads the marketdata package installed next to this file (in the repository it sits one folder up) by its own path."""
     for d in (HERE, os.path.dirname(HERE)):
-        f = os.path.join(d, "marketdata", "hyperliquid.py")
-        if os.path.isfile(f):
-            spec = importlib.util.spec_from_file_location("md_hyperliquid", f)
+        pkg = os.path.join(d, "marketdata")
+        if os.path.isfile(os.path.join(pkg, "__init__.py")) and os.path.isfile(os.path.join(pkg, "perps.py")):
+            spec = importlib.util.spec_from_file_location("marketdata", os.path.join(pkg, "__init__.py"), submodule_search_locations=[pkg])
             m = importlib.util.module_from_spec(spec)
+            sys.modules["marketdata"] = m
             spec.loader.exec_module(m)
-            return m.Hyperliquid(), m
+            p = importlib.import_module("marketdata.perps")
+            return p.Perps(), p
     return None, None
 
 
@@ -342,7 +346,7 @@ PERPS, PERPS_MOD, PERPS_ERR = None, None, ""
 if os.environ.get("MD_PERPS_OFF") != "1":
     try:
         PERPS, PERPS_MOD = perps_source()
-        if not PERPS: PERPS_ERR = "marketdata/hyperliquid.py is missing: run the install command again"
+        if not PERPS: PERPS_ERR = "marketdata/ is missing: run the install command again"
     except Exception as e:
         PERPS_ERR = "perps source didn't load (%s)" % e
 else:
@@ -358,19 +362,22 @@ def perps_answer(path, query):
     try:
         if path == "/api/perps/markets":
             L = PERPS.markets()
-            return 200, {"source": PERPS_MOD.SOURCE, "markets": L, "tradeify_missing": getattr(PERPS, "missing", [])}
+            return 200, {"v": PERPS_MOD.V, "markets": L, "tradeify_missing": getattr(PERPS, "missing", [])}
+        if path == "/api/perps/status":
+            return 200, PERPS.status()
         if path == "/api/perps/chart":
             return 200, PERPS.chart(coin)
         if path == "/api/perps/live":
             return 200, PERPS.live(coin)
         return 404, {"error": "not found"}
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, {"error": str(e), "v": PERPS_MOD.V}
     except PERPS_MOD.Busy as e:
-        return 503, {"error": str(e)}
+        return 503, {"error": "Too many price requests this minute; it tries again shortly", "v": PERPS_MOD.V}
     except Exception as e:
-        print("Perps: no answer from the price source (%s)" % e, flush=True)
-        return 502, {"error": "The perps price source didn't answer"}
+        why = "timed out" if "timed out" in str(e).lower() else type(e).__name__ if not getattr(e, "code", None) else "HTTP %s" % e.code
+        print("Perps: no answer from the price source for %s (%s: %s)" % (coin, type(e).__name__, e), flush=True)
+        return 502, {"error": "The perps price source didn't answer (%s)" % why, "v": PERPS_MOD.V}
 
 
 class H(BaseHTTPRequestHandler):

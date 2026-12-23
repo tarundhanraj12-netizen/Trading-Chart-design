@@ -21,6 +21,7 @@ Hyperliquid allows 1200 request weight a minute from one address. This module ke
 already holds when a request would go over, so the app never gets the address blocked.
 """
 import bisect, datetime, json, re, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 API = "https://api.hyperliquid.xyz/info"
 SOURCE = "Hyperliquid"
@@ -145,7 +146,11 @@ def http_post(body, timeout=20):
     req = urllib.request.Request(API, data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json", "User-Agent": "MarketDesk/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+        b = r.read()
+    try:
+        return json.loads(b.decode("utf-8"))
+    except ValueError:                       # a block page or portal, not a price answer
+        raise OSError("not a price answer")
 
 
 def ny_wall(utc_s):
@@ -203,11 +208,13 @@ def merge(rows, new):
 
 
 class Hyperliquid:
+    SOURCE = SOURCE
     def __init__(self, post=None, clock=None, budget=BUDGET):
         self.post = post or http_post
         self.clock = clock or time.time
         self.budget = budget
         self.lock = threading.RLock()
+        self.blim = threading.Lock()     # guards the budget (first loads read several timeframes at once)
         self.spent = []          # (time, weight) of the last minute's requests
         self.coins = {}          # coin -> {"rows": {tf: [[ms,o,h,l,c]]}, "synced": {tf: s}, "dec": n, "used": s}
         self.mk, self.mk_at = None, 0
@@ -216,12 +223,16 @@ class Hyperliquid:
         self.missing = []
 
     # ---------------------------------------------------------------- requests, kept under the budget
+    def _spend(self, weight):
+        with self.blim:
+            now = self.clock()
+            self.spent = [x for x in self.spent if now - x[0] < 60]
+            if sum(w for _, w in self.spent) + weight > self.budget:
+                raise Busy("request budget used up for this minute")
+            self.spent.append((now, weight))
+
     def _call(self, body, weight):
-        now = self.clock()
-        self.spent = [x for x in self.spent if now - x[0] < 60]
-        if sum(w for _, w in self.spent) + weight > self.budget:
-            raise Busy("Hyperliquid request budget used up for this minute")
-        self.spent.append((now, weight))
+        self._spend(weight)
         return self.post(body)
 
     def _candles(self, coin, tf, start_ms, end_ms, expect):
@@ -317,7 +328,7 @@ class Hyperliquid:
     # ---------------------------------------------------------------- candles
     def _coin(self, coin):
         if not COIN_RE.match(str(coin or "")):
-            raise ValueError("not a Hyperliquid coin name")
+            raise ValueError("not a perp market name")
         now = self.clock()
         for k in [k for k, v in self.coins.items() if now - v["used"] > FORGET_AFTER]:
             del self.coins[k]
@@ -366,6 +377,9 @@ class Hyperliquid:
                 pass
         return self.mids.get(dex, {})
 
+    def _mid(self, coin):
+        return self._mids(coin.rpartition(":")[0]).get(coin)
+
     def _move(self, c, mid):
         """The running candle of each timeframe follows the latest mid price (a new candle starts on the hour etc.);
         the next re-read replaces it with Hyperliquid's own candle."""
@@ -388,15 +402,34 @@ class Hyperliquid:
         with self.lock:
             c = self._coin(coin)
             err = None
+            first = [tf for tf in TF if not c["rows"].get(tf)]
+            if len(first) > 1:                     # a first load reads its timeframes at once, not one after another
+                now = self.clock()
+
+                def get(tf):
+                    step = TF[tf][1]
+                    return self._candles(coin, tf, (now - (DEPTH[tf] + 1) * step) * 1000, now * 1000, DEPTH[tf])
+                with ThreadPoolExecutor(max_workers=len(first)) as ex:
+                    futs = {tf: ex.submit(get, tf) for tf in first}
+                for tf, f in futs.items():
+                    try:
+                        new, dec = f.result()
+                        c["rows"][tf] = new
+                        c["dec"] = max(c["dec"], dec)
+                        c["synced"][tf] = now
+                    except Exception as e:
+                        err = err or e
             for tf in TF:
+                if tf in first and len(first) > 1:
+                    continue
                 try:
                     self._sync(coin, c, tf)
                 except Exception as e:
                     err = err or e
             if not any(c["rows"].get(tf) for tf in TF):
                 del self.coins[coin]
-                raise err or ValueError("Hyperliquid has no candles for " + coin)
-            out = {"id": PREFIX + coin, "coin": coin, "source": SOURCE, "dec": c["dec"]}
+                raise err or ValueError("no candles for " + coin)
+            out = {"id": PREFIX + coin, "coin": coin, "source": self.SOURCE, "dec": c["dec"]}
             for tf in TF:
                 out[tf] = to_app(c["rows"].get(tf) or [], tf)
             return out
@@ -413,7 +446,7 @@ class Hyperliquid:
                         self._sync(coin, c, tf)
                     except Exception:
                         pass
-            mid = self._mids(coin.rpartition(":")[0]).get(coin)
+            mid = self._mid(coin)
             self._move(c, mid)
             tails = {tf: to_app((c["rows"].get(tf) or [])[-(n + 4):], tf)[-n:] for tf in TF}
             return {"id": PREFIX + coin, "coin": coin, "mid": mid, "dec": c["dec"], "tails": tails}
