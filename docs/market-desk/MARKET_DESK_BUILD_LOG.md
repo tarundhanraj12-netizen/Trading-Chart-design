@@ -852,3 +852,325 @@ Outputs: `docs/market-desk/m13/` (paths replaced by `<work>` / `<repo>`).
 - **Tests.** `m16_focus_slot.js` 8/8 (CSS block; card in the slot and byte-identical to main's; no slot with the bottom panel or right panel collapsed; slot kept on the Drawings tab; closing it is kept after reload; 4 pages equal main after undoing the move; 0 page errors). `m10_workflow.js` 221/221. `run_all.sh`: csslint PASS (M16 4 rules), calendar 248/248; compare: `exec.main.html` equal to the base once the move is undone (new `m16()` step in `compare.js`, `MD_M16=strict` turns it off). `exec.side.html` differs only in the GBPUSD MARKETS row's price (loaded or not when the page is captured); M16 doesn't touch MARKETS, and a fresh render of main (46f6e098) today gives the same `exec.side.html` byte for byte.
 - **Real browser at 1440** (preview build): bottom panel open on News, Today's Focus under the right panel; with the bottom panel collapsed the card is back in the Context tab.
 - Frozen files unchanged (`e371b8db…`, `890332de…`, `304eec7d…`).
+
+## CI1 — shared pieces (T-58) · branch feat/chart-interactions
+
+CI = chart interactions: these four sections are named, not numbered, because parallel work on main took M36 to M42 while they were built.
+
+Numbering note (older wording, kept): built as "M36 / T-50" on main `f78baad`; main then took M36 / M37 and T-50 / T-51 for its perps work, so this is CI1 (CI2 right-click menu, CI3 symbol search, CI4 drawing selection) under T-58. The first baseline below was taken on the pre-perps build `27676fc2…`; later comparisons use `fd4fb5af…` (main with perps).
+
+> Written on the pre-integration base (the CI1 build `2770896e…`, main `f78baad` + the shared pieces); its tables keep that base's SHAs and numbers. The final numbers on main `81b89a8` are in the Integration section below.
+
+
+**What changed** (`design/build/ci1_shared.py` + `.css` + `.js`, `fd4fb5af…` → `2770896e9d9a9c300b61f2ee8733450b77af26b6ef1450fa12f3ee019b765c6d`). Nothing visible on its own: no menu, dialog or toolbar opens until CI2–CI4 call it.
+- `mdMenu` (one context menu / popover for all three features), `mdDlg` (centred dialog shell), `mdFtb` (floating toolbar shell + grip drag), `mdKeys` (one keyboard registry on `e.code`, typing guard, `onLetter` hook), `exAt` / `exPxFmt` / `exLastPx`, `drwPatch`, `MDX` slots and the `/* MD SLOT CI2|CI3|CI4 JS|CSS */` anchors. One CSS block `MARKET DESK CI1` rooted at `#mdLayer` / `.mdpop` / `.mddbk` / `.mddlg` / `.mdftb`, tokens only (`color-mix` for shadows).
+- Five reviewed edits to existing code: `drwList` (skips `hid`, `tfs` without the chart's timeframe, orders by `z`), `drwOne` (`txt`, `lw`, `ls`), `render()` (`mdMenu.sync()`, closes a menu when the tab changes), `exMount` (one `contextmenu` listener on the chart box). A drawing without the new fields is drawn byte for byte as before; nothing is rewritten by loading. `tpl` is stored only (no look of its own).
+- `mdProbe()`: one function the block declares so the tests and the benchmark can reach the block-scoped state; nothing in the app calls it.
+- Does not change: trading logic, sessions, ICT / Zones, LWC workarounds, stored geometry, any existing key (the page's own keys run first and keep priority; keys the page owns are display-only in the registry), live feed, server, Studies, Journal.
+
+| Check | Result | Level |
+|---|---|---|
+| Frozen SHAs (`journal.html` e371b8db…, baselines 890332de…, 304eec7d…) | unchanged before and after | static |
+| Rebuild from `fd4fb5af…`; second run | `2770896e…`; "CI1 already applied" | static |
+| `tests/jsdom/ci1_shared.js` | **PASS 156/156**: build minus the two blocks and 4 line edits = base byte for byte; CSS rooted, no colour literal, all classes new; slots once; menu (items, keys, submenus, viewport flips, closes, balanced listeners); dialog; grip drag (one move per frame); registry and letter hook; `exAt` / `exPxFmt` incl. HL:BTC and HL:PEPE; right-click routing; 13 drawing types × 6 selections + older fields + long / short positions byte-identical to base; `hid` / `tfs` / `z` / `lw` / `ls` / `txt`; `drwPatch` + ⌘Z restores the exact object; nothing written on load; no new timer, one new document `keydown`, no extra idle rAF | jsdom (test data) |
+| `tests/perf/ci1_browser.js` | **PASS 16/16** in real Chrome 1440 × 900: `exPxFmt` = the real chart's `priceFormatter` = `toFixed(dec)` for EURUSD 5, USDJPY 3, US500 2, XAUUSD 2; `exAt`; menu and submenu inside the window, flip at the corner; Esc closes only the menu; ArrowDown skips disabled / separator; `lw 4` + dashed reach the SVG; ⌘Z restores; right-click without handlers not prevented; 0 errors. Perps symbols: not run in Chrome (no perps data in the fake world); covered in jsdom | browser test (test data) |
+| 7 views rendered in jsdom, base vs CI1 | every snapshot byte-identical (incl. errors.json) | jsdom (test data) |
+| `run_all.sh` vs M11 base (the harness's own reference) | same 22 compare failures as on `fd4fb5af…` (stale reference for the Studies / Week tab; list identical); csslint PASS, "CI1 block: 26 rules, all rooted…"; calendar 248/248 | jsdom (test data) |
+| Regression, every script, `fd4fb5af…` vs CI1 | identical result and identical failing lines for all (table below) | jsdom (test data) |
+| Chart lag benchmark, 5 runs each, back to back (`bench-base.json`, `bench-ci1.json`) | `--compare` **PASS**: p95 frame 16.7–16.8 ms both; scripting ms crosshair 98.8 → 104.0, pan 348.6 → 383.2 (+9.9 %), zoom 25.9 → 26.7, drag 270.6 → 268.0, idle 19.9 → 18.6; long tasks equal | browser test (test data) |
+| Same, repeated (`…-rerun.json`) | base vs base2: pan +7 %, drag +5 % with no change at all; CI1 vs base2: crosshair +12.6 ms, drag +33 ms → `--compare` **FAIL**. Diagnosis: machine drift between sequential runs (the later run was slower in both pairs). The code path that runs per frame / per move is the same plus a few property reads in `drwList` / `drwOne` | browser test (test data) |
+| Alternating A/B, 7 runs each (`--vs`, `bench-base-alt.json`, `bench-ci1-alt.json`) | `--compare` **PASS**: crosshair 113.6 → 117.7 ms, pan 393.4 → 377.0, zoom 25.0 → 25.3, drag 292.5 → 309.1 (+5.7 %), idle 18.4 → 18.2; p95 frame equal; long tasks equal. This is the number to quote | browser test (test data) |
+| Actual Mac / live data | not tested | — |
+
+Regression scripts (base `fd4fb5af…` = CI1, same failing lines in each; "pre-perps" = `27676fc2…`): the pre-existing failures are old per-milestone checks whose reference no longer matches the app, not CI1 regressions.
+
+| Script | pre-perps | fd4fb5af (perps) | CI1 |
+|---|---|---|---|
+| m10_workflow | 217/221 | 215/221 | 215/221 |
+| m10d_tabs | 116/123 | 115/123 | 115/123 |
+| m11_right_panel | 71/74 | 70/74 | 70/74 |
+| m12_context | 75/82 | 75/82 | 75/82 |
+| m13_sessions_focus | crash (line 218) | crash (line 160) | crash (line 160) |
+| m14_bottom_panel | 14/16 | 14/16 | 14/16 |
+| m16_focus_slot | 4/8 | 4/8 | 4/8 |
+| m17_watch | 27/29 | 27/29 | 27/29 |
+| m18_week_live | 13/15 | 13/15 | 13/15 |
+| m20_calendar_fold | crash (`.open` of null) | same | same |
+| m21_m23 | 20/21 | 20/21 | 20/21 |
+| m24 | skip (M34) | skip | skip |
+| m27 / m28_rr / m30_studies / m31_import / m34_board | 6/6, 33/33, 2/2, 38/38, 49/49 | same | same |
+| week_match / week_timeline / calendar_list | 64/64, 97/97, 248/248 | same | same |
+| m35_perps (new on main) | n/a | 34/34 | 34/34 |
+| tests/marketdata, tests/mac_app (3) | n/a / pass | pass | pass |
+| ci1_shared (new) | n/a | n/a | 156/156 |
+
+Diagnosis of the pre-existing failures (one line each): they check a milestone against a base from its own day (M10–M21 compare files, DOM hooks and text that M17–M34 and the perps have since changed on purpose), and `run_all`'s `compare.js` still holds the pre-M24 Studies contract. None is touched here.
+
+Screenshots (Chart tab, 1440 × 900, demo pieces only, `docs/market-desk/ci1/`): `menu-at-cursor.png` (menu with a submenu, shortcuts, separators, checked / disabled / danger rows), `menu-flip-bottom-right.png`, `floating-toolbar-shell.png`, `dialog-shell.png`, `drawing-lw4-dashed.png`, `chart-before.png`. The demo text only imitates the screenshot's layout.
+
+Limitations: the menu's look follows the described TradingView layout, not Tarun's screenshots (not visible to the builder). `drwKey` is unchanged: every store change already bumps `DRW.ver`, and the timeframe is in the key through the step, so `hid` / `z` / `tfs` need no extra key part. A hidden drawing is still listed by the Drawings tab (CI4 decides). `mdKeys` entries for keys the page owns (Option+R, Esc, Delete, f, l, s, ⌘Z) show a glyph but never run; CI2's Option+R item must call the existing reset.
+
+## CI2 — Chart right-click menu (T-58)
+
+> Written on the pre-integration base (the CI1 build `2770896e…`, main `f78baad` + the shared pieces); its tables keep that base's SHAs and numbers. The final numbers on main `81b89a8` are in the Integration section below.
+
+**What changed** (`design/build/ci2_chart_menu.py` + `.js` + `.css`, `2770896e…` → `019a65fdb8ceb1abbe62b94f13c478209e1b64ee0d65990f04a12bab5b2cae49`). Every byte is inside the CI2 slots of the CI1 block (the slot comments are kept, the code sits just above them); no other line of the app is edited.
+- **Menu** `MDX.chartMenu(e, at)`: Reset chart view (⌥ R, the page's own reset) · Copy price P · Paste (⌘ V → `MDX.paste(at)`, disabled until CI4 defines it and something is copied) · Add alert on SYM at P… (⌥ A) · Sell 1 SYM @ P limit|stop (⌥ ⇧ S) · Buy 1 SYM @ P stop|limit (⌥ ⇧ B) · Add order on SYM at P… (⇧ T) · Lock / Unlock vertical cursor line by time · Table view · Object tree · Chart template ▸ · Remove N indicators (only when ICT / Zones are on) · Settings… . Six separators as in the layout. P is read from the pointer in the drawing layer's own coordinates and written with `exPxFmt`; SYM is the display name (BTC-PERP for perps). Both sides of the order pair are always listed; below the last price the pair reads Buy limit / Sell stop.
+- **Planned orders**, never orders: Sell / Buy and the Add order dialog place a planned short / long with the M28 code's own click defaults (stop 1.5 × recent candle size, target 2R, same stored fields), entry = P, selected so the M28 bar shows, undoable (⌘Z), saved as a position. The dialog has no side preselected (Place stays disabled until Buy or Sell is picked), Entry / Stop / Target, 1R · 1.5R · 2R · 3R, and M28's wrong-side messages. No request is made anywhere.
+- **Alerts** `MDX.addAlert({sym, price, label, did})` (CI4's contract): stored in `settings/chart` `alerts` [{id, sym, price, label, did, at}], drawn per symbol as a dashed line with a bell label at the right edge (an SVG overlay in the chart box, redrawn only when the drawing engine's own render key changes), click or right-click the line → Edit… / Remove, listed under "Alerts" in the Object tree, ⌘Z restores removals / edits. Nothing notifies; no monitor / server change.
+- **Object tree** `MDX.objectTree()` opens the M11 Drawings tab; every row gains show / hide (`hid`), lock (`lock`) and delete; hidden rows stay listed, dimmed, with an eye-off icon. **Chart template** ▸ saves `{chs, ict, lay}` under `settings/chart` `chartTpl` (alerts and templates are not inside a template), loads through CHS / ICTO / EXLAY and the page's own save keys, × deletes. **Remove N indicators** turns ICT / Zones off through EXLAY (page's key) and ⌘Z restores. **Settings…** (`MDX.chartSettings`) opens the Chart tab's own settings: the right panel's Layers tab. **Table view**: the visible candles, newest first, 60 rows in the page at a time (scroll-windowed). **Vertical line**: localStorage `mdVLock` {symbol: bar time}, per symbol, follows its candle on pan / zoom / timeframe.
+- **Mechanics.** Three function bindings are reassigned inside the slot: `drwRender` (also draws the alert / vertical-line overlay from the existing render loop; no loop of its own), `exDrwHtml` (Drawings tab rows + Alerts group), `dkUndo` (one extra history entry kind for alerts / Remove indicators). One `crosshair` subscription stores the last pointer point (one assignment). One `click` listener on `#main` for the new row buttons. No timer, no observer, no network.
+- **Does not change**: trading logic, sessions, ICT / Zones calculations, LWC workarounds, stored geometry, existing keys, drawings and positions.
+
+Finding on CI1 (**fixed in the integration**: `exAt` now measures from the drawing layer and `mdAt` is gone): `exAt` measures from the chart box's border edge, the drawing layer sits 1 px inside it, so `exAt(...).price` is 1 px (about 2 ticks on EURUSD 15m) off the crosshair's price. CI2 recomputes the pointer from the drawing layer (`mdAt`); CI3 / CI4 should do the same if they use `exAt` for a price.
+
+| Check | Result | Level |
+|---|---|---|
+| Frozen SHAs | unchanged (`e371b8db…`, `890332de…`, `304eec7d…`) | static |
+| Patch script: applied to CI1 build, second run, `--stack` on CI1 | `019a65fd…`; "CI2 already applied"; same SHA | static |
+| `tests/jsdom/ci2_chart_menu.js` (new) | **PASS 137/137**: build minus the two CI2 chunks = the CI1 build byte for byte; CSS rooted at `.mddlg`, tokens only; no timer / observer / network in the code; every label for EURUSD 5 / USDJPY 3 / US500 2 / XAUUSD 2 decimals and BTC-PERP; shortcut column; Paste enable rule; limit / stop pairing above and below; position entry exact, M28 defaults, saved, selected, ⌘Z; keys ⌥⇧S ⌥⇧B ⇧T ⌥A (cursor price, last price, tool on, typing); Add order dialog validation and R buttons; alert create / edit / remove / reload / per symbol / undo / `MDX.addAlert`; vertical line lock / reload / per symbol / timeframe; table rows = visible candles, window ≤ 60 of 2,500; object tree hide / lock / delete + undo, geometry untouched; Reset, Copy (+ textarea fallback), Settings, Remove indicators + undo, template save / load / delete round trip; arrows / Enter / Esc; no fetch / XHR; 0 page errors | jsdom (test data) |
+| `tests/perf/ci2_browser.js` (new) | **PASS 45/45** in real Chrome 1440 × 900: real right-click, labels = the scale's price under the pointer, menu inside the window, arrows + Enter + clipboard, Esc, below / above last price, Sell placed with the drawn entry line on the scale (**0.00 px**), ⌥⇧S / ⌥⇧B / ⇧T / ⌥A with the real pointer, alert line on its price (**0.00 px**) also after a pan, click → Edit / Remove, ⌘Z; vertical line on its candle after a pan and after ⌥R (**0.00 px**); table view; Object tree hide / undo; Settings; Remove indicators + ⌘Z; template save / load; menu opens in 0.9 ms; no request after start-up; 0 errors | browser test (test data) |
+| `tests/jsdom/ci1_shared.js` | PASS 156/156 once its X6 check was made to remove the CI2 / CI4 handlers first (obsolete as written: with CI2 the chart menu exists; replaced, old result kept: X6 failed 155/156 before the edit) | jsdom (test data) |
+| Full regression, every script, CI1 vs CI2 | identical result and failing lines for all (table below). The M12 failing line lists `mdVLock` among the keys read (that check was already failing) | jsdom (test data) |
+| csslint | PASS (0 fail, 0 new colour literals); CI1 block 46 rules, all rooted | static |
+| Chart lag benchmark, 7 alternating runs each (`bench-ci1-alt.json`, `bench-ci2-alt.json`, `bench-compare.txt`) | `--compare` **PASS**: crosshair script 104.3 → 113.4 ms (+8.7 %, the one added crosshair subscription), pan 376.7 → 373.8, zoom 25.3 → 25.8, drag 288.6 → 284.7, idle 19.3 → 19.7; p95 frame 16.7–16.8 ms both; long tasks equal. Benchmark world has no alerts or locked line | browser test (test data) |
+| Actual Mac / live data / perps in Chrome | not tested | — |
+
+Regression table (CI1 = CI2 in every row; "same lines" = identical FAIL lines in the logs): m10_workflow 215/221, m10d_tabs 115/123, m11_right_panel 70/74, m12_context 75/82, m13 crash line 160, m14 14/16, m16 4/8, m17 27/29, m18 13/15, m20 crash, m21_m23 20/21, m24 skip, m27 6/6, m28_rr 33/33, m30 2/2, m31 38/38, m34 49/49, week_match 64/64, week_timeline 97/97, calendar_list 248/248, shim_pull / mac_cal_feed / mac_ct_import ok, m35_perps 34/34, ci1_shared 156/156, **ci2_chart_menu 137/137** (new). `ci1_shared` P3 (idle rAF count) is jittery when five scripts run at once (68 vs 74 once); alone it passes (70 vs 70, 68 vs 70, twice).
+
+Screenshots (`docs/market-desk/ci2/`, Chart tab 1440 × 900, test data): `menu-above-last-price.png`, `menu-below-last-price.png`, `alert-dialog.png`, `alert-line.png`, `alert-menu.png`, `sell-placed.png`, `add-order-dialog.png`, `vertical-lock.png`, `table-view.png`, `object-tree.png`, `template-submenu.png`, `template-save.png`.
+
+Limitations: Paste does nothing until CI4 defines `MDX.paste`; the alert line has no drag-to-move and no notification (by design); a perp's menu was checked in jsdom only (no perps data in the Chrome world); the template list shows × as a text glyph in the shortcut column (the shared menu has no per-row button); templates are not undoable; the planned position is invisible if the Positions layer is off.
+
+Stacking notes for the lead: non-slot anchors edited: **none**. Top-level names added (check for clashes with CI3 / CI4): `mdSymName mdCpt mdChFor mdOv mdOvK mdAV mdVLc mdPress mdUndoPush mdUndo0 mdCur mdIdle mdAlerts mdAlertsSet mdOvRefresh mdAlertEdit mdAlertRemove mdForm mdAlertDlg mdWrapRender mdOvEl mdOvDraw mdOvClick mdAlertMenu mdPlace mdOrderDlg mdVLockToggle mdTpl mdTplSave mdTplLoad mdTplDel mdTplSaveDlg mdTplOpen mdTplHook mdTplClick mdTplItems mdIndCount mdRemoveInd mdCopy mdOrderSides mdAt mdWhen`. Reassigned bindings (CI4 must not replace them blindly, wrap them): `drwRender`, `exDrwHtml`, `dkUndo`. The page keeps function declarations block-scoped, so tests reach them only through `MDX.ci2` (`cpt`, `render`, `vlock`, `CHS`, `ICTO`, `EXLAY`, `dkRd`, `mdAlerts`).
+README note for tests/jsdom: `ci2_chart_menu.js <candidate> <CI1 build 2770896e…>`; `tests/perf/ci2_browser.js <app.html> <outdir>` needs `MD_LWC`.
+
+## CI3 — Symbol search dialog (T-58)
+
+> Written on the pre-integration base (the CI1 build `2770896e…`, main `f78baad` + the shared pieces); its tables keep that base's SHAs and numbers. The final numbers on main `81b89a8` are in the Integration section below.
+
+**What changed** (`design/build/ci3_symbol_search.py` + `.js` + `.css`, `2770896e…` → `a9310b2ac2f8b9db82441ecdf8c40db7ae9eb0167786cfdfbd8db230c7413273`). Fills the CI3 JS / CSS slots of the CI1 block.
+- `MDX.openSearch(initialText)`: an `mdDlg` (640 wide, header hidden, layout from Tarun's screenshot, Market Desk dark tokens): search icon, autofocused box with the caret at the end, `Clear` (hidden when empty, refocuses), filter chips, rows (icon from `mdSym` / the perp lettered circle, symbol with the typed letters in bold, full name with the match marked, badge FOREX / FUTURES / CRYPTO / INDEX / STOCK / COMMODITY, source on the right in ink2).
+- `mdSymTable()`: one data-driven table: the watchlist's cTrader markets (`assets()`; FX pairs Forex, US500 / US100 / US30 / DXY Indices, XAUUSD / USOIL Commodities, default Futures), the Hyperliquid perps once `PV.list` exists (`HL:<coin>`, shown `<coin>-PERP`, "<coin> perpetual", Crypto, source Hyperliquid), and `MDX.symSources` (functions returning rows: a future source just adds rows). Chips = All + the categories that have rows, in the order Forex, Futures, Crypto, Indices, Stocks, Commodities; any other category is appended.
+- Ranking: exact symbol, symbol prefix, prefix of a word in the name, inside the symbol, inside the name; ties: cTrader first, then perps in the perps list's own order. Case-insensitive; punctuation ignored for the symbol (`eur/usd`). One pass, at most 60 rows drawn, input redrawn once per frame (rAF).
+- Keyboard: up / down (scrolls into view), Enter opens through the page's own `data-exsym` delegate (same path as a MARKETS row), Esc / backdrop close, Tab cycles box / Clear / chips, left / right on a chip moves and selects it, a letter typed on a chip goes to the box. Mouse: hover highlights, click opens.
+- Empty box: `Recent` (localStorage `mdSymRecent`, 8, newest first, ids no longer in the table left out). With a chip on and an empty box the chip's own symbols follow Recent (deviation from "nothing else": a chip would otherwise open on an empty list). No results: one muted line `No symbols match "<q>"`.
+- Opens: any plain letter nothing owns (`mdKeys.onLetter`; the letter is put in the box and the keydown is prevented, so it is not typed twice; page-owned plain f, l, s never reach it, drawing tools are Option+letter so h t j v etc. DO open it), and a mouse press (pointerdown, button 0) on the symbol name in the chart legend (now a `<button>` that looks the same: `all:unset`, cursor only; pointerdown because the button is re-made on every live tick; the following click is swallowed; keyboard activation still works).
+- Perps list: merged when the perps code has it (`pvMarkets`, its own 30 s cache; asks once per open if nothing is loading, else waits up to ~6 s for the fetch the page already started; never per keystroke; no new endpoint).
+- Does not change: trading logic, sessions, ICT / Zones, LWC workarounds, stored data, drawings, positions, the perps code, live feed, server, Studies, Journal.
+
+Non-slot anchors edited (exact old text, for overlap checks):
+1. `exSetSym`: `}EX.sym=a;S.exAs=false;try{localStorage.setItem("sfpExSym",EX.sym)}catch(x){}}` gets `mdSymNote(a);` before `EX.sym=a` (every symbol change feeds Recent: MARKETS rows, search, watched-zone and Week buttons).
+2. `exLegend`, two identical strings (count 2): `'<b>'+esc(pvIs(EX.sym)?pvName(EX.sym):EX.sym)+' \u00b7 '+EX_TF[EX.tf][0]+'</b>` (the name becomes a button inside the `<b>`).
+3. `exLegend`: `const el=EX.lgEl||(EX.box&&(EX.lgEl=EX.box.querySelector(".exlg")));` binds one click listener on the legend element (no document / window listener).
+
+| Check | Result | Level |
+|---|---|---|
+| Frozen SHAs (journal e371b8db…, baselines 890332de…, 304eec7d…) | unchanged | static |
+| Rebuild from `2770896e…` / second run | `a9310b2a…` / "CI3 already applied" | static |
+| `tests/jsdom/ci3_symbol_search.js` | **PASS 85/85**: chips with / without perps and with a fake source (Futures, Stocks, Bonds), table rows, ranking, 60-row cap, highlight markup, no-results line, one redraw per frame, keyboard and Enter = MARKETS-row state (EX.sym, EX.tf, view, stored keys), perps path (`/api/perps/chart?coin=BTC`), Recent persistence / cap / unknown ids / damaged value, Clear, Esc, backdrop, chips (Tab, left / right), plain letters (h t j v e g x open; f l s, Option / Cmd / Ctrl, digits, other inputs, tool on, other tabs do not), legend button, no listener left on window / document, late perps | jsdom (test data) |
+| `tests/perf/ci3_browser.js` | **PASS 20/20** in Chrome 1440 × 900: real typing e, u over the chart opens "eu"; rows / badges / source; arrow + Enter switches EURUSD → GBPUSD (state, storage, legend, Recent); the legend name is hit-testable and opens on pointerdown even when a live-tick redraw re-makes the legend before the release (B3a); Esc, focus not stuck; Crypto chip lists the stubbed perps in order; f / l / s / Option+H / other field do not open; 8 keystrokes over 300+ rows: 60 rows, < 50 ms each, no long task; 0 errors | browser test (test data) |
+| Chart lag, alternating A/B vs CI1 (`bench-ci1.json`, `bench-ci3.json`, 9 runs) | `--compare` **PASS**: script ms crosshair 104.6 → 98.8, pan 320.3 → 305.0, zoom 23.5 → 21.6, drag 255.9 → 232.8, idle 18.1 → 16.5; p95 frame equal; long tasks equal. An earlier 7-run pass (`*-run1.json`, `bench-compare-run1-fail-pan-noise.txt`) FAILED on pan only (309.6 base vs 355.0 cand, with the base run unusually low: base pan ranged 276-380 ms between runs on a machine shared with other test runs); the change touches no pan code path (one pointerdown listener on the legend). The 9-run repeat passes in every scenario | browser test (test data) |
+| csslint | PASS; "CI1 block: 54 rules, all rooted at the shared popover shells" (no new root needed) | jsdom |
+| `m35_perps` 34/34, `calendar_list` 248/248, `m27` 6/6, `m28_rr` 33/33, `m30_studies` 2/2, `m31_import` 38/38, `m34_board` 49/49, `week_match` 64/64, `week_timeline` 97/97, shim_pull / mac_cal_feed / mac_ct_import OK, `test_hyperliquid.py` 13 OK | same as the CI1 table | jsdom / python |
+| Pre-existing failures: m10_workflow 215/221, m11 70/74, m13 crash, m14 14/16, m16 4/8, m17 27/29, m18 13/15, m20 crash, m21_m23 20/21 | identical counts to CI1 | jsdom |
+| **Differences from the CI1 table** (all caused by the intended legend / exSetSym edits; kept with their reason) | `m12_context` 75 → 70 (the five chart-box / strip byte comparisons against a milestone-12 build now see `<button …>` inside the legend; the first differing byte moved to the legend); `m10d_tabs` 115 → 114 (`exSetSym's body is the base's data-exsym handler`: it now also calls `mdSymNote`); `ci1_shared` 156 → 151: S6 (slot CI3 is filled) and S8 (build minus CI1 blocks = base: it now has the CI3 edits), and M10b / K9 / K11b (they type a plain letter and expect nothing to happen; the letter now opens search by design) | obsolete by the intended change |
+| Replacement for those checks | ci3 O1–O10 (letters), O7–O8 + B3 (legend button and click), K5–K6 (Enter = row state), M1 (Recent from exSetSym), P2 (no leftover listener) | jsdom / browser |
+| Actual Mac / live data | not tested | — |
+
+Screenshots (1440 × 900, `docs/market-desk/ci3/`): `search-eu.png` (typed "eu"), `search-gbp.png`, `search-recent.png` (empty box), `search-crypto.png` (Crypto chip with stubbed perps rows), `search-many.png` (300+ rows capped).
+
+Limitations / notes: the jsdom run needs perps stubbed (the PERPS section fetches the list at render, so 17 rows appear unless a test turns it off); no flags row for futures / stocks (no such data in the app); the legend button is re-created on every legend redraw (each live tick); the delegate sits on the persistent `.exlg` element and opens on pointerdown, so this cannot lose a press. The dialog's header close button is hidden (Esc, backdrop). `pointer-events:auto` and `all:unset` are inline on the legend button because the legend's own CSS rules are outside the CI1 block's roots.
+
+### Obsolete checks (intended change) and their replacements
+| Obsolete check | Why | Replacement |
+|---|---|---|
+| `m12_context`: 5 strip / chart-box byte comparisons (US500, XAUUSD, USOIL, NZDUSD strips; EURUSD m15 and US500 m5 22-state overlays; All zones; 6 pages) vs the M12 build | the legend now holds `<button class="mdsn" data-mdss …>` | ci3 O7, B3, B3a |
+| `m10d_tabs`: "exSetSym's body is the base's data-exsym handler" | `exSetSym` also calls `mdSymNote(a)` | ci3 M1 (Recent fed by exSetSym), K5-K6 (same state as a MARKETS row) |
+| `ci1_shared` S6 (slots once each), S8 (build minus CI1 blocks = base) | slot CI3 filled, CI3's three edits present | `ci3_symbol_search.py` exact-count replacements; applies to CI1 and refuses a second run |
+| `ci1_shared` M10b, K9, K11b (a plain letter reaches the hook / the page, nothing opens) | a plain letter now opens search (hook has a subscriber) | ci3 O1-O10, B1, B3e, B5 |
+
+## CI4 — Drawing selection, handles, floating toolbar, drawing right-click menu (T-58)
+
+> Written on the pre-integration base (the CI1 build `2770896e…`, main `f78baad` + the shared pieces); its tables keep that base's SHAs and numbers. The final numbers on main `81b89a8` are in the Integration section below.
+
+**Change** (`design/build/ci4_select.py` + `ci4_select.js` + `ci4_select.css`, CI1 build `2770896e...` -> see the SHA below). Branch `claude/ci4-drawing-select` on `1bbe7a7` (feat/chart-interactions, CI1). Fills the slots `/* MD SLOT CI4 JS */` and `/* MD SLOT CI4 CSS */` and edits 10 small anchors outside them (listed below). Stored geometry, the drawing engine's maths, ICT, Zones, sessions, Replay, live feed and positions are unchanged. No broker calls, direction is never inferred.
+
+- **Handles.** A selected rectangle has 8 handles (4 corners a / b / c / d plus 4 edge midpoints et1 / et2 / ep1 / ep2) drawn last (on top of every drawing, positions included), hollow circles in the selection token, 12 px grab targets (smaller on a rectangle under 48 px: radius max(7, min side / 4)). Edge bands resize one side. Cursors nwse / nesw / ew / ns / move. The 4 px drag threshold and the magnet rules are kept; a locked drawing can be selected, not moved or resized. Every other non-position type keeps its own handles plus a 12 px grab circle.
+- **Axis highlights.** Translucent bands on the time axis and price axis with start / end dates ("Mon 09 Feb '26") and top / bottom prices (`exPxFmt`). DOM overlays updated in `drwRender` only while a drawing is selected; hidden on deselect, off-screen, or in Replay when the drawing is not visible.
+- **Floating toolbar** (the old selection bar element, class `mdftb`, draggable by its grip): template, line colour, fill colour, text, width (1-4 px), style, settings, add alert (only when `MDX.addAlert` exists), lock, delete, more. Positions keep the M28 bar; the Desk host keeps the old bar.
+- **Right-click menu** (`MDX.drawingMenu`): Add alert (Option A), Template, Visual order, Visibility on intervals, Object tree (when CI2 provides it), Clone (Cmd Drag), Copy (Cmd C), Lock, Hide, Remove, Settings.
+- **Clone / Copy / Paste.** Cmd-drag clones (one undo step, the copy is selected); the menu's Clone offsets a few bars; `MDX.clip`, `MDX.copy(id)`, `MDX.paste(at?)` with Cmd C / Cmd V, same symbol only.
+- **Settings dialog** (`MDX.drawingSettings`): Style, Coordinates (times as ET, prices), Visibility. Apply is one `drwPatch`.
+- **Keys.** Delete and Backspace with a menu or popover open only close it (the selected drawing is not removed). Esc as before. Option A needs a selected drawing; CI2's Option A (price at the cursor) needs none. CI4 registers it through the new `mdKeys.addFirst` so the selection wins when both could match.
+- Optional stored fields used (never a schema change): hid, z, tfs, lw, ls, txt, tpl, fc. Fill colour is its own optional stored field `fc` (absent = fill derived from the line colour exactly as before, so untouched drawings keep byte-identical SVG); the fill popover is its own 8 colours plus "same as the line" and the fill opacity; the settings dialog has the same row; templates carry `fc`; undoable, saved. Templates live in `CHS.drwTpl[type][name]`, saved with `chsSave()`.
+
+**Old selection bar -> new toolbar.** type name: dropped (tooltips and the menu name it); colour swatches `data-dbc`: line-colour popover; label / text input: T button (inline `txt` input, always shown for a text drawing); line / fill / default opacity: line and fill popovers; fib 0.705 / Extensions chips: kept for fib; Watch (rectangle): kept for rectangle; lock, delete: buttons.
+
+**Non-slot anchors edited (exact old text).**
+1. `function drwHd(H,d,k,x,y,c){return'<circle class="pt"` (adds a 12 px grab circle: `mdHit`)
+2. `hd("a",x1,y1)+hd("b",x2,y2)+hd("c",x1,y2)+hd("d",x2,y1)}` (rectangle handles: `mdRectHd`)
+3. `if(H.sel!==o.id)drwSel(H,o.id);H.justSel=true;if(o.lock)return;` (a right-click / ctrl-click selects but starts no drag)
+4. `l0:G.Lx(x),c:JSON.parse(JSON.stringify(o)),moved:false};H.a.lock(true)}` (marks a Cmd-drag clone)
+5. `/* MARKET DESK M28: no move before 4 px */const d=g.d,c=g.c,` (clone starts after the threshold)
+6. `else if(g.k==="d"){d.t2=q.t;d.p1=q.p}}` (edge handles et1 / et2 / ep1 / ep2)
+7. `let s="";for(const d of drwList(H,G.sym))s+=dkIsPos(d)?drwPosSvg(H,G,d):drwOne(H,G,d,false);if(H.draft)s+=drwOne(H,G,H.draft,true);` (handles last)
+8. `if(!G){if(H.svg.innerHTML)H.svg.innerHTML="";return}` and `H.svg.innerHTML=s}` (axis highlights)
+9. `if(!o||DRW.hide){el.hidden=true;el.innerHTML="";return}el.hidden=false;const pos=dkIsPos(o);` (drwBar: toolbar for non-position drawings on the Chart tab)
+10. `const b=e.target.closest("button");if(wzBarEvt(H,o,e,b))return;/* MARKET DESK M17 */` (toolbar buttons first)
+11. `return{add(id,d){R.set(id,Object.assign({},d))},owned,` (adds `mdKeys.addFirst`)
+12-15. the four fill attributes in `drwOne0` (rectangle `fill="'+c+'" fill-opacity="'+fa(".18")`, channel `...fa(".10")`, text box `...opF(tf)`, range boxes `fill="'+col+'" fill-opacity="'+fa(".12")`): the colour becomes `md39Fc(d,c)` (= `fc` when set, else the same value as before)
+
+Stacking: the script applies to CI2's build (`6046084`) with `--stack`; CI2 wraps `drwRender`, whose source text my edits keep, so both orders work. Option A: see above.
+
+**Results.**
+
+| Check | Result | Level |
+|---|---|---|
+| `ci4_drawing_select.js` (source, handles, axis, toolbar, menu, order / intervals / hide / lock / clone / copy / paste / keys, settings, fill colour fc T9c-T9h / D9c-D9f / R1-R3, unselected SVG byte-identical to CI1, persistence) | PASS 248/248 | jsdom (test data) |
+| same, on the CI4-over-CI2 stack | PASS 248/248 | jsdom (test data) |
+| Delete / Backspace with a popover or menu open only closes it, the drawing stays | PASS: T35 (Delete, colour popover), T36 (Backspace, width menu), T38 (Backspace in the text input), T40 (Delete with nothing open still removes); browser R5c (popover), R5e (menu), R6e (right-click menu) | jsdom and browser test (test data) |
+| `ci2_chart_menu.js` on the stack | 136/137; the one failure is S2 "build minus the CI2 chunks is the base", obsolete by design once CI4 is stacked | jsdom (test data) |
+| `tests/perf/ci4_browser.js` (real Chrome: hit testing, strict placement oracle (below), drags, undo, Cmd-drag clone, grip drag, popovers, Delete / Backspace with popover or menu open, menu rows, lock / hide, Option A, Cmd C / V, settings, all 13 types) | PASS 60/60, also on the CI4-over-CI2 stack | browser test (test data) |
+| **Strict placement oracle**, drawing geometry: after corner b, edge ep1, edge et2, body move and Cmd-drag clone (magnet off), the stored time / price equal the engine's own mapping of the release pixel (`drwPt` / the move maths) with 0 difference | PASS, 0 difference (R4-oracle, 5 checks) | browser test (test data) |
+| same, the pixel the stored point maps back to vs the release pixel | **price axis**: at most half a price tick (corner 0.20 px, edge 0.01, body 0.20, clone 0.03; one EURUSD tick is 0.44 px here), the tick rounding every drawing has. **Time axis: not 0.00**: 1.60, 0.00 (price-only edge), 1.30, 0.50, 3.20 px. Diagnosis: Lightweight Charts 4.1.3's `coordinateToLogical` and `logicalToCoordinate` are not inverses (sampled across the plot: -1.9 to +1.7 px saw-tooth, about half a bar spacing); `drwGeo`, `drwPt` and `lgX` are byte-identical to CI1, so every drawing has this. The checks assert the residual equals LWC's own round-trip error at that pixel (difference below 1e-6), i.e. the drawing adds none. A true 0.00 px time round trip would need a change to the protected LWC workarounds; not done | browser test (test data) |
+| Axis bands and labels vs `G.X` / `G.Y` of the drawing's own points, client px | bands: style values equal to 0.0005 px (CSS number serialisation); laid-out boxes and label centres within 0.014 px (Chrome layout unit 1/64 = 0.0156 px). **Not exactly 0.00**, measured max 0.014 px (R2s, R2t, R2u); `docs/market-desk/ci4/oracle-run.txt` | browser test (test data) |
+| `ci1_browser.js` | PASS 16/16 | browser test (test data) |
+| `ci1_shared.js` | 149/156; 7 obsolete by design: S6 (CI4 slots consumed), S8 (11 anchors), W1 selected d0 / d3 / d6 / d9 / d11 (a selected drawing now has a 12 px grab circle). Replaced by ci4 S9, S11, U2-U4 | jsdom (test data) |
+| csslint | PASS (0 fail, 0 new colour literals); CI4 rules rooted at `.mdftb`, `.mddlg` | jsdom |
+| M10-M21, m24-m35, week, calendar, mac_app, marketdata | equal to the CI1 table (m10 215/221, m10d 115/123, m11 70/74, m12 75/82, m13 crash, m14 14/16, m16 4/8, m17 27/29, m18 13/15, m20 crash, m21 20/21; the rest pass) | jsdom (test data) |
+| Bench on the FINAL build `30a5b28b...`, 7 alternating runs vs CI1, `--compare` (seldrag = body and edge drag with the rectangle selected) | PASS; p95 frame 16.7-16.8 ms in every scenario, 0 long tasks on CI4; script ms CI1 -> CI4: crosshair 77.5 -> 77.5, pan 287.2 -> 284.8, zoom 18.0 -> 17.7, drag 211.1 -> 214.7, seldrag 179.4 -> 115.6 (CI1 drags a corner, CI4 an edge handle), idle 11.5 -> 11.6; `bench-*-alt*` files | browser test (test data) |
+| `run_all.sh` | compare 31 fail / 13 warn / 1 review, the list identical to the same run on the CI1 build (stale Studies / side references); csslint PASS; calendar 248/248 | jsdom (test data) |
+| Actual Mac / live data | not tested | - |
+
+`tests/jsdom/m11_right_panel.js` "row click selects dA" is changed: the bar is now the floating toolbar, so it checks selection plus bar shown (byte-equality with the base kept for builds without CI4). `chart_bench.js` gains the `seldrag` scenario.
+
+Screenshots (`docs/market-desk/ci4/`, 1440 x 900, test data): selected-rectangle, clean-selected-rectangle, clean-menu-open, clean-fill-popover, menu-open, cmd-drag-clone, toolbar-colour-popover, toolbar-width-style-text, settings-style, settings-coordinates.
+
+New SHA-256 of `app/market-desk.html`: `30a5b28b406ecf62a551e98b05400627c52f348da838a339de8d90b3f8221405`. Stacked on CI2 (`6046084`): `e3d9c50e51e45237d454aaa5caf9e74d3bd87fe88592b64a1cbc43360166aa65` (ci4 jsdom 248/248, ci4 browser 60/60, ci2_chart_menu 136/137: only its S2 "build minus CI2 chunks is the base", obsolete once CI4 is stacked).
+
+**Limitations.** Text edits write `txt` and are undoable. The visibility submenu closes on each toggle (the dialog has checkboxes). A hidden drawing returns only through undo or CI2's object tree. Paste without a position lands on the same place. No jsdom check yet for the small-rectangle radii (covered by browser R3).
+
+## Integration: Chart interactions CI1–CI4 on main `81b89a8` (T-58, 23 Dec 2026)
+
+CI = chart interactions. The four milestones are **named, not numbered**: main kept taking milestone and decision numbers while they were built (M36 to M43 and T-50 to T-57: perps in every tab, the grouped Markets card, `mkName`, price history, every market from every tab). They were first built as M36 to M39 / T-50, then renumbered once (M38 to M41 / T-52); that numbering clashed again, so they are now CI1 shared pieces, CI2 chart menu, CI3 symbol search, CI4 drawing selection, decision **T-58** (main's T-50 to T-56 untouched; main's own files and markers keep their numbers). The patch scripts were applied to main's `app/market-desk.html` in the order CI1, CI2, CI3, CI4 (`--stack` for the last three). The four sections above were written on the older base `2770896e…`; their tables keep that base's SHAs and numbers. The final numbers are below.
+
+**SHA chain (`app/market-desk.html`)**
+
+| Step | Script | SHA-256 |
+|---|---|---|
+| main `81b89a8` (M43) | | `77e941c59b5223c7b6f22ca2ac1858e4d45889356118179bb8e354d58d58781a` |
+| CI1 shared pieces | `design/build/ci1_shared.py` | `1be6129ed356ecf68af20fa21b5af96356813119ecd191bed25d9de11748ab6c` |
+| CI2 chart menu | `design/build/ci2_chart_menu.py` | `2e4c065f9c591d4c2c4058f264b316cdba25320cbd00c2f140b3f79979b387a9` |
+| CI3 symbol search | `design/build/ci3_symbol_search.py --stack` | `8d81b101f8de96e0d5d8d5a5c449859c9f53a87119b0372d38f1eafe1d435b5e` |
+| **CI4 drawing selection (final)** | `design/build/ci4_select.py --stack` | `508edd44fa9b4e739013d9b798be55409e2ee085024d2588b4f34ae24b10b289` |
+
+Each script refuses a second run; every exact-count replacement matched on main's file on the first try (no anchor of ours was touched by M38 to M43 of main). Frozen files unchanged before and after: `journal.html` `e371b8db…`, baselines `890332de…`, `304eec7d…`. Live feed, `mac-app/`, `marketdata/`, `local-app/`, Studies and Journal code: not touched.
+
+**What changed in the integration itself** (each lives in the owning script or test, not in a hand edit of the HTML)
+1. **Main's decisions applied** (they win over the original brief):
+   - T-51: no company or exchange name on screen. Symbol search's right-hand column says **CFD** (cTrader markets) or **Perp**; every row icon is `mkIcon(a,28)`.
+   - T-52: the chips are the Markets card's own groups, in its order (`WL_G`: Indices, Commodities, Crypto, Stocks, Forex, More; "This week" is not a chip), and each market's group comes from the card's `wlGroup` (so a market sits under the same name in both places). Chips stay data-driven: the groups that have rows, then any other category a future source adds. The old "Futures" chip is gone with the old fixed list.
+   - T-53: every market printed as text in our UI goes through `mkName` (the chart menu labels, the alert and order dialogs, toasts, the table view title, the alert labels and the Object tree's captions, the drawing toolbar and its menus, copy / paste toasts). A perp reads "Nasdaq 100" or "BTC-PERP", never `HL:xyz:XYZ100`. Our open states are scanned for `HL:` in new test blocks (ci2 Z1 / Z2, ci4 Z1 / Z2); main's `m39_no_codes.js` (2/2) cannot open our menus and dialogs.
+   - T-55: a perp that is the same contract as one of his markets (`pvCt`: Nasdaq 100 = US100, gold = XAUUSD, the FX pairs) is not listed in search a second time: his market is the row (the perp on the chart stays, as in the Markets card). Brent has no twin, so it has its own row (group Commodities). Search words (`find`) are the perps list's own: NK / Nikkei find Japan 225, BR finds Brent.
+2. **Review fix (a):** `exAt` measures from the drawing layer's rect (as `drwLocal` does; the chart box when the layer has no size). The menu's private `mdAt` workaround is gone; results are identical (ci2 jsdom, ci2 browser R3b: `exAt` price = the crosshair's price, 0 difference).
+3. **Review fix (b):** the floating toolbar's "…" icon is three round dots.
+4. **Review fix (c):** the Drawings tab swatch fallback colour is the base's `"#2962ff"`; ci2 S4b / S4c check it.
+5. **Name clash found by stacking:** CI2's `const mdSymName` and CI3's `function mdSymName` cannot share a scope (SyntaxError, the whole script dies). CI2's helper is `mdCurName` (now `mkName(EX.sym)`). `node --check` of every stage's script is part of the rebuild.
+6. **Lag fixes found by the benchmark:**
+   - With stored alerts or a locked vertical line present, the overlay was rebuilt on every drag and pan frame. The first benchmark with alerts failed on "seldrag" (216 → 269 ms, +25 %); after a partial fix a re-run failed on pan and seldrag (+15 %). The overlay has three keys now: the alert lines are built once per set of alerts, width and height, and a price-scale change only moves each with a `transform` (they used to be rebuilt as markup); the locked vertical line has its own key (adds the time range). ci2 A5 / A6c / A6d test it. An earlier A6c passed vacuously: the tests' `EXPOSE` hands out an unwrapped copy of `drwRender`, so the test never reached the overlay. The tests now go through the page's own wrapper (`MDX.ci2.soft()`).
+   - While a drawing is being dragged or drawn (`H.drag` / `H.draft` / `H.place`) the overlay does no key work at all: the chart cannot pan or zoom then. This is what brought the with-alerts "seldrag" run back under the threshold: two runs on the first M42 base failed it at +14 to +16 % (210 → 243 ms and 246 → 280 ms; zoom +13 % once), and the run after the change passed. ci2 V2b / V2c test it (same DOM node during the drag; redrawn on the first render after it).
+   - With no alerts at all: the selection's axis highlight (`mdAx`) wrote the same style and text values on every drag frame; it writes only a changed value now (`md39Sp` / `md39Tx`), which took the selected-drag script time from +11 % to under +10 % over main (the rest is the extra handles and the 12 px hit circles).
+   - The failed runs were made on the earlier base (bd4ebe3) and are not carried over to this one; they are on the local backup branch `backup/chart-interactions-m38-41` (`docs/market-desk/m41/final/obsolete-run1` to `obsolete-run6`).
+7. `tests/perf/chart_bench.js` gains `--extra alerts` (5 stored alerts and a locked vertical line) and picks the biggest free rectangle by geometry.
+
+**Finding (main's code, not changed here):** the bottom panel's Positions table prints a perp position's raw code (`<td class="sy">` + `esc(s)`), so a planned position placed on a perp shows `HL:xyz:XYZ100` there. Main's `m39_no_codes.js` does not create a position, so it does not see it. Our Z1 scan skips that one cell and prints an `info` line. `mkName(s)` there is the one-word fix; it is for main's owner (it is outside the chart-interaction files).
+
+**Obsolete checks (intended change), each with its replacement** (nothing else in the existing tests was touched)
+
+| Check | Why it failed on the final build | Replacement |
+|---|---|---|
+| `ci1_shared` S6 (each slot once) | CI3 / CI4 use their slots up | accepts a used-up slot of an applied milestone, never a repeat (and the regex now reads `CI\d+`) |
+| `ci1_shared` S8 (build minus CI1 = base byte for byte) | CI3 / CI4 make their own reviewed edits | S8 runs on the CI1-only build (4th argument); the siblings' edits are covered byte for byte by ci2 S2 and ci4 S11 / S12 / U |
+| `ci1_shared` M10b, K9, K11b | a plain letter now opens search by design | the page's search is switched off in those pages so the registry's own hook is still tested; ci3 O1–O10 test the letters |
+| `ci1_shared` W1 ×5 (selected drawings) | CI4 adds a 12 px transparent grab circle to a selected drawing | W1 strips exactly that circle from the candidate; ci4 U2–U4 test it |
+| `ci1_shared` X6, `ci1_browser` B5 | CI2 / CI4 define the handlers | handlers removed first, put back after |
+| `ci1_browser` B3 | `exAt` now measures from the layer | B3 measures from the layer |
+| `ci2_chart_menu` S2 | stacked | base = the build without CI2 (CI1 + CI3 + CI4) |
+| `ci2_chart_menu` L2 for `HL:xyz:XYZ100` | the chart's own name is `mkName` ("Nasdaq 100"), not `pvName` ("Nasdaq 100 perp") | label expects "Nasdaq 100" |
+| `ci4_drawing_select` base | stacked | base = the build without CI4 (CI1 + CI2 + CI3) |
+| `m11_right_panel` "row click selects dA" | the old selection bar is now the floating toolbar | selection and bar shown; byte equality kept for builds without CI4 |
+| `m12_context` 5 byte compares | the legend's symbol name is a `<button class="mdsn">` | the candidate side reads that button back as its text (`NBTN`); ci3 O7, B3, B3a test the button |
+| `m10d_tabs` "exSetSym's body is the base's" | CI3 adds `mdSymNote(a)` for the Recent list | that call is removed before comparing; ci3 M1 tests it |
+| `ci3_symbol_search` T1, T3, H2, K11; `ci3_browser` B1b, B2, B4b | the right column says CFD / Perp (T-51) | updated to CFD / Perp |
+| `ci3_symbol_search` C1–C4, E9b, E10, P3; `ci3_browser` B2, B4e | the chips are the Markets card's groups in its order (T-52); "Futures" is gone | new expected chip lists; E9b / E10 pick the Forex chip by its name |
+| `ci3_symbol_search` N1–N7; `ci3_browser` B4d, B4f | T-55: the Nasdaq 100, gold and euro perps are his markets and are not listed twice | the block now uses Brent (no twin), Japan 225, Tesla, BTC; new N2b / N2c (twin hidden, the one on the chart stays), B4h (NQ finds nothing) |
+| new | T-53 | ci2 Z1 / Z2, ci4 Z1 / Z2 (no `HL:` on screen with our menus, dialogs, toolbar and toasts open), ci3 N8 (no company name) |
+
+**Results, final build `508edd44fa9b4e739013d9b798be55409e2ee085024d2588b4f34ae24b10b289` vs main `81b89a8` (`77e941c59b5223c7b6f22ca2ac1858e4d45889356118179bb8e354d58d58781a`)**: jsdom test data, the same fake world; the main column is the reference run of the same scripts on main's file.
+
+| Script | main 81b89a8 | final | Same failing checks as main |
+|---|---|---|---|
+| m10_workflow | 215/221 | 215/221 | yes |
+| m10d_tabs | 113/123 | 113/123 | yes |
+| m11_right_panel | 68/74 | 68/74 | yes |
+| m12_context | 63/82 | 63/82 | yes (main's grouped Markets card, M38, changed its byte compares; the old failures are main's) |
+| m13_sessions_focus | crash line 163 | crash line 163 | yes (pre-existing) |
+| m14_bottom_panel | 14/16 | 14/16 | same two checks; the first differing byte now lies in the legend, so the BAD offset in the message differs |
+| m16_focus_slot | 4/8 | 4/8 | same, as m14 |
+| m17_watch | 27/29 | 27/29 | same, as m14 |
+| m18_week_live | 13/15 | 13/15 | yes |
+| m20_calendar_fold | crash | crash | yes (pre-existing) |
+| m21_m23 | 20/21 | 20/21 | yes |
+| m24 (skip, M34) | skip | skip | |
+| m27, m28_rr, m30_studies, m31_import, m34_board | 6/6, 33/33, 2/2, 38/38, 49/49 | same | |
+| m35_perps, m36_perps_markets, m37_every_tab | 34/34, 15/15, 71/71 | same | |
+| m38_watchlist, m39_sources, m39_no_codes, m40_history, m42_everywhere, m43_history_paging (main's) | 29/29, 12/12, 2/2, 30/30, 36/36, 20/20 | same | (m40_history and m43_history_paging compare with the build without that milestone; for the final build the base is that build plus our stack, made by running ci1 to ci4 on it) |
+| week_match, week_timeline, calendar_list | 64/64, 97/97, 248/248 | same | |
+| shim_pull, mac_cal_feed, mac_ct_import, marketdata (`test_hyperliquid.py`, `test_candle_store.py`), `tests/live_feed` | ok | ok | |
+| csslint (vs main) | PASS | PASS (CI1 block: all rooted at the shared shells) | |
+| **ci1_shared** | n/a | **157/157** (stacked, 4th argument = the CI1-only build) | |
+| **ci2_chart_menu** | n/a | **147/147** (base = build without CI2) | |
+| **ci3_symbol_search** | n/a | **98/98** | |
+| **ci4_drawing_select** | n/a | **250/250** (base = build without CI4) | |
+| **tests/perf/ci1_browser** (Chrome 1440 × 900) | n/a | **16/16** | |
+| **ci2_browser** | n/a | **46/46** (placement oracle 0.00 px) | |
+| **ci3_browser** | n/a | **25/25** | |
+| **ci4_browser** | n/a | **60/60** (placement oracle: stored point = the engine's own mapping of the release pixel, 0 difference) | |
+| run_all.sh (compare / csslint / calendar vs the harness's own M11 reference) | compare 37 fail / 23 warn / 1 review (main moved the Markets card, so the reference list grew) | the same list, line for line after stripping offsets; csslint PASS (the same 1 literal as main); calendar 248/248 | yes |
+
+The 14 failing pre-existing scripts are old per-milestone comparisons against bases from their own day; they fail the same way on main (listed, not fixed). Nothing new fails; the only differences are the replaced checks above.
+
+**Lag benchmark** (`tests/perf/chart_bench.js`, 9 alternating runs, final vs main, on this Mac with macOS background indexing running, which alternation cancels; `--compare` thresholds: p95 frame or script time worse by more than 10 % and 2 ms, or more long tasks). Files in `docs/market-desk/ci4/final/`.
+
+**The benchmark world (60 drawings and positions, 6,000 candles)**
+
+| Scenario | p95 frame ms, main → final | script ms, main → final | long tasks |
+|---|---|---|---|
+| crosshair sweep | 16.7 → 16.7 | 92.8 → 93.1 | 0 → 0 |
+| drag-pan | 16.7 → 16.7 | 336.4 → 326.7 | 0 → 0 |
+| wheel-zoom | 16.7 → 16.7 | 23.9 → 24.9 | 0 → 0 |
+| drag a rectangle and a handle | 16.8 → 16.8 | 248.8 → 259.2 | 1 → 1 |
+| **seldrag** (rectangle selected: handles, axis highlights, toolbar; drag its body and an edge handle) | 16.8 → 16.8 | 225.5 → 244.1 | 0 → 0 |
+| idle 3 s | 16.7 → 16.8 | 17.8 → 17.1 | 0 → 0 |
+| `--compare` | | | **PASS** (`bench-compare.txt`) |
+
+**Same, with 5 stored alerts and a locked vertical line (`--extra alerts`)**
+
+| Scenario | p95 frame ms, main → final | script ms, main → final | long tasks |
+|---|---|---|---|
+| crosshair sweep | 16.7 → 16.7 | 96.4 → 97.5 | 0 → 0 |
+| drag-pan | 16.7 → 16.7 | 333.0 → 338.4 | 0 → 0 |
+| wheel-zoom | 16.7 → 16.7 | 23.1 → 24.9 | 0 → 0 |
+| drag a rectangle and a handle | 16.8 → 16.8 | 267.7 → 260.0 | 1 → 1 |
+| **seldrag** (rectangle selected: handles, axis highlights, toolbar; drag its body and an edge handle) | 16.7 → 16.7 | 240.9 → 261.6 | 0 → 0 |
+| idle 3 s | 16.8 → 16.7 | 16.9 → 17.7 | 0 → 0 |
+| `--compare` | | | **PASS** (`bench-alerts-compare.txt`) |
+
+Note on "seldrag": main has no edge handles, so its run drags a corner of the selected rectangle and the final build an edge handle; the two do different work, so the lower number is not a like-for-like speed-up. The same rectangle is dragged in both builds (the biggest one by geometry; the press point moves only if an alert line covers it).
+
+**Screenshots**, 1440 × 900, headless Chrome, test data, `docs/market-desk/ci4/final/`: `menu-above-last-price.png`, `menu-below-last-price.png` (chart menu), `search-eu.png`, `search-indices.png` (Indices chip: his indices with CFD, then the perps with Perp), `search-crypto.png`, `selected-rectangle.png` (handles, axis highlights, toolbar), `menu-open.png` (drawing menu), `table-view.png`, `object-tree.png`, `alert-line.png`, plus `alert-dialog`, `alert-menu`, `add-order-dialog`, `sell-placed`, `vertical-lock`, `template-*`, `settings-*`, `toolbar-*`, `clean-*`, `cmd-drag-clone`, `search-gbp / many / recent`. CI1's demo pieces are in `docs/market-desk/ci1/`.
+
+**Known limits.** (1) After a drag, a stored point maps back to the screen within about ±1.9 px of the release pixel on the time axis (up to 3.2 px for a clone): Lightweight Charts 4.1.3's coordinate conversions are not exact inverses; the protected `lgX` workaround is not changed (DECISIONS T-58). (2) Alerts do not notify: they are stored price lines drawn on the chart. (3) Perps were not run in Chrome with real data: the Chrome tests stub the perps list in the server's own format. (4) Not tested: the actual Mac app, live cTrader data, live perps prices. (5) A watched zone or alert on a perp still gets no notification (the monitor reads cTrader prices only, T-49). (6) main's own "cTrader CFD" caption in the asset menu and the Context card is left as main has it.
+
+**Evidence level:** browser test (test data) and jsdom (test data). Nothing here is an actual-Mac result.
