@@ -5,12 +5,15 @@
 - Listens on 127.0.0.1 only and answers only requests addressed to 127.0.0.1 or localhost (no other device, no other site).
 - Writes need the X-SFP header that the app sends, which another web page can't send to this server.
 - File access is limited to your home folder.
+- Hyperliquid perps (23 Dec 2026, T-49): the Chart tab's perps markets and candles, read from Hyperliquid's public market data
+  through marketdata/hyperliquid.py while the app asks for them. No account or key.
 - Trades you close in cTrader come into the Journal by themselves (18 Dec 2026, T-40): the live feed writes them to
   ~/TradingCharts/live/trades.json and this server adds each new one as a journal trade, once. A trade you delete
   stays deleted, and a trade you already logged by hand (same day, market and side) isn't added twice.
 """
-import base64, datetime, json, os, re, shutil, sys, threading, time
+import base64, datetime, importlib.util, json, os, re, shutil, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 PORT = int(os.environ.get("MD_PORT", "8765"))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -320,6 +323,54 @@ def cal_start():
         threading.Thread(target=cal_loop, daemon=True).start()
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Hyperliquid perps (23 Dec 2026, DECISIONS T-49). The Chart tab's perps come from Hyperliquid's public market data, read by
+# marketdata/hyperliquid.py (installed next to this file; in the repository it sits one folder up). Read on demand only, while the
+# app asks: GET /api/perps/markets, /api/perps/chart?coin=BTC, /api/perps/live?coin=BTC. No account or key. MD_PERPS_OFF=1 turns it off.
+def perps_source():
+    for d in (HERE, os.path.dirname(HERE)):
+        f = os.path.join(d, "marketdata", "hyperliquid.py")
+        if os.path.isfile(f):
+            spec = importlib.util.spec_from_file_location("md_hyperliquid", f)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m.Hyperliquid(), m
+    return None, None
+
+
+PERPS, PERPS_MOD, PERPS_ERR = None, None, ""
+if os.environ.get("MD_PERPS_OFF") != "1":
+    try:
+        PERPS, PERPS_MOD = perps_source()
+        if not PERPS: PERPS_ERR = "marketdata/hyperliquid.py is missing: run the install command again"
+    except Exception as e:
+        PERPS_ERR = "perps source didn't load (%s)" % e
+else:
+    PERPS_ERR = "perps are turned off (MD_PERPS_OFF)"
+
+
+def perps_answer(path, query):
+    """(status, body) for a GET under /api/perps/."""
+    if not PERPS:
+        return 503, {"error": PERPS_ERR}
+    q = parse_qs(query or "")
+    coin = (q.get("coin") or [""])[0]
+    try:
+        if path == "/api/perps/markets":
+            return 200, {"source": PERPS_MOD.SOURCE, "markets": PERPS.markets()}
+        if path == "/api/perps/chart":
+            return 200, PERPS.chart(coin)
+        if path == "/api/perps/live":
+            return 200, PERPS.live(coin)
+        return 404, {"error": "not found"}
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    except PERPS_MOD.Busy as e:
+        return 503, {"error": str(e)}
+    except Exception as e:
+        return 502, {"error": "Hyperliquid didn't answer (%s)" % e}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -340,7 +391,10 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.ok_host():
             return self.send(403, {"error": "forbidden"})
-        path = self.path.split("?")[0].split("#")[0]
+        path = self.path.split("#")[0].split("?")[0]
+        if path.startswith("/api/perps/"):
+            code, body = perps_answer(path, self.path.split("#")[0].partition("?")[2])
+            return self.send(code, body)
         if path == "/api/data":
             with LOCK:
                 return self.send(200, STORE)

@@ -8,6 +8,8 @@ curl -fsSL https://raw.githubusercontent.com/tarundhanraj12-netizen/Trading-Char
 
 After that, open **Market Desk** from `~/Applications` (Spotlight finds it; drag it to the Dock to keep it there). It opens in its own window when Chrome, Edge or Brave is installed, and in your browser otherwise. **Open Market Desk** in `~/Market Desk` does the same. Run the command again to update; your journal stays.
 
+Perps (23 Dec 2026, T-49): the Chart tab also shows Hyperliquid perpetual futures under MARKETS (PERPS · HYPERLIQUID; **All perps** finds any of them). Their prices come from Hyperliquid's public market data through this app's server (`marketdata/hyperliquid.py`, installed next to `server.py`), so they need an internet connection but no account or key. `MD_PERPS_OFF=1` turns them off.
+
 - `server.py` (standard library) serves the app built from `app/market-desk.html` with `local-app/shim.js`, and stands in for
   Claude's storage and file access. It listens on 127.0.0.1 only, accepts writes only with the app's `X-SFP` header, and reads
   and writes files only inside your home folder.

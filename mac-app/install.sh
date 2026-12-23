@@ -12,6 +12,8 @@ curl -fsSL "$B/app/market-desk.html" -o "$D/build/market-desk.html"
 curl -fsSL "$B/local-app/shim.js" -o "$D/build/shim.js"
 curl -fsSL "$B/local-app/build_local.py" -o "$D/build/build_local.py"
 curl -fsSL "$B/mac-app/server.py" -o "$D/server.py.new" && mv "$D/server.py.new" "$D/server.py"
+mkdir -p "$D/marketdata"   # Hyperliquid perps for the Chart tab (T-49)
+for F in __init__.py hyperliquid.py; do curl -fsSL "$B/marketdata/$F" -o "$D/marketdata/$F.new" && mv "$D/marketdata/$F.new" "$D/marketdata/$F"; done
 curl -fsSL "$B/mac-app/Open%20Market%20Desk.command" -o "$D/Open Market Desk.command"
 [ -s "$D/app/lwc.js" ] || curl -fsSL "https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js" -o "$D/app/lwc.js"
 python3 -I "$D/build/build_local.py" "$D/build/market-desk.html" "$D/build/shim.js" "$D/app/index.html" >/dev/null

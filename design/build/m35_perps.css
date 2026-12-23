@@ -1,0 +1,20 @@
+/* MARKET DESK M35 (T-49): the PERPS section under MARKETS (Chart tab, left column) and its All perps finder */
+#side .pvh{justify-content:space-between;padding-top:16px}
+#side .pvall{height:22px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:transparent;color:var(--ink2);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+#side .pvall:hover{background:var(--soft);color:var(--ink)}
+#side .pvall[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
+#side .pvall:focus-visible,#side .pvs:focus-visible,#side .pvq:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#side .pvpk{display:flex;flex-direction:column;gap:6px;margin:0 6px 8px;padding:6px;border:1px solid var(--line2);border-radius:8px;background:var(--soft)}
+#side .pvq{box-sizing:border-box;width:100%;height:28px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:12px}
+#side .pvq::placeholder{color:var(--mut)}
+#side .pvls{display:flex;flex-direction:column;max-height:300px;overflow-y:auto;scrollbar-width:thin}
+#side .pvi{display:grid;grid-template-columns:minmax(0,1fr) 22px;align-items:center;gap:2px}
+#side .pvls .mkr{grid-template-columns:auto max-content minmax(0,1fr) auto;gap:2px;padding:0 2px}
+#side .pvls .mkr>.mkp{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#side .pvs{width:22px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--mut);font-size:13px;line-height:22px;cursor:pointer}
+#side .pvs:hover{background:var(--card);color:var(--ink)}
+#side .pvs[aria-pressed="true"]{color:var(--acc)}
+#side .pvnote{margin:4px 2px;color:var(--mut);font-size:11.5px;line-height:1.4}
+#side .pvbg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,var(--line2))}
+#side .pvst{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+/* END MARKET DESK M35 */
