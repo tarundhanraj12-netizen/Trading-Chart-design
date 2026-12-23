@@ -1,0 +1,32 @@
+/* MARKET DESK CI1 (T-58): shared popover shells for the Chart tab's interactions. Dark tokens only, no colour literals.
+   .mdpop = context menu / popover, .mddlg = centred dialog, .mdftb = floating toolbar; all live in #mdLayer, a fixed layer made on first use. */
+#mdLayer{position:fixed;inset:0;z-index:70;pointer-events:none;font-family:inherit;color:var(--ink)}
+#mdLayer>*{pointer-events:auto}
+#mdLayer .mdpop{position:fixed;min-width:236px;max-width:360px;overflow-x:hidden;overflow-y:auto;background:var(--card);border:1px solid var(--line2);border-radius:8px;box-shadow:0 12px 32px color-mix(in srgb,var(--page) 75%,transparent);padding:4px 0;font-size:13px;line-height:1.2;color:var(--ink);user-select:none;-webkit-user-select:none;outline:none}
+.mdpop .mdi{display:flex;align-items:center;gap:10px;height:30px;padding:0 12px 0 10px;cursor:default;white-space:nowrap}
+.mdpop .mdi.mdon{background:var(--sel)}
+.mdpop .mdi.dis{color:var(--faint);pointer-events:none}
+.mdpop .mdi.dng .mdlb,.mdpop .mdi.dng .mdic{color:var(--los)}
+.mdpop .mdic{flex:0 0 18px;width:18px;height:18px;display:grid;place-items:center;color:var(--mut)}
+.mdpop .mdic svg{width:16px;height:16px;display:block}
+.mdpop .mdlb{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mdpop .mdky{flex:0 0 auto;margin-left:24px;color:var(--ink2);font-size:12px;letter-spacing:.02em}
+.mdpop .mdch{flex:0 0 auto;width:14px;height:14px;display:grid;place-items:center;margin-right:-4px;color:var(--mut)}
+.mdpop .mdch svg{width:14px;height:14px;display:block}
+.mdpop .mdsep{height:1px;margin:4px 0;background:var(--line)}
+.mddbk{position:fixed;inset:0;background:color-mix(in srgb,var(--page) 55%,transparent)}
+#mdLayer .mddlg{position:fixed;left:50%;top:12vh;transform:translateX(-50%);display:flex;flex-direction:column;max-width:calc(100vw - 32px);max-height:76vh;background:var(--card);border:1px solid var(--line2);border-radius:10px;box-shadow:0 16px 48px color-mix(in srgb,var(--page) 80%,transparent);font-size:13px;color:var(--ink);outline:none}
+.mddlg .mddh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.mddlg .mddt{font-size:15px;font-weight:600}
+.mddlg .mddx{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mut);cursor:pointer}
+.mddlg .mddx:hover{background:var(--sel);color:var(--ink)}
+.mddlg .mddx svg{width:16px;height:16px;display:block}
+.mddlg .mddb{flex:1 1 auto;min-height:0;overflow:auto;padding:14px 18px}
+.mdftb{position:absolute;z-index:11;display:flex;align-items:center;gap:2px;height:36px;padding:0 6px 0 2px;background:var(--card);border:1px solid var(--line2);border-radius:8px;box-shadow:0 6px 18px color-mix(in srgb,var(--page) 70%,transparent);color:var(--ink2);font-size:12.5px;user-select:none;-webkit-user-select:none}
+.mdftb .mdgrip{flex:0 0 auto;display:grid;place-items:center;width:16px;height:28px;color:var(--faint);cursor:grab;touch-action:none}
+.mdftb .mdgrip:active{cursor:grabbing}
+.mdftb .mdgrip svg{width:10px;height:16px;display:block}
+/* MD SLOT CI2 CSS */
+/* MD SLOT CI3 CSS */
+/* MD SLOT CI4 CSS */
+/* END MARKET DESK CI1 */

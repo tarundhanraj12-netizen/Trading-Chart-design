@@ -1,5 +1,5 @@
 // csslint.js <old.html> <new.html>: diff the CSS of all <style> blocks; FAIL any added/changed/removed rule not scoped under
-// .wk2 / .chw / .chg / .ec / #studyEl (also inside @media/@container/@supports), any :root change, any new @font-face/@keyframes.
+// .wk2 / .chw / .chg / .ec / #studyEl (and the CI1 shells, see its block below) (also inside @media/@container/@supports), any :root change, any new @font-face/@keyframes.
 // Reports hex/rgb/hsl colour literals in added or changed rules. Exit code 1 on FAIL.
 // M10d (T-23): a removed rule is also allowed when each of its selectors starts at a class of the retired Charts tab (RETIRED_CLS) that the
 // new file no longer uses outside its <style> blocks (checked here, so a class still in use is never let through).
@@ -121,6 +121,13 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
       if(!r.stmt&&!r.bad&&/^@media\(min-width:861px\)( and \(max-width:1280px\))?$/.test(r.ctx)&&sels.every(x=>/^\.shell\.lcol(\.aihide|\.dkwide)?$/.test(x))&&/^grid-template-columns:68px /.test(r.body||""))m11Keys.add(key(r));else{bad++;F("M22 rule not a .shell.lcol column rule in the desktop media: "+short(r.ctx+" "+r.sel))}}
     console.log("M22 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" .shell.lcol column widths (desktop only)")}}
+// CI1 (DECISIONS T-58): the "MARKET DESK CI1" block (shared popover shells for the Chart tab's interactions; CI2-CI4 add their rules inside it at the slot comments);
+// each rule rooted at #mdLayer (the fixed layer made on first use), .mdpop (menu), .mddbk / .mddlg (dialog) or .mdftb (floating toolbar). No :root, no colour literal (checked below with the others).
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK CI1"),j=NH.indexOf("/* END MARKET DESK CI1 */");
+  if(i>=0&&j>i){const L=parse(strip(NH.slice(i,j)),"",[]);let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&!r.ctx&&sels.every(x=>/^(#mdLayer|\.mdpop|\.mddbk|\.mddlg|\.mdftb)(?![\w-])/.test(x)))m11Keys.add(key(r));else{bad++;F("CI1 rule not rooted at #mdLayer / .mdpop / .mddbk / .mddlg / .mdftb: "+short(r.ctx+" "+r.sel))}}
+    console.log("CI1 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the shared popover shells (#mdLayer, .mdpop, .mddbk, .mddlg, .mdftb)")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)
