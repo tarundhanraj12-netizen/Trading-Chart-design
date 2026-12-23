@@ -7,7 +7,9 @@ It is a price source of its own, kept apart from the cTrader feed (live-feed/liv
 current Mac app (mac-app/server.py calls it) and a native rebuild later. Another exchange can be added as another module
 with the same three calls:
 
-    markets()       -> every listed perp, busiest first: id, coin, price, 24 h change, 24 h volume, max leverage, decimals
+    markets()       -> every listed perp: Hyperliquid's own (crypto) and its builder-deployed (HIP-3) markets, which carry
+                       indices (Nasdaq 100, S&P 500), gold, oil and stocks; grouped, with plain names, search words, and
+                       Tradeify Perps' markets marked
     chart(coin)     -> candles for 1m, 5m, 15m, 1H, 4H and D, in Market Desk's time convention (below)
     live(coin)      -> the last candles of each timeframe, with the running candle moved to the latest mid price
 
@@ -32,7 +34,107 @@ MIDS_EVERY = 1        # seconds between reads of the latest mid prices (moves th
 MARKETS_EVERY = 30    # seconds between reads of the market list
 FORGET_AFTER = 600    # a coin nobody asked about for this long is dropped from memory
 BUDGET = 900          # request weight per rolling minute (Hyperliquid's limit is 1200)
-COIN_RE = re.compile(r"^[A-Za-z0-9]{1,24}$")
+# a coin: "BTC" on Hyperliquid's own perp market, or "<dex>:<NAME>" on a builder-deployed (HIP-3) market such as "xyz:XYZ100"
+COIN_RE = re.compile(r"^(?:[a-z0-9]{1,16}:)?[A-Za-z0-9]{1,30}$")
+DEXES_EVERY = 600     # seconds between reads of the list of perp markets (dexes)
+
+# Tradeify Perps' markets (Tarun trades there), in its own order and names, from its help page "Markets and leverage"
+# (help.tradeifyperps.co, read 23 Dec 2026). Its tickers are trade.xyz's on Hyperliquid (xyz:XYZ100 etc.); crypto is Hyperliquid's own.
+# Check the page again when Tradeify adds or drops a market.
+TRADEIFY = [
+    ("Indices", "SP500", "S&P 500"), ("Indices", "XYZ100", "Nasdaq 100"),
+    ("Commodities", "GOLD", "Gold"), ("Commodities", "CL", "WTI crude oil"), ("Commodities", "BRENTOIL", "Brent crude oil"),
+    ("Commodities", "SILVER", "Silver"), ("Commodities", "COPPER", "Copper"), ("Commodities", "NATGAS", "Natural gas"),
+    ("Commodities", "PLATINUM", "Platinum"),
+    ("Crypto", "BTC", "BTC"), ("Crypto", "ETH", "ETH"), ("Crypto", "SOL", "SOL"), ("Crypto", "XRP", "XRP"), ("Crypto", "BNB", "BNB"),
+    ("Crypto", "HYPE", "HYPE"), ("Crypto", "ZEC", "ZEC"),
+    ("Stocks", "AAPL", "Apple"), ("Stocks", "MSFT", "Microsoft"), ("Stocks", "AMZN", "Amazon"), ("Stocks", "NVDA", "Nvidia"),
+    ("Stocks", "GOOGL", "Alphabet (Google)"), ("Stocks", "META", "Meta"), ("Stocks", "SNDK", "SanDisk"), ("Stocks", "SPCX", "SpaceX"),
+    ("Stocks", "MU", "Micron"), ("Stocks", "NBIS", "Nebius"), ("Stocks", "TSLA", "Tesla"), ("Stocks", "MSTR", "Strategy (MicroStrategy)"),
+    ("Stocks", "INTC", "Intel"), ("Stocks", "MRVL", "Marvell"), ("Stocks", "HOOD", "Robinhood"), ("Stocks", "AMD", "AMD"),
+    ("Stocks", "BABA", "Alibaba"), ("Stocks", "PLTR", "Palantir"), ("Stocks", "ORCL", "Oracle"), ("Stocks", "TSM", "TSMC"),
+    ("Stocks", "AVGO", "Broadcom"), ("Stocks", "COIN", "Coinbase"), ("Stocks", "CRWV", "CoreWeave"),
+]
+
+# Builder-deployed markets list stock indices, commodities and more under their own tickers. These give the well-known ones a
+# plain name, a group and the words he searches by (the app's own symbols and futures roots). Anything else on a builder market is
+# "Stocks and more"; Hyperliquid's own market is "Crypto".
+GROUPS = ("Indices", "Commodities", "FX", "Stocks and more", "Crypto")
+KNOWN = [
+    # group, name, short code, tickers it is listed under, extra search words
+    ("Indices", "Nasdaq 100", "NQ", "XYZ100 US100 NDX NQ NAS100 NASDAQ NASDAQ100 USTECH TECH100 NDX100 USTEC", "QQQ"),
+    ("Indices", "S&P 500", "ES", "SP500 US500 SPX ES SPX500 USA500", "SPY"),
+    ("Indices", "Dow Jones 30", "YM", "US30 DJI DJIA YM DOW DOW30 WS30", "DIA"),
+    ("Indices", "Russell 2000", "RTY", "US2000 RUT RTY RUSSELL RUSSELL2000", "IWM"),
+    ("Indices", "Japan 225", "NK", "JP225 JPN225 NIKKEI NIKKEI225 N225 NKY", ""),
+    ("Indices", "Korea 200", "K200", "KR200 KOSPI KOSPI200", ""),
+    ("Indices", "Nifty 50", "NIFTY", "NIFTY NIFTY50", "india"),
+    ("Indices", "Germany 40", "DAX", "DE40 GER40 DAX DAX40", ""),
+    ("Indices", "UK 100", "FTSE", "UK100 FTSE FTSE100", ""),
+    ("Indices", "Hong Kong 50", "HSI", "HK50 HSI HANGSENG", ""),
+    ("Indices", "VIX", "VIX", "VIX", "volatility"),
+    ("Commodities", "Gold", "GC", "GOLD XAU XAUUSD GC", ""),
+    ("Commodities", "Silver", "SI", "SILVER XAG XAGUSD SI", ""),
+    ("Commodities", "WTI crude oil", "CL", "CL OIL WTI USOIL CRUDE CRUDEOIL WTIOIL", ""),
+    ("Commodities", "Brent crude oil", "BZ", "BRENTOIL BRENT UKOIL BZ", "oil"),
+    ("Commodities", "Natural gas", "NG", "NATGAS NG NATURALGAS", "gas"),
+    ("Commodities", "Heating oil", "HO", "HO HEATINGOIL", "oil"),
+    ("Commodities", "Copper", "HG", "COPPER HG XCU", ""),
+    ("Commodities", "Platinum", "PL", "PLATINUM XPT PL", ""),
+    ("Commodities", "Palladium", "PA", "PALLADIUM XPD PA", ""),
+    ("FX", "EUR/USD", "EUR", "EUR EURUSD", "euro"),
+    ("FX", "GBP/USD", "GBP", "GBP GBPUSD", "pound"),
+    ("FX", "USD/JPY", "JPY", "JPY USDJPY", "yen"),
+    ("FX", "US dollar index", "DXY", "DXY USDX", "dollar"),
+]
+KNOWN_BY = {}
+for _g, _n, _c, _tick, _extra in KNOWN:
+    for _t in _tick.split():
+        KNOWN_BY[_t] = (_g, _n, _c, _tick.split() + _extra.split())
+
+
+def describe(coin):
+    """{dex, ticker, group, name, short, find} for a coin; find = the words a search matches (lower case)."""
+    dex, _, ticker = coin.rpartition(":")
+    t = ticker.upper()
+    k = None
+    if dex:
+        k = KNOWN_BY.get(t)
+        for end in ("USDC", "USDT", "USD"):
+            if not k and t.endswith(end) and t[:-len(end)] in KNOWN_BY:
+                k = KNOWN_BY[t[:-len(end)]]
+    if k:
+        group, name, short, words = k
+    else:
+        group, name, short, words = ("Stocks and more" if dex else "Crypto"), ticker, ticker, []
+    find = " ".join(dict.fromkeys(w.lower() for w in [ticker, coin, dex, name, short] + words + name.split() if w))
+    return {"dex": dex, "ticker": ticker, "group": group, "name": name, "short": short, "find": find}
+
+
+def tradeify(markets):
+    """Marks the markets Tradeify Perps offers (m["tradeify"] = its place in Tradeify's list, its name as m["name"]) and returns
+    the Tradeify names with no market on Hyperliquid now. Crypto is Hyperliquid's own; the rest is trade.xyz's (xyz) first, then
+    any other builder market with the same ticker, busiest first."""
+    by = {}
+    for m in markets:
+        by.setdefault(m["ticker"].upper(), []).append(m)
+    missing = []
+    for i, (group, ticker, name) in enumerate(TRADEIFY):
+        L = by.get(ticker, [])
+        if group == "Crypto":
+            L = [m for m in L if not m["dex"]]
+        else:
+            L = sorted((m for m in L if m["dex"]), key=lambda m: (m["dex"] != "xyz", -(m["vol"] or 0)))
+        if not L:
+            missing.append(name)
+            continue
+        m = L[0]
+        m["tradeify"] = i
+        m["tgroup"] = group
+        if m["name"] == m["ticker"]:
+            m["name"] = name
+        m["find"] = " ".join(dict.fromkeys(m["find"].split() + name.lower().replace("(", "").replace(")", "").split() + ["tradeify"]))
+    return missing
 
 
 class Busy(Exception):
@@ -109,7 +211,9 @@ class Hyperliquid:
         self.spent = []          # (time, weight) of the last minute's requests
         self.coins = {}          # coin -> {"rows": {tf: [[ms,o,h,l,c]]}, "synced": {tf: s}, "dec": n, "used": s}
         self.mk, self.mk_at = None, 0
-        self.mids, self.mids_at = {}, 0
+        self.mids, self.mids_at = {}, {}     # mids per dex ("" = Hyperliquid's own market)
+        self.dexes, self.dexes_at, self.full = None, 0, {}
+        self.missing = []
 
     # ---------------------------------------------------------------- requests, kept under the budget
     def _call(self, body, weight):
@@ -136,31 +240,77 @@ class Hyperliquid:
         return rows, dec
 
     # ---------------------------------------------------------------- market list
+    def _dexes(self):
+        """Names of the builder-deployed perp markets, in Hyperliquid's order (its own market first, as "")."""
+        now = self.clock()
+        if self.dexes is None or now - self.dexes_at >= DEXES_EVERY:
+            try:
+                j = self._call({"type": "perpDexs"}, 20)
+                L = [d for d in (j or [])[1:] if isinstance(d, dict)]
+                self.dexes = [""] + [d.get("name") or "" for d in L]
+                self.full = {d.get("name"): d.get("fullName") or "" for d in L}
+                self.dexes_at = now
+            except Exception:
+                if self.dexes is None:
+                    self.dexes = [""]
+        return self.dexes
+
+    def _metas(self):
+        """[(dex, meta, asset contexts)] for every perp market: one allPerpMetas read, or one read per market if that fails."""
+        dexes = self._dexes()
+        try:
+            j = self._call({"type": "allPerpMetas"}, 20)
+            if isinstance(j, list) and j and isinstance(j[0], list):
+                return [(dexes[i] if i < len(dexes) else "", p[0], p[1]) for i, p in enumerate(j) if isinstance(p, list) and len(p) == 2]
+        except Busy:
+            raise
+        except Exception:
+            pass
+        out = []
+        for d in dexes:
+            try:
+                m, c = self._call({"type": "metaAndAssetCtxs", "dex": d} if d else {"type": "metaAndAssetCtxs"}, 20)
+                out.append((d, m, c))
+            except Exception:
+                if not d:
+                    raise
+        return out
+
     def markets(self):
+        """Every listed perp, on Hyperliquid's own market (crypto) and on every builder-deployed market (indices, commodities,
+        stocks), grouped (Indices, Commodities, FX, Stocks and more, Crypto) and busiest first within a group. Tradeify Perps'
+        markets are marked (see tradeify); self.missing names those with no market now."""
         with self.lock:
             now = self.clock()
             if self.mk is not None and now - self.mk_at < MARKETS_EVERY:
                 return self.mk
             try:
-                meta, ctxs = self._call({"type": "metaAndAssetCtxs"}, 20)
+                metas = self._metas()
             except Exception:
                 if self.mk is not None:
                     return self.mk
                 raise
             out = []
-            for u, c in zip(meta.get("universe") or [], ctxs or []):
-                name = u.get("name")
-                if not name or u.get("isDelisted") or not COIN_RE.match(name):
-                    continue
-                c = c or {}
-                px = num(c.get("midPx")) or num(c.get("markPx"))
-                prev = num(c.get("prevDayPx"))
-                maxdec = max(0, 6 - int(u.get("szDecimals") or 0))
-                out.append({"id": PREFIX + name, "coin": name, "px": px, "prev": prev,
-                            "chg": round((px - prev) / prev * 100, 4) if px and prev else None,
-                            "vol": num(c.get("dayNtlVlm")), "lev": u.get("maxLeverage"), "funding": num(c.get("funding")),
-                            "dec": min(maxdec, max(decimals(c.get("midPx") or c.get("markPx")), decimals(c.get("prevDayPx"))))})
-            out.sort(key=lambda m: -(m["vol"] or 0))
+            for dex, meta, ctxs in metas:
+                for u, c in zip((meta or {}).get("universe") or [], ctxs or []):
+                    name = u.get("name") or ""
+                    if dex and name and ":" not in name:
+                        name = dex + ":" + name
+                    if not name or u.get("isDelisted") or not COIN_RE.match(name):
+                        continue
+                    c = c or {}
+                    px = num(c.get("midPx")) or num(c.get("markPx"))
+                    prev = num(c.get("prevDayPx"))
+                    maxdec = max(0, 6 - int(u.get("szDecimals") or 0))
+                    m = {"id": PREFIX + name, "coin": name, "px": px, "prev": prev,
+                         "chg": round((px - prev) / prev * 100, 4) if px and prev else None,
+                         "vol": num(c.get("dayNtlVlm")), "lev": u.get("maxLeverage"), "funding": num(c.get("funding")),
+                         "dec": min(maxdec, max(decimals(c.get("midPx") or c.get("markPx")), decimals(c.get("prevDayPx"))))}
+                    m.update(describe(name))
+                    m["venue"] = self.full.get(m["dex"]) or m["dex"] or "Hyperliquid"
+                    out.append(m)
+            out.sort(key=lambda m: (GROUPS.index(m["group"]), -(m["vol"] or 0)))
+            self.missing = tradeify(out)
             self.mk, self.mk_at = out, now
             return out
 
@@ -199,16 +349,22 @@ class Hyperliquid:
                 c["rows"][tf] = None
                 raise
 
-    def _mids(self):
+    def _mids(self, dex=""):
+        """Latest mid prices of one perp market, keyed by coin ("xyz:XYZ100" on a builder market)."""
         now = self.clock()
-        if now - self.mids_at >= MIDS_EVERY:
+        if now - self.mids_at.get(dex, 0) >= MIDS_EVERY:
             try:
-                j = self._call({"type": "allMids"}, 2)
-                self.mids = {k: num(v) for k, v in (j or {}).items() if COIN_RE.match(k)}
-                self.mids_at = now
+                j = self._call({"type": "allMids", "dex": dex} if dex else {"type": "allMids"}, 2)
+                m = {}
+                for k, v in (j or {}).items():
+                    k = k if not dex or ":" in k else dex + ":" + k
+                    if COIN_RE.match(k):
+                        m[k] = num(v)
+                self.mids[dex] = m
+                self.mids_at[dex] = now
             except Exception:
                 pass
-        return self.mids
+        return self.mids.get(dex, {})
 
     def _move(self, c, mid):
         """The running candle of each timeframe follows the latest mid price (a new candle starts on the hour etc.);
@@ -257,7 +413,7 @@ class Hyperliquid:
                         self._sync(coin, c, tf)
                     except Exception:
                         pass
-            mid = self._mids().get(coin)
+            mid = self._mids(coin.rpartition(":")[0]).get(coin)
             self._move(c, mid)
             tails = {tf: to_app((c["rows"].get(tf) or [])[-(n + 4):], tf)[-n:] for tf in TF}
             return {"id": PREFIX + coin, "coin": coin, "mid": mid, "dec": c["dec"], "tails": tails}

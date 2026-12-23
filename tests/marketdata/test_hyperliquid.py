@@ -27,7 +27,7 @@ def utc(*a):
 class Fake:
     """Answers like api.hyperliquid.xyz/info. Candles exist every step up to the clock's time; price = 100 + minutes / 1000."""
     def __init__(self, clock):
-        self.clock, self.calls, self.down = clock, [], False
+        self.clock, self.calls, self.down, self.no_all = clock, [], False, False
 
     def px(self, t):
         return 100 + (t // 60) % 100000 / 1000.0
@@ -37,6 +37,20 @@ class Fake:
         if self.down:
             raise OSError("network down")
         k = body["type"]
+        if k == "perpDexs":
+            return [None, {"name": "xyz", "fullName": "trade.xyz"}, {"name": "flx", "fullName": "Felix"}]
+        if k == "allPerpMetas":
+            if self.no_all:
+                raise OSError("unknown type")
+            return [self({"type": "metaAndAssetCtxs"}), self({"type": "metaAndAssetCtxs", "dex": "xyz"}),
+                    self({"type": "metaAndAssetCtxs", "dex": "flx"})]
+        if k == "metaAndAssetCtxs" and body.get("dex") == "xyz":
+            names = ["XYZ100", "SP500", "GOLD", "CL", "TSLA", "AAPL", "JP225"]
+            return [{"universe": [{"name": "xyz:" + n, "szDecimals": 2, "maxLeverage": 10} for n in names]},
+                    [{"midPx": "25451.0", "prevDayPx": "25000.0", "dayNtlVlm": str(1000 * (len(names) - i))} for i in range(len(names))]]
+        if k == "metaAndAssetCtxs" and body.get("dex") == "flx":
+            return [{"universe": [{"name": "GOLD", "szDecimals": 2, "maxLeverage": 10}]},   # written without its dex, as a test
+                    [{"midPx": "4300.5", "prevDayPx": "4290.0", "dayNtlVlm": "99999999.0"}]]
         if k == "metaAndAssetCtxs":
             return [{"universe": [{"name": "ETH", "szDecimals": 4, "maxLeverage": 25},
                                   {"name": "BTC", "szDecimals": 5, "maxLeverage": 40},
@@ -47,6 +61,8 @@ class Fake:
                      {"midPx": "1.0", "prevDayPx": "1.0", "dayNtlVlm": "999999999999.0"},
                      {"midPx": "0.012345", "markPx": None, "prevDayPx": "0.012", "dayNtlVlm": "1000.0"}]]
         if k == "allMids":
+            if body.get("dex") == "xyz":
+                return {"XYZ100": "25460.0", "SP500": "6900.25"}
             return {"BTC": "95200.5", "ETH": "3401.0", "@107": "1.0"}
         if k == "candleSnapshot":
             r = body["req"]
@@ -85,15 +101,70 @@ class Module(unittest.TestCase):
 
     def test_markets(self):
         L = self.hl.markets()
-        self.assertEqual([m["id"] for m in L], ["HL:BTC", "HL:ETH", "HL:kPEPE"])       # busiest first, delisted left out
-        btc = L[0]
-        self.assertEqual((btc["coin"], btc["px"], btc["prev"], btc["lev"]), ("BTC", 95123.0, 96000.0, 40))
+        ids = [m["id"] for m in L]
+        self.assertNotIn("HL:OLD", ids)                                               # delisted left out
+        self.assertEqual([m["group"] for m in L], sorted((m["group"] for m in L), key=HL.GROUPS.index))
+        btc = next(m for m in L if m["id"] == "HL:BTC")
+        self.assertEqual((btc["coin"], btc["px"], btc["prev"], btc["lev"], btc["group"]), ("BTC", 95123.0, 96000.0, 40, "Crypto"))
         self.assertAlmostEqual(btc["chg"], (95123 - 96000) / 96000 * 100, places=3)
         self.assertEqual(btc["dec"], 0)                                               # "95123.0": no decimals written
-        self.assertEqual(L[2]["dec"], 6)                                              # "0.012345"
-        self.hl.markets(); self.assertEqual(len(self.fake.calls), 1)                  # held for 30 s
+        self.assertEqual(next(m for m in L if m["id"] == "HL:kPEPE")["dec"], 6)       # "0.012345"
+        self.assertEqual([m["id"] for m in L if m["group"] == "Crypto"], ["HL:BTC", "HL:ETH", "HL:kPEPE"])   # busiest first
+        self.hl.markets(); n = len(self.fake.calls)
+        self.hl.markets(); self.assertEqual(len(self.fake.calls), n)                  # held for 30 s
         self.clock.t += 31; self.fake.down = True
         self.assertEqual(self.hl.markets(), L)                                        # a failed read keeps the list
+
+    def test_builder_markets_named_and_grouped(self):
+        L = {m["id"]: m for m in self.hl.markets()}
+        nq, es, cl = L["HL:xyz:XYZ100"], L["HL:xyz:SP500"], L["HL:xyz:CL"]
+        self.assertEqual((nq["name"], nq["group"], nq["dex"], nq["ticker"], nq["short"], nq["venue"]),
+                         ("Nasdaq 100", "Indices", "xyz", "XYZ100", "NQ", "trade.xyz"))
+        for w in ("nq", "us100", "nasdaq", "xyz100"):
+            self.assertIn(w, nq["find"].split())
+        self.assertEqual((es["name"], es["short"]), ("S&P 500", "ES"))
+        self.assertTrue({"es", "us500", "spx"} <= set(es["find"].split()))
+        self.assertEqual((cl["name"], cl["group"]), ("WTI crude oil", "Commodities"))
+        self.assertTrue({"oil", "usoil", "wti"} <= set(cl["find"].split()))
+        self.assertEqual(L["HL:flx:GOLD"]["coin"], "flx:GOLD")                        # a dex's name added when the list leaves it out
+        self.assertEqual(L["HL:flx:GOLD"]["name"], "Gold")
+        self.assertEqual(L["HL:xyz:JP225"]["name"], "Japan 225")
+        self.assertEqual(L["HL:xyz:TSLA"]["group"], "Stocks and more")
+        self.assertEqual(sum(1 for c in self.fake.calls if c["type"] == "allPerpMetas"), 1)
+
+    def test_tradeify(self):
+        L = {m["id"]: m for m in self.hl.markets()}
+        self.assertEqual(L["HL:xyz:SP500"]["tradeify"], 0)                            # Tradeify's own order
+        self.assertEqual(L["HL:xyz:XYZ100"]["tradeify"], 1)
+        self.assertEqual(L["HL:xyz:GOLD"]["tradeify"], 2)                             # trade.xyz's gold, though Felix's is busier
+        self.assertNotIn("tradeify", L["HL:flx:GOLD"])
+        self.assertEqual((L["HL:xyz:TSLA"]["name"], L["HL:xyz:AAPL"]["name"]), ("Tesla", "Apple"))
+        self.assertIn("tesla", L["HL:xyz:TSLA"]["find"].split())
+        self.assertIn("tradeify", L["HL:BTC"]["find"].split())
+        self.assertNotIn("tradeify", L["HL:kPEPE"])
+        self.assertEqual(len(HL.TRADEIFY), 39)                                   # its help page lists 39
+        self.assertIn("Silver", self.hl.missing)                                      # not in the fake lists
+        self.assertIn("SOL", self.hl.missing)
+        self.assertNotIn("Nasdaq 100", self.hl.missing)
+        self.assertEqual(len(self.hl.missing) + sum(1 for m in L.values() if "tradeify" in m), 39)
+
+    def test_markets_without_allperpmetas(self):
+        self.fake.no_all = True
+        ids = [m["id"] for m in self.hl.markets()]
+        self.assertIn("HL:xyz:XYZ100", ids)
+        self.assertIn("HL:BTC", ids)
+        self.assertEqual(sorted(c.get("dex", "") for c in self.fake.calls if c["type"] == "metaAndAssetCtxs"), ["", "flx", "xyz"])
+
+    def test_builder_coin_chart_and_live(self):
+        j = self.hl.chart("xyz:XYZ100")
+        self.assertEqual(j["id"], "HL:xyz:XYZ100")
+        self.assertTrue(all(c["req"]["coin"] == "xyz:XYZ100" for c in self.fake.calls if c["type"] == "candleSnapshot"))
+        self.clock.t += 1
+        j = self.hl.live("xyz:XYZ100")
+        self.assertEqual(j["mid"], 25460.0)                                           # that market's own mids (dex "xyz")
+        self.assertIn({"type": "allMids", "dex": "xyz"}, self.fake.calls)
+        with self.assertRaises(ValueError):
+            self.hl.chart("xyz:../x")
 
     def test_chart_times_and_shape(self):
         j = self.hl.chart("BTC")
@@ -191,17 +262,21 @@ class Server(unittest.TestCase):
     def test_answers(self):
         A = self.srv_mod.perps_answer
         code, j = A("/api/perps/markets", "")
-        self.assertEqual((code, j["source"], len(j["markets"])), (200, "Hyperliquid", 3))
+        self.assertEqual((code, j["source"]), (200, "Hyperliquid"))
+        self.assertIn("HL:xyz:XYZ100", [m["id"] for m in j["markets"]])
+        self.assertIn("Silver", j["tradeify_missing"])
         code, j = A("/api/perps/chart", "coin=ETH")
         self.assertEqual((code, j["id"]), (200, "HL:ETH"))
         code, j = A("/api/perps/live", "coin=ETH")
         self.assertEqual((code, j["mid"]), (200, 3401.0))
+        code, j = A("/api/perps/chart", "coin=xyz%3ASP500")
+        self.assertEqual((code, j["id"]), (200, "HL:xyz:SP500"))
         self.assertEqual(A("/api/perps/chart", "coin=%2E%2E")[0], 400)
         self.assertEqual(A("/api/perps/nope", "")[0], 404)
         self.fake.down = True
         code, j = A("/api/perps/chart", "coin=SOL")
         self.assertEqual(code, 502)
-        self.assertIn("Hyperliquid didn", j["error"])
+        self.assertEqual(j["error"], "The perps price source didn't answer")
 
     def test_off(self):
         self.srv_mod.PERPS, self.srv_mod.PERPS_ERR = None, "perps are turned off (MD_PERPS_OFF)"

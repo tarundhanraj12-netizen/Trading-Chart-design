@@ -357,7 +357,8 @@ def perps_answer(path, query):
     coin = (q.get("coin") or [""])[0]
     try:
         if path == "/api/perps/markets":
-            return 200, {"source": PERPS_MOD.SOURCE, "markets": PERPS.markets()}
+            L = PERPS.markets()
+            return 200, {"source": PERPS_MOD.SOURCE, "markets": L, "tradeify_missing": getattr(PERPS, "missing", [])}
         if path == "/api/perps/chart":
             return 200, PERPS.chart(coin)
         if path == "/api/perps/live":
@@ -368,7 +369,8 @@ def perps_answer(path, query):
     except PERPS_MOD.Busy as e:
         return 503, {"error": str(e)}
     except Exception as e:
-        return 502, {"error": "Hyperliquid didn't answer (%s)" % e}
+        print("Perps: no answer from the price source (%s)" % e, flush=True)
+        return 502, {"error": "The perps price source didn't answer"}
 
 
 class H(BaseHTTPRequestHandler):
