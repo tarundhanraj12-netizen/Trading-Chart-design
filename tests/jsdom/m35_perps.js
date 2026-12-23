@@ -1,4 +1,4 @@
-// m35_perps.js <candidate.html> <base.html>: M35 (T-49) Hyperliquid perps on the Chart tab.
+// m35_perps.js <candidate.html> <base.html>: M35 (T-49) Hyperliquid perps on the Chart tab. Updated for M37 (T-51): no company names on screen.
 //  A forex is unchanged: the MARKETS rows and the EURUSD chart data match the build before M35 (base), and no perps request is made for them
 //  B the PERPS section: BTC-PERP, ETH-PERP and SOL-PERP to start, with the list's price and 24 h change
 //  C All perps: every listed perp (busiest first), the search box filters in place, the star keeps or removes one (sfpPerps)
@@ -43,7 +43,7 @@ function stub(st){return w=>{cap(w);w.fetch=u=>{u=String(u);st.calls.push(u);con
   const st={calls:[],D:{}};const P=await open(HTML,{view:"exec",ls:{sfpExSym:"EURUSD",sfpExTf:"m15"},before:stub(st)});
   await sleep(200);await P.settle();
   {const R=P.$$("#side .pvl .mkr").map(b=>[b.querySelector(".mkn").textContent,b.querySelector(".mkp").textContent,b.querySelector(".mkq").textContent]);
-    ok(P.$("#side .pvh span").textContent==="PERPS \u00b7 HYPERLIQUID","B1 a PERPS \u00b7 HYPERLIQUID section under MARKETS");
+    ok(P.$("#side .pvh span").textContent==="PERPS","B1 a PERPS section under MARKETS (no company name since M37)");
     ok(JSON.stringify(R.map(r=>r[0]))==='["BTC-PERP","ETH-PERP","SOL-PERP"]',"B2 BTC, ETH and SOL to start",R);
     ok(R[0][1]==="95,123.0"&&R[0][2]==="\u22120.91%"&&R[2][1]==="210.25"&&R[2][2]==="+5.13%","B3 price at the list's decimals and the change against 24 h ago",R);
     const fold=P.$('[data-act="exl"]');await P.click(fold);
@@ -66,7 +66,7 @@ function stub(st){return w=>{cap(w);w.fetch=u=>{u=String(u);st.calls.push(u);con
     ok(st.calls.includes("/api/perps/chart?coin=BTC"),"D2 the candles come from the server's perps chart",st.calls.filter(u=>/chart/.test(u)));
     const cs=candles(P);
     ok(cs.length===400&&cs[399].time===st.D.BTC.m15[399][0]&&cs[0].open===st.D.BTC.m15[0][1],"D3 the chart shows the 400 15m candles as sent",[cs.length,cs[399]]);
-    ok(/BTC-PERP/.test(P.$(".tbas b").textContent)&&/Hyperliquid perp/.test(P.$(".tbas small").textContent),"D4 toolbar: BTC-PERP, Hyperliquid perp",P.$(".tbas").textContent);
+    ok(/BTC-PERP/.test(P.$(".tbas b").textContent)&&P.$(".tbas small").textContent==="Perp","D4 toolbar: BTC-PERP, Perp",P.$(".tbas").textContent);
     ok(/BTC-PERP/.test((P.$(".exlg")||{}).textContent||""),"D5 the legend names BTC-PERP",(P.$(".exlg")||{}).textContent);
     ok(P.$('#side .pvl [data-exsym="HL:BTC"]').classList.contains("on"),"D6 its row is marked as the one on the chart");
     await P.click(P.$('[data-extf="h1"]'));ok(candles(P).length===300,"D7 1H shows the 1H candles",candles(P).length);
@@ -85,7 +85,7 @@ function stub(st){return w=>{cap(w);w.fetch=u=>{u=String(u);st.calls.push(u);con
   // F a perp the server can't read
   {const s2={calls:[],D:{}};const Q=await open(HTML,{view:"exec",ls:{sfpExSym:"HL:NOPE",sfpPerps:'["HL:NOPE","HL:BTC"]'},before:stub(s2)});await sleep(300);await Q.settle();
     const e=Q.$(".exempty");
-    ok(e&&!e.hidden&&/No Hyperliquid prices for NOPE-PERP/.test(e.textContent)&&/no such coin/.test(e.textContent),"F1 the chart says Hyperliquid had no prices, and why",e&&e.textContent);
+    ok(e&&!e.hidden&&/No prices for NOPE-PERP/.test(e.textContent)&&/no such coin/.test(e.textContent),"F1 the chart says Hyperliquid had no prices, and why",e&&e.textContent);
     ok(!/cTrader/.test(e.textContent),"F2 it doesn't point to the cTrader files");
     await Q.click(Q.$('#side [data-exsym="HL:BTC"]'));await sleep(300);await Q.settle();
     ok(sym(Q)==="HL:BTC"&&candles(Q).length===400,"F3 another perp still opens",[sym(Q),candles(Q).length]);

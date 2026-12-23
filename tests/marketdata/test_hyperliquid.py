@@ -276,7 +276,7 @@ class Server(unittest.TestCase):
         self.fake.down = True
         code, j = A("/api/perps/chart", "coin=SOL")
         self.assertEqual(code, 502)
-        self.assertIn("Hyperliquid didn", j["error"])
+        self.assertEqual(j["error"], "The perps price source didn't answer")
 
     def test_off(self):
         self.srv_mod.PERPS, self.srv_mod.PERPS_ERR = None, "perps are turned off (MD_PERPS_OFF)"

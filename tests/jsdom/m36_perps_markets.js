@@ -1,4 +1,4 @@
-// m36_perps_markets.js <candidate.html>: M36 (T-50) every Hyperliquid perp in All perps, Tradeify Perps' markets first.
+// m36_perps_markets.js <candidate.html>: M36 (T-50) every Hyperliquid perp in All perps, his prop firm's markets first. Updated for M37 (T-51): grouped by type, no company names.
 //  A All perps opens on a Tradeify Perps group in Tradeify's order, says which Tradeify markets Hyperliquid doesn't list, then the rest by group
 //  B the search finds the Nasdaq 100 by NQ, US100 or nasdaq, oil by oil or CL, gold by gold or XAUUSD, the S&P 500 by ES
 //  C a builder-market perp opens on the chart from its own coin (xyz:XYZ100); toolbar "Nasdaq 100 perp · xyz"; its row says "Nasdaq 100"
@@ -30,21 +30,21 @@ function stub(w){w.fetch=u=>{u=String(u);calls.push(u);const ans=(c,j)=>Promise.
   const P=await open(HTML,{view:"exec",ls:{sfpExSym:"EURUSD"},before:stub});await sleep(200);await P.settle();
   await P.click(P.$("[data-pvpick]"));await sleep(100);await P.settle(true);
   const heads=()=>P.$$("#side .pvls .pvgh").map(e=>e.textContent),names=()=>P.$$("#side .pvls .mkr .mkn").map(e=>e.textContent);
-  ok(heads()[0]==="Tradeify Perps \u00b7 7","A1 All perps opens on the Tradeify Perps group",heads());
-  ok(JSON.stringify(names().slice(0,6))==='["S&P 500","Nasdaq 100","Gold","WTI crude oil","BTC","ETH"]',"A2 in Tradeify's order, with plain names",names());
-  ok(/Not on Hyperliquid right now: Silver, SpaceX/.test(P.$("#side .pvls").textContent),"A3 names the Tradeify markets Hyperliquid doesn't list");
-  ok(JSON.stringify(heads().slice(1))==='["Other indices \u00b7 1","Other commodities \u00b7 1","Other crypto \u00b7 1"]'&&names().length===MK.length,"A4 then every other perp by group, each once",[heads(),names()]);
+  ok(JSON.stringify(heads())==='["Indices \u00b7 3","Commodities \u00b7 3","Crypto \u00b7 3","Stocks \u00b7 1"]',"A1 All perps groups by market type, with no company names (M37)",heads());
+  ok(JSON.stringify(names())==='["S&P 500","Nasdaq 100","Japan 225","Gold","WTI crude oil","Gold (2)","BTC","ETH","DOGE","Tesla"]',"A2 in each type his prop firm's markets first, in its order, then the rest; a repeated name is numbered",names());
+  ok(/Not available right now: Silver, SpaceX/.test(P.$("#side .pvls").textContent)&&!/Hyperliquid|Tradeify|trade\.xyz|Felix/.test(P.$("#side").textContent),"A3 names his markets that aren't available, and no company name shows");
+  ok(names().length===MK.length,"A4 every perp once",names());
   const q=P.$("[data-pvq]"),find=async t=>{q.value=t;await P.fire(q,"input",true);return names()};
   ok((await find("nq"))[0]==="Nasdaq 100"&&(await find("US100"))[0]==="Nasdaq 100"&&(await find("nasdaq"))[0]==="Nasdaq 100","B1 NQ, US100 and nasdaq find the Nasdaq 100");
   ok(JSON.stringify(await find("oil"))==='["WTI crude oil"]'&&(await find("cl"))[0]==="WTI crude oil","B2 oil and CL find WTI crude oil");
-  ok(JSON.stringify(await find("gold"))==='["Gold","Gold"]'&&(await find("xauusd")).length===2,"B3 gold and XAUUSD find both gold perps (Tradeify's first)",await find("gold"));
+  ok(JSON.stringify(await find("gold"))==='["Gold","Gold (2)"]'&&(await find("xauusd")).length===2,"B3 gold and XAUUSD find both gold perps (Tradeify's first)",await find("gold"));
   ok((await find("es"))[0]==="S&P 500","B4 ES finds the S&P 500 first",await find("es"));
   ok((await find("tesla"))[0]==="Tesla","B5 a stock by its company name");
   await find("");
   await P.click(P.$('#side .pvls [data-exsym="HL:xyz:XYZ100"]'));await sleep(300);await P.settle();
   ok(P.w.localStorage.getItem("sfpExSym")==="HL:xyz:XYZ100"&&calls.includes("/api/perps/chart?coin=xyz%3AXYZ100"),"C1 the Nasdaq 100 opens from its own coin, xyz:XYZ100",calls.filter(u=>/chart/.test(u)));
-  ok(P.$(".tbas b").textContent==="Nasdaq 100 perp \u00b7 xyz","C2 toolbar: Nasdaq 100 perp \u00b7 xyz",P.$(".tbas b").textContent);
-  ok(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"] .mkn').textContent==="Nasdaq 100"&&/xyz:XYZ100 on trade\.xyz/.test(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"]').title),"C3 its row says Nasdaq 100; the tooltip names the coin and the market",P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"]').title);
-  ok(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"] .mkbg').textContent==="NQ","C4 its badge reads NQ");
+  ok(P.$(".tbas b").textContent==="Nasdaq 100 perp"&&P.$(".tbas small").textContent==="Perp","C2 toolbar: Nasdaq 100 perp",P.$(".tbas").textContent);
+  ok(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"] .mkn').textContent==="Nasdaq 100"&&!/xyz|Hyperliquid/.test(P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"]').title),"C3 its row says Nasdaq 100; its tooltip names no company",P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"]').title);
+  {const ic=P.$('#side .pvl [data-exsym="HL:xyz:XYZ100"] .mks');ok(ic&&/100/.test(ic.textContent),"C4 its icon is US100's (flag and 100), since M37",ic&&ic.outerHTML.slice(0,120))}
   ok(P.$('#side .pvl [data-exsym="HL:BTC"] .mkn').textContent==="BTC-PERP","D1 crypto rows keep BTC-PERP");
   ok(P.errs.length===0,"D2 0 page errors",P.errs);P.close();end()})().catch(e=>{console.error(e);process.exit(1)});
