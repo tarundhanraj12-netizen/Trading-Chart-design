@@ -5,6 +5,7 @@ const prices=require("./prices.js");
 const [APP]=process.argv.slice(2);
 if(!APP){console.error("usage: node m24.js <candidate.html>");process.exit(2)}
 const HTML=fs.readFileSync(APP,"utf8");
+if(/MARKET DESK M34/.test(HTML)){console.log("SKIP: the M24 Studies views (plan board, notes, week vs plan) are no longer shown (M34, T-48); see m34_board.js");process.exit(0)}
 const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,"fixture.json"),"utf8"));
 const NOW0=Date.parse(FIX.now);let NOW=NOW0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

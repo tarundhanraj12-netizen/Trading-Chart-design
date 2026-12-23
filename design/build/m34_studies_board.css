@@ -1,0 +1,63 @@
+/* MARKET DESK M34 (T-48): Studies is a freeform board (#studyEl .sfb), in the app's theme */
+#studyEl .sfb{position:relative;flex:1 1 0;min-height:0;margin-top:6px;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);user-select:none;-webkit-user-select:none;font-size:14px}
+#studyEl .sfb .vp{position:absolute;inset:0;overflow:hidden;background-image:radial-gradient(var(--line) 1.1px,transparent 1.3px);background-size:22px 22px;touch-action:none;cursor:default}
+#studyEl .sfb .vp.pan{cursor:grab}#studyEl .sfb .vp.panning{cursor:grabbing}#studyEl .sfb .vp.draw{cursor:crosshair}
+#studyEl .sfb .world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#studyEl .sfb svg.ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#studyEl .sfb svg.ink .hit{pointer-events:stroke;cursor:move}
+#studyEl .sfb .it{position:absolute;box-sizing:border-box;cursor:move}
+#studyEl .sfb .it.sticky{border-radius:4px;color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.28),0 8px 22px rgba(0,0,0,.22)}
+#studyEl .sfb .it .tx{width:100%;height:100%;box-sizing:border-box;padding:12px 14px;font-size:15px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;outline:0}
+#studyEl .sfb .it.text .tx{padding:4px 6px;font-size:20px;font-weight:600;overflow:visible}
+#studyEl .sfb .it.shape{border:3px solid currentColor;border-radius:10px}#studyEl .sfb .it.shape.ellipse{border-radius:50%}
+#studyEl .sfb .it.shape .tx{display:grid;place-items:center;text-align:center;font-weight:600;font-size:16px;padding:8px}
+#studyEl .sfb .it.img{background:var(--card);border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#studyEl .sfb .it.img img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+#studyEl .sfb .it.img .ph{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--mut);font-size:13px}
+#studyEl .sfb .it.img .cap{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studyEl .sfb .it.selected{outline:2px solid var(--acc);outline-offset:2px}
+#studyEl .sfb .it .hdl{display:none;position:absolute;right:-8px;bottom:-8px;width:12px;height:12px;border:2px solid var(--acc);border-radius:3px;background:var(--card);cursor:nwse-resize}
+#studyEl .sfb .it.selected .hdl{display:block}
+#studyEl .sfb [contenteditable="true"]{cursor:text;user-select:text;-webkit-user-select:text}
+#studyEl .sfb .bar,#studyEl .sfb .zm,#studyEl .sfb .ctx{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#studyEl .sfb .bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5}
+#studyEl .sfb .zm{position:absolute;right:12px;bottom:14px;z-index:5;border-radius:10px}
+#studyEl .sfb .zm span{min-width:44px;text-align:center;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+#studyEl .sfb .tb{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink2);cursor:pointer}
+#studyEl .sfb .tb:hover{background:var(--soft);color:var(--ink)}
+#studyEl .sfb .tb[aria-pressed="true"]{background:var(--acc);color:var(--onacc)}
+#studyEl .sfb .tb:disabled{opacity:.4;cursor:default;background:none}
+#studyEl .sfb .tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#studyEl .sfb .sep{width:1px;height:22px;margin:0 4px;background:var(--line)}
+#studyEl .sfb .tl,#studyEl .sfb .tr{position:absolute;top:12px;z-index:5;display:flex;gap:6px;align-items:center}
+#studyEl .sfb .tl{left:12px}#studyEl .sfb .tr{right:12px}
+#studyEl .sfb .pill{height:32px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#studyEl .sfb .pill:hover{background:var(--soft)}
+#studyEl .sfb .pill.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+#studyEl .sfb .pill[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
+#studyEl .sfb input.pill{cursor:text;width:220px}
+#studyEl .sfb .ask{display:flex;gap:6px;align-items:center;padding:4px 4px 4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px}
+#studyEl .sfb .note{position:absolute;left:12px;bottom:20px;z-index:4;max-width:calc(50% - 220px);margin:0;color:var(--faint);font-size:12px;pointer-events:none}
+#studyEl .sfb .note.err{color:var(--dn);font-weight:500;max-width:calc(100% - 520px)}
+#studyEl .sfb .hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);margin:0;color:var(--mut);font-size:14px;line-height:1.7;text-align:center;pointer-events:none}
+#studyEl .sfb .ctx{position:absolute;z-index:6;display:none;border-radius:10px}
+#studyEl .sfb .ctx .tb{width:30px;height:30px}
+#studyEl .sfb .sw{width:20px;height:20px;margin:0 3px;padding:0;border:2px solid var(--line);border-radius:50%;cursor:pointer}
+#studyEl .sfb .sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+#studyEl .sfb .marq{position:absolute;z-index:4;display:none;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);pointer-events:none}
+#studyEl .sfb .drw{position:absolute;right:12px;top:54px;bottom:66px;z-index:6;width:300px;display:none;flex-direction:column;gap:10px;padding:12px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.4)}
+#studyEl .sfb .drw.on{display:flex}
+#studyEl .sfb .drw .dh{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+#studyEl .sfb .drw .chips{display:flex;flex-wrap:wrap;gap:6px}
+#studyEl .sfb .drw .chip{height:28px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+#studyEl .sfb .drw .chip[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--onacc)}
+#studyEl .sfb .drw .chip i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+#studyEl .sfb .drw .chip i.long{background:var(--up)}#studyEl .sfb .drw .chip i.short{background:var(--dn)}
+#studyEl .sfb .drw .mut{margin:0;color:var(--mut);font-size:12.5px}
+#studyEl .sfb .drw .th{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#studyEl .sfb .drw .thumb{position:relative;display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;color:var(--ink2);font:inherit;font-size:11.5px;text-align:left;cursor:grab}
+#studyEl .sfb .drw .thumb img,#studyEl .sfb .drw .thumb .ph{width:100%;aspect-ratio:1540/1100;object-fit:cover;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+#studyEl .sfb .drw .thumb .ph{display:grid;place-items:center;color:var(--faint);font-size:11px}
+#studyEl .sfb .drw .pt{margin:0;padding:10px;border-radius:8px;background:var(--soft);font-size:12.5px;line-height:1.45;white-space:pre-wrap;color:var(--ink)}
+@media(max-width:860px){#studyEl .sfb .bar{left:8px;right:8px;transform:none;overflow-x:auto}#studyEl .sfb .zm,#studyEl .sfb .note{display:none}#studyEl .sfb .drw{left:8px;right:8px;width:auto}}
+/* END MARKET DESK M34 */
