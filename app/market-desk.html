@@ -3642,8 +3642,8 @@ function wlName(a){if(pvIs(a))return pvName(a);if(WL_NM[a])return WL_NM[a];if(/^
 /* the group a market belongs in */
 function wlGroup(a){if(pvIs(a)&&mkTw(a)===a){const m=PV.by[a];if(m&&(m.group||m.tgroup)){const t=pvType(m);return t==="Indices"?"idx":t==="Commodities"?"cmd":t==="Crypto"?"cry":t==="Stocks"?"stk":t==="FX"?"fx":"more"}}
   const c=wkCls(mkTw(a));return c==="Index"||c==="Dollar index"?"idx":c==="Commodity"?"cmd":c==="Crypto"?"cry":c==="Stock"?"stk":c==="Forex"?"fx":"more"}
-/* his markets, then his perps that aren't the same market as one of them (unless that perp is the one on the chart) */
-function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=mkTw(a);if(L.indexOf(a)<0&&(a===EX.sym||!(t!==a&&A.indexOf(t)>=0)))L.push(a)}return L}
+/* his markets, then his perps that aren't the same contract as one of them (unless that perp is the one on the chart); M41: pvCt, not mkTw */
+function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=pvCt(a);/* MARKET DESK M41: same contract, from his files */if(L.indexOf(a)<0&&(a===EX.sym||!(t&&A.indexOf(t)>=0)))L.push(a)}return L}
 function wlRow(r,P){const a=r.a,on=a===EX.sym,pv=pvIs(a),tip=r.tip;
   return'<button type="button" class="mkr'+(on?" on":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
     '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}
