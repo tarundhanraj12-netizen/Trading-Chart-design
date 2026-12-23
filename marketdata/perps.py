@@ -1,9 +1,9 @@
-"""Which source each perp's candles come from (23 Dec 2026, DECISIONS T-52).
+"""Which source each perp's candles come from (23 Dec 2026, DECISIONS T-53).
 
 The market list (names, groups, his prop firm's markets) is still read from Hyperliquid, which lists every market. Candles:
 - crypto that Binance lists as a perp: Binance (fast, deep history, loose limits); Hyperliquid if Binance can't answer;
 - everything else (stocks, silver, copper, platinum, natural gas, Brent, other builder markets): Hyperliquid;
-- the Nasdaq 100, S&P 500, gold, WTI and FX perps chart from his own cTrader files in the app itself (see M38), so they never ask here
+- the Nasdaq 100, S&P 500, gold, WTI and FX perps chart from his own cTrader files in the app itself (see M39), so they never ask here
   unless those files are missing.
 Same three calls as each source: markets(), chart(coin), live(coin); plus status() for a quick check.
 """

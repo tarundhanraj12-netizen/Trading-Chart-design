@@ -326,7 +326,7 @@ def cal_start():
 # ---------------------------------------------------------------------------------------------------------------------------------
 # Hyperliquid perps (23 Dec 2026, DECISIONS T-49). The Chart tab's perps come from Hyperliquid's public market data, read by
 # marketdata/ (installed next to this file; in the repository it sits one folder up): crypto from Binance, the rest from Hyperliquid
-# (T-52). Read on demand only, while the app asks: GET /api/perps/markets, /api/perps/chart?coin=BTC, /api/perps/live?coin=BTC,
+# (T-53). Read on demand only, while the app asks: GET /api/perps/markets, /api/perps/chart?coin=BTC, /api/perps/live?coin=BTC,
 # /api/perps/status. No account or key. MD_PERPS_OFF=1 turns it off.
 def perps_source():
     """Loads the marketdata package installed next to this file (in the repository it sits one folder up) by its own path."""

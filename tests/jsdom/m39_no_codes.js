@@ -1,7 +1,7 @@
-// m38_no_codes.js <candidate.html>: M38 (T-52) no raw perp code ("HL:...") shows as text, title, aria-label or placeholder on any tab,
+// m39_no_codes.js <candidate.html>: M39 (T-53) no raw perp code ("HL:...") shows as text, title, aria-label or placeholder on any tab,
 // with three perps kept (one on the chart), incl. a perp picked on Journal, Calendar and Week and the Chart asset menu; 0 page errors.
 "use strict";
-const fs=require("fs");const {open,sleep,suite}=require("./lite.js");const {ok,end}=suite("m38_no_codes");
+const fs=require("fs");const {open,sleep,suite}=require("./lite.js");const {ok,end}=suite("m39_no_codes");
 const HTML=fs.readFileSync(process.argv[2],"utf8");
 const INFO=JSON.stringify({"HL:xyz:XYZ100":["Nasdaq 100","NQ","Indices","xyz","XYZ100"],"HL:SOL":["SOL","SOL","Crypto","","SOL"],"HL:xyz:SILVER":["Silver","SI","Commodities","xyz","SILVER"]});
 const NOW=Date.UTC(2026,11,15,8,10)/1000;function rows(step,n,px){const o=[];let t=Math.floor(NOW/step)*step-(n-1)*step;for(let i=0;i<n;i++){o.push([t,px,px+1,px-1,px+.5]);t+=step}return o}

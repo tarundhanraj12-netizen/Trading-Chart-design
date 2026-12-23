@@ -1,4 +1,4 @@
-"""Crypto perps from Binance USD-M futures public market data (23 Dec 2026, DECISIONS T-52). No account or key.
+"""Crypto perps from Binance USD-M futures public market data (23 Dec 2026, DECISIONS T-53). No account or key.
 
 Tarun asked to move off Hyperliquid where something better exists ("it doesnt seem convininet and has a budget and sometime
 doesnt even loads on time"; prices may differ a little, "the structure should remains the same"). Binance's futures klines are

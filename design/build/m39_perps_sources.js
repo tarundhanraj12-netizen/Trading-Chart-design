@@ -1,5 +1,5 @@
 async function pvGet(u){const r=await fetch(u,{cache:"no-store"});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||("HTTP "+r.status));e.status=r.status;e.v=j.v;throw e}return j}
-/* MARKET DESK M38 (T-52): the Nasdaq 100, S&P 500, Dow, gold, WTI and FX perps chart from his own cTrader files (the same market as US100,
+/* MARKET DESK M39 (T-53): the Nasdaq 100, S&P 500, Dow, gold, WTI and FX perps chart from his own cTrader files (the same market as US100,
    US500, US30, XAUUSD, USOIL and the pairs; prices differ a little, the structure is the same). Brent and the other commodities, stocks and
    crypto come from the Mac app's server (crypto from Binance there). If his files for that market are missing, the server's candles are used. */
 var MK_CT={XYZ100:"US100",US100:"US100",NDX:"US100",NAS100:"US100",USTECH:"US100",NASDAQ:"US100",SP500:"US500",US500:"US500",SPX:"US500",US30:"US30",DJI:"US30",DJIA:"US30",
