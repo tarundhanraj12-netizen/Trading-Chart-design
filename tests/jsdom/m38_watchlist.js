@@ -3,7 +3,8 @@
 //    once outside This week; perps in their type's group; rows keep data-exsym / data-mk / .mkn / .mkp / .mkq; no company names
 //  B a group folds on its header, the fold is kept (sfpWlFold) across a re-render and a reload; a broken value is ignored
 //  C the search box finds his markets by symbol or full name (gold, euro, nasdaq, btc), lists All perps under them, Escape clears it
-//  D a perp that is the same market as one of his (Nasdaq 100 perp -> US100) is shown once, as his market, unless it is on the chart
+//  D a perp that is the same contract as one of his (Nasdaq 100 perp -> US100) is shown once, as his market, unless it is on the chart;
+//    Brent, which shares WTI's news but not its prices, keeps its own row (M40)
 //  E "+" opens and closes the list of markets to add; picking a row there opens it on the chart and closes the list
 //  F clicking a row opens that market on the chart; 0 page errors
 // Prices are made up (the repository is public).
@@ -13,7 +14,7 @@ const APP=process.argv[2];if(!APP){console.error("usage: node m38_watchlist.js <
 const HTML=fs.readFileSync(APP,"utf8");const {ok,end}=suite("m38_watchlist");
 const NOW=Date.UTC(2026,11,15,8,10)/1000;
 const MK=[["BTC",95123,96000,9e8,1,"Crypto"],["ETH",3400.5,3300,5e8,1,"Crypto"],["SOL",210.25,200,3e8,2,"Crypto"],["DOGE",0.31234,0.3,2e8,5,"Crypto"],
-  ["xyz:XYZ100",21010,20950,1e8,1,"Indices","Nasdaq 100","NQ"],["xyz:NVDA",138.2,136,5e7,2,"Stocks and more","NVIDIA","NVDA"]];
+  ["xyz:XYZ100",21010,20950,1e8,1,"Indices","Nasdaq 100","NQ"],["xyz:NVDA",138.2,136,5e7,2,"Stocks and more","NVIDIA","NVDA"],["xyz:BRENTOIL",74.1,73.2,4e7,2,"Commodities","Brent crude oil","BRENT"]];
 function rows(step,n,px){const out=[];let t=Math.floor(NOW/step)*step-(n-1)*step,p=px*0.97;for(let i=0;i<n;i++){const o=p,c=p*(1+((i*7919)%13-6)/2000);out.push([t,o,Math.max(o,c)*1.001,Math.min(o,c)*0.999,c]);p=c;t+=step}return out}
 function stub(w){w.fetch=u=>{u=String(u);const ans=(code,j)=>Promise.resolve({ok:code===200,status:code,json:async()=>j,text:async()=>JSON.stringify(j)});
   if(u==="/api/perps/markets")return ans(200,{markets:MK.map(([c,px,prev,vol,dec,g,name,short],i)=>({id:"HL:"+c,coin:c,px,prev,chg:(px-prev)/prev*100,vol,dec,lev:20,group:g,dex:c.indexOf(":")>0?c.split(":")[0]:"",name:name||c,short:short||c,tradeify:i<3?i:undefined,find:(name||c).toLowerCase()}))});
@@ -59,7 +60,9 @@ async function page(ls){const P=await open(HTML,{view:"exec",ls:Object.assign({s
     ok(!P.$('#side .wlc [data-exsym="HL:xyz:XYZ100"]')&&JSON.stringify(inGroup(P,"idx"))==='["US100","US500","US30","DXY"]',"D1 the Nasdaq 100 perp he keeps is shown once, as his US100",inGroup(P,"idx"));
     P.close();P=await page({sfpPerps:'["HL:BTC","HL:xyz:XYZ100"]',sfpExSym:"HL:xyz:XYZ100"});await sleep(500);await P.settle();
     ok(inGroup(P,"idx").indexOf("HL:xyz:XYZ100")>=0&&P.$('#side .wlc [data-exsym="HL:xyz:XYZ100"]').classList.contains("on"),"D2 while it is on the chart it has its own row in Indices, marked as current",inGroup(P,"idx"));
-    ok(inGroup(P,"stk")===null||inGroup(P,"stk").length===0,"D3 no empty groups are drawn")}
+    ok(inGroup(P,"stk")===null||inGroup(P,"stk").length===0,"D3 no empty groups are drawn");
+    P.close();P=await page({sfpPerps:'["HL:BTC","HL:xyz:BRENTOIL"]'});await sleep(300);await P.settle();
+    ok(JSON.stringify(inGroup(P,"cmd"))==='["XAUUSD","USOIL","HL:xyz:BRENTOIL"]',"D4 (M40) Brent, which charts from its own prices, keeps its own row under Commodities beside his WTI",inGroup(P,"cmd"))}
   // E +
   {const plus=P.$("#side .wlc [data-pvpick]");await P.click(plus);await sleep(100);await P.settle(true);
     ok(P.$("#side .wlc [data-pvpick]").getAttribute("aria-expanded")==="true"&&P.$$("#side .wlb .pvls .mkr").length===MK.length,"E1 + opens the list of every market to add",P.$$("#side .wlb .pvls .mkr").length);
