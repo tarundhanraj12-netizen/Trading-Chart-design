@@ -32,6 +32,8 @@ const HTML=fs.readFileSync(APP,"utf8"),BHTML=fs.readFileSync(BASE,"utf8");
 const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,"fixture.json"),"utf8"));
 const NOW=Date.parse(FIX.now);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* CI3 (T-56): the chart legend's symbol name is a button (class mdsn, same look). These byte compares are about the overlays and the page around it, so the candidate side is read with that button written back as its text; ci3_symbol_search.js tests the button itself. */
+const NBTN=h=>String(h).replace(/<button type="button" class="mdsn"[^>]*>([^<]*)<\/button>/g,"$1");
 let CUR=null;process.on("unhandledRejection",e=>{if(CUR)CUR("unhandledrejection",e)});process.on("uncaughtException",e=>{if(CUR)CUR("uncaught",e)});
 const T0=Date.parse("2026-12-14T14:00:00Z")/1000;
 const DRW0={
@@ -311,7 +313,7 @@ const tagOf=b=>b==="long"?"↑ Weekly long":b==="short"?"↓ Weekly short":b==="
   if(on("G")){
   console.log("== G: chart box (ICT, Zones and drawing SVG) = the base's, state by state");
   const STRIP=h=>h.replace(/\s(fill|stroke|color|stop-color|style|fill-opacity|stroke-opacity|opacity)="[^"]*"/g,"");
-  const boxOf=X=>{const b=X.$(".exbox");return b?b.innerHTML:""};
+  const boxOf=X=>{const b=X.$(".exbox");return b?NBTN(b.innerHTML):""};
   for(const [a,tf] of [["EURUSD","m15"],["US500","m5"]]){
     B=await open({html:BHTML,geo:true,ls:{sfpExSym:a,sfpExTf:tf}});P=await open({geo:true,ls:{sfpExSym:a,sfpExTf:tf}});await openMenu(B);
     const svgN=X=>{const s=X.$(".exbox .exov");return s?s.children.length:0},drw=X=>X.$$(".exbox svg").reduce((n,s)=>n+s.querySelectorAll("*").length,0);
@@ -345,7 +347,7 @@ const tagOf=b=>b==="long"?"↑ Weekly long":b==="short"?"↓ Weekly short":b==="
   {const bad=[],seen=[];const pick=async(X,t)=>{X.ev("(exRp('pick'),1)");(X.w.__clk||[]).filter(([el])=>el&&el.closest&&el.closest(".exbox")).forEach(([,f])=>f({time:t}));await sleep(300);await X.settle()};
     for(const [a,tf,rp] of [["XAUUSD","m15"],["XAUUSD","m5"],["US500","m15"],["EURUSD","m5"],["US30","m15"],["US500","m15",Date.UTC(2026,11,14,3)/1000],["XAUUSD","m15",Date.UTC(2026,11,11,10)/1000],["XAUUSD","m15",Date.UTC(2026,11,14,16,45)/1000]]){
       const ls={sfpExSym:a,sfpExTf:tf,sfpExWl2:"1"},Y=await open({html:BHTML,geo:true,ls}),X=await open({geo:true,ls});if(rp){await pick(Y,rp);await pick(X,rp)}
-      const hb=Y.$(".exbox").innerHTML,hc=X.$(".exbox").innerHTML,zb=(Y.$("#exZones")||{}).innerHTML,zc=(X.$("#exZones")||{}).innerHTML,lab=a+" "+tf+(rp?" Replay "+new Date(rp*1000).toISOString().slice(5,16):"");
+      const hb=Y.$(".exbox").innerHTML,hc=NBTN(X.$(".exbox").innerHTML),zb=(Y.$("#exZones")||{}).innerHTML,zc=(X.$("#exZones")||{}).innerHTML,lab=a+" "+tf+(rp?" Replay "+new Date(rp*1000).toISOString().slice(5,16):"");
       if(hb!==hc)bad.push(lab+" box "+firstDiff(hb,hc));if(zb!==zc)bad.push(lab+" Zones list");if(!/(PDH buy-stop|PDL sell-stop) raid/.test(hc))bad.push(lab+" no PDH / PDL line");
       if(X.errs.length||Y.errs.length)bad.push(lab+" errors "+X.errs.concat(Y.errs).join(";"));seen.push(lab+" ("+X.$$(".exbox .exov text").length+" labels)");done(X);done(Y)}
     ok(bad.length===0,"All zones on: the chart box (Zones SVG with every line and label, ICT, corner) and the Zones list = the base's byte for byte: "+seen.join(", ")+(bad.length?"; BAD: "+bad.join(" | "):""))}
@@ -356,7 +358,7 @@ const tagOf=b=>b==="long"?"↑ Weekly long":b==="short"?"↓ Weekly short":b==="
   {const bad=[];const M12C=/<details class="mxc"[^>]*>[\s\S]*?<\/details>/g;
     for(const [lab,ls] of [["Drawings US500",{sfpExSym:"US500",sfpExRTab:"drw"}],["Layers US500",{sfpExSym:"US500",sfpExRTab:"lay"}],["Drawings EURUSD",{sfpExSym:"EURUSD",sfpExRTab:"drw"}],["Layers EURUSD 5m",{sfpExSym:"EURUSD",sfpExRTab:"lay",sfpExTf:"m5"}],
         ["Context US500 (cards cut)",{sfpExSym:"US500"}],["Context XAUUSD 1H, left and bottom collapsed (cards cut)",{sfpExSym:"XAUUSD",sfpExTf:"h1",sfpExL:"1",sfpExB:"1"}]]){
-      const X=await open({ls}),Y=await open({html:BHTML,ls});const m13=/<details class="mxc" data-exsec="tf"/.test(X.$("#main").innerHTML),a=m13?Y.$("#main").innerHTML.replace(/<details data-exsec="(ses|ba)"[^>]*>[\s\S]*?<\/details>/g,""):Y.$("#main").innerHTML,b=X.$("#main").innerHTML.replace(M12C,"");/* M13: the Session rules / Be active blocks became cards (m13_sessions_focus.js checks them) */
+      const X=await open({ls}),Y=await open({html:BHTML,ls});const m13=/<details class="mxc" data-exsec="tf"/.test(X.$("#main").innerHTML),a=m13?Y.$("#main").innerHTML.replace(/<details data-exsec="(ses|ba)"[^>]*>[\s\S]*?<\/details>/g,""):Y.$("#main").innerHTML,b=NBTN(X.$("#main").innerHTML).replace(M12C,"");/* M13: the Session rules / Be active blocks became cards (m13_sessions_focus.js checks them) */
       if(a!==b)bad.push(lab+" "+firstDiff(a,b));if(X.errs.length||Y.errs.length)bad.push(lab+" errors "+X.errs.concat(Y.errs).join(";"));done(X);done(Y)}
     ok(bad.length===0,"6 pages: the main page (toolbar, chart, Drawings tab, Layers tab, Context tab below the cards) = the base's byte for byte once the two cards are cut"+(bad.length?"; BAD: "+bad.join(" | "):""))}
   {const X=await open({ls:{sfpExSym:"US500"}});const k=X.$$("#exrpb > *").slice(0,3).map(e=>e.tagName+"."+e.className+"["+(e.dataset.exsec||"")+"]");

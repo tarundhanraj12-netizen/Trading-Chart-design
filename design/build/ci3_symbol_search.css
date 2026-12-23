@@ -1,0 +1,29 @@
+/* MARKET DESK CI3 (T-58): symbol search dialog (TradingView's layout, Market Desk's dark tokens). Rooted at #mdLayer / .mddlg. */
+#mdLayer .mddlg.mdss{top:9vh;max-height:80vh;border-radius:14px}
+.mddlg.mdss .mddh{display:none}
+.mddlg.mdss .mddb{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.mddlg .ssb{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.mddlg .ssh{display:flex;align-items:center;gap:12px;padding:16px 22px 10px 22px;color:var(--mut)}
+.mddlg .ssg{flex:0 0 22px;display:block}
+.mddlg .ssq{flex:1 1 auto;min-width:0;height:36px;padding:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:19px;font-weight:500}
+.mddlg .ssq::placeholder{color:var(--faint)}
+.mddlg .ssx{flex:0 0 auto;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--mut);font:inherit;font-size:14px;cursor:pointer}
+.mddlg .ssx:hover{color:var(--ink)}
+.mddlg .ssx:focus-visible,.mddlg .ssch:focus-visible{outline:2px solid var(--ink2);outline-offset:1px}
+.mddlg .ssc{display:flex;flex-wrap:wrap;gap:6px;padding:4px 20px 12px}
+.mddlg .ssch{padding:7px 15px;border:0;border-radius:999px;background:var(--soft);color:var(--ink2);font:inherit;font-size:13.5px;cursor:pointer}
+.mddlg .ssch:hover{color:var(--ink)}
+.mddlg .ssch[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+.mddlg .ssl{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 10px 12px;border-top:1px solid var(--line);scrollbar-width:thin}
+.mddlg .ssk{padding:10px 12px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.mddlg .ssn{padding:22px 12px;color:var(--mut);font-size:13.5px}
+.mddlg .ssr{display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 12px;border-radius:10px;cursor:pointer}
+.mddlg .ssr.sso{background:var(--sel)}
+.mddlg .ssi{flex:0 0 36px;display:flex;align-items:center;justify-content:center}
+.mddlg .ssm{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mddlg .sst{font-size:15px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mddlg .ssr .sst mark,.mddlg .ssr .ssnm mark{background:transparent;color:var(--ink);font-weight:700}
+.mddlg .ssd{display:flex;align-items:center;gap:8px;min-width:0}
+.mddlg .ssnm{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mddlg .ssbd{flex:0 0 auto;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--ink2);font-size:10px;font-weight:700;letter-spacing:.06em}
+.mddlg .sss{flex:0 0 auto;color:var(--ink2);font-size:13px}
