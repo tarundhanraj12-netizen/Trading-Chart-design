@@ -1,0 +1,229 @@
+"""Tests for marketdata/hyperliquid.py and the /api/perps/ routes in mac-app/server.py (T-49, 23 Dec 2026).
+
+A fake Hyperliquid answers instead of the real one (made-up prices; nothing goes over the network).
+
+    python3 -m unittest discover -s tests/marketdata -v
+"""
+import datetime, importlib.util, json, os, threading, unittest, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, rel))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+HL = load("hl_under_test", "marketdata/hyperliquid.py")
+STEP = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+
+
+def utc(*a):
+    return int(datetime.datetime(*a, tzinfo=datetime.timezone.utc).timestamp())
+
+
+class Fake:
+    """Answers like api.hyperliquid.xyz/info. Candles exist every step up to the clock's time; price = 100 + minutes / 1000."""
+    def __init__(self, clock):
+        self.clock, self.calls, self.down = clock, [], False
+
+    def px(self, t):
+        return 100 + (t // 60) % 100000 / 1000.0
+
+    def __call__(self, body):
+        self.calls.append(body)
+        if self.down:
+            raise OSError("network down")
+        k = body["type"]
+        if k == "metaAndAssetCtxs":
+            return [{"universe": [{"name": "ETH", "szDecimals": 4, "maxLeverage": 25},
+                                  {"name": "BTC", "szDecimals": 5, "maxLeverage": 40},
+                                  {"name": "OLD", "szDecimals": 1, "maxLeverage": 3, "isDelisted": True},
+                                  {"name": "kPEPE", "szDecimals": 0, "maxLeverage": 10}]},
+                    [{"midPx": "3400.5", "markPx": "3400.4", "prevDayPx": "3300.0", "dayNtlVlm": "500000000.0", "funding": "0.0000125"},
+                     {"midPx": "95123.0", "markPx": "95120.0", "prevDayPx": "96000.0", "dayNtlVlm": "900000000.0", "funding": "0.00001"},
+                     {"midPx": "1.0", "prevDayPx": "1.0", "dayNtlVlm": "999999999999.0"},
+                     {"midPx": "0.012345", "markPx": None, "prevDayPx": "0.012", "dayNtlVlm": "1000.0"}]]
+        if k == "allMids":
+            return {"BTC": "95200.5", "ETH": "3401.0", "@107": "1.0"}
+        if k == "candleSnapshot":
+            r = body["req"]
+            step = STEP[r["interval"]]
+            end = min(r["endTime"] // 1000, int(self.clock()))
+            t = -(-(r["startTime"] // 1000) // step) * step
+            out = []
+            while t <= end:
+                p = self.px(t)
+                out.append({"t": t * 1000, "T": (t + step) * 1000 - 1, "s": r["coin"], "i": r["interval"],
+                            "o": "%.3f" % p, "h": "%.3f" % (p + 1), "l": "%.3f" % (p - 1), "c": "%.3f" % (p + 0.5), "v": "1.0", "n": 3})
+                t += step
+            return out[-5000:]
+        raise AssertionError("unexpected request %r" % body)
+
+
+class Clock:
+    def __init__(self, t):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+class Module(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock(utc(2026, 12, 23, 6, 0, 30))
+        self.fake = Fake(self.clock)
+        self.hl = HL.Hyperliquid(post=self.fake, clock=self.clock)
+
+    def test_ny_wall(self):
+        self.assertEqual(HL.ny_wall(utc(2026, 12, 23, 12, 0)), utc(2026, 12, 23, 7, 0))   # winter: UTC-5
+        self.assertEqual(HL.ny_wall(utc(2026, 7, 1, 12, 0)), utc(2026, 7, 1, 8, 0))       # summer: UTC-4
+        self.assertEqual(HL.ny_wall(utc(2026, 3, 8, 6, 59)), utc(2026, 3, 8, 1, 59))      # just before clocks go forward
+        self.assertEqual(HL.ny_wall(utc(2026, 3, 8, 7, 0)), utc(2026, 3, 8, 3, 0))
+
+    def test_markets(self):
+        L = self.hl.markets()
+        self.assertEqual([m["id"] for m in L], ["HL:BTC", "HL:ETH", "HL:kPEPE"])       # busiest first, delisted left out
+        btc = L[0]
+        self.assertEqual((btc["coin"], btc["px"], btc["prev"], btc["lev"]), ("BTC", 95123.0, 96000.0, 40))
+        self.assertAlmostEqual(btc["chg"], (95123 - 96000) / 96000 * 100, places=3)
+        self.assertEqual(btc["dec"], 0)                                               # "95123.0": no decimals written
+        self.assertEqual(L[2]["dec"], 6)                                              # "0.012345"
+        self.hl.markets(); self.assertEqual(len(self.fake.calls), 1)                  # held for 30 s
+        self.clock.t += 31; self.fake.down = True
+        self.assertEqual(self.hl.markets(), L)                                        # a failed read keeps the list
+
+    def test_chart_times_and_shape(self):
+        j = self.hl.chart("BTC")
+        self.assertEqual(sorted(k for k in j if k in HL.TF), sorted(HL.TF))
+        self.assertEqual((j["id"], j["source"], j["dec"]), ("HL:BTC", "Hyperliquid", 3))
+        last = j["m15"][-1]
+        self.assertEqual(last[0], utc(2026, 12, 23, 1, 0))                            # 06:00 UTC = 01:00 New York (winter)
+        self.assertEqual(len(last), 5)
+        self.assertEqual(j["d1"][-1][0], utc(2026, 12, 23))                           # daily labelled with its UTC date
+        self.assertEqual(j["h4"][-1][0], utc(2026, 12, 23, 4) - 5 * 3600)             # Hyperliquid's 04:00 UTC 4H candle
+        for tf in HL.TF:
+            t = [r[0] for r in j[tf]]
+            self.assertEqual(t, sorted(set(t)), tf)                                   # strictly rising
+        self.assertAlmostEqual(len(j["m15"]), HL.DEPTH["m15"], delta=2)
+        self.assertEqual(len(self.fake.calls), 6)
+
+    def test_tail_refresh_only_after_20s(self):
+        self.hl.chart("BTC")
+        n = len(self.fake.calls)
+        self.clock.t += 10; self.hl.chart("BTC")
+        self.assertEqual(len(self.fake.calls), n)                                     # served from memory
+        self.clock.t += 15; j = self.hl.chart("BTC")
+        tails = self.fake.calls[n:]
+        self.assertEqual(len(tails), 6)
+        self.assertTrue(all(c["req"]["endTime"] - c["req"]["startTime"] < 2 * 86400 * 1000 for c in tails))
+        self.assertEqual(j["m1"][-1][0], HL.ny_wall(utc(2026, 12, 23, 6, 0)))
+
+    def test_clocks_go_back_hour_is_merged(self):
+        rows = [[utc(2026, 11, 1, 5, 30) * 1000, 1, 2, 0.5, 1.5],    # 01:30 New York, daylight time
+                [utc(2026, 11, 1, 6, 30) * 1000, 1.5, 3, 1, 2.5]]    # 01:30 New York again, standard time
+        out = HL.to_app(rows, "h1")
+        self.assertEqual(out, [[utc(2026, 11, 1, 1, 30), 1, 3, 0.5, 2.5]])
+
+    def test_live_moves_running_candle(self):
+        self.hl.chart("BTC")
+        self.clock.t += 1
+        j = self.hl.live("BTC")
+        self.assertEqual(j["mid"], 95200.5)
+        for tf in HL.TF:
+            self.assertEqual(len(j["tails"][tf]), 3, tf)
+            self.assertEqual(j["tails"][tf][-1][4], 95200.5, tf)                      # close = latest mid
+            self.assertGreaterEqual(j["tails"][tf][-1][2], 95200.5, tf)
+        self.clock.t = utc(2026, 12, 23, 6, 0, 50)
+        self.hl = HL.Hyperliquid(post=self.fake, clock=self.clock)
+        self.hl.chart("BTC")
+        self.clock.t = utc(2026, 12, 23, 6, 1, 2)                                     # a new minute, before the next re-read
+        j = self.hl.live("BTC")
+        m1 = j["tails"]["m1"][-1]
+        self.assertEqual(m1[0], HL.ny_wall(utc(2026, 12, 23, 6, 1)))
+        self.assertEqual(m1[1:], [95200.5] * 4)                                       # started from the mid
+        self.assertEqual(sum(1 for c in self.fake.calls if c["type"] == "allMids"), 2)
+
+    def test_budget(self):
+        hl = HL.Hyperliquid(post=self.fake, clock=self.clock, budget=200)
+        j = hl.chart("BTC")                                   # 1m, 5m, 15m and 1H fit in 200; 4H and D would go over
+        self.assertEqual(len(self.fake.calls), 4)
+        self.assertTrue(j["m15"] and j["h1"])
+        self.assertEqual((j["h4"], j["d1"]), ([], []))
+        with self.assertRaises(HL.Busy):
+            hl._call({"type": "allMids"}, 200)
+        self.clock.t += 61
+        j = hl.chart("BTC")                                   # the next minute fills the rest in
+        self.assertTrue(j["h4"] and j["d1"])
+        spent = sum(w for _, w in hl.spent)
+        self.assertLessEqual(spent, 200)
+
+    def test_bad_coin_and_unknown_coin(self):
+        with self.assertRaises(ValueError):
+            self.hl.chart("../etc")
+        self.assertEqual(self.fake.calls, [])
+        self.fake.down = True
+        with self.assertRaises(OSError):
+            self.hl.chart("BTC")
+        self.assertNotIn("BTC", self.hl.coins)
+
+    def test_forgets_idle_coins(self):
+        self.hl.chart("BTC")
+        self.clock.t += HL.FORGET_AFTER + 1
+        self.hl.chart("ETH")
+        self.assertEqual(list(self.hl.coins), ["ETH"])
+
+
+class Server(unittest.TestCase):
+    def setUp(self):
+        os.environ.pop("MD_PERPS_OFF", None)
+        self.srv_mod = load("md_server_perps_test", "mac-app/server.py")
+        self.clock = Clock(utc(2026, 12, 23, 6, 0, 30))
+        self.fake = Fake(self.clock)
+        self.srv_mod.PERPS = self.srv_mod.PERPS_MOD.Hyperliquid(post=self.fake, clock=self.clock)
+
+    def test_source_loads_from_repo_layout(self):
+        self.assertIsNotNone(self.srv_mod.PERPS_MOD)
+        self.assertEqual(self.srv_mod.PERPS_MOD.SOURCE, "Hyperliquid")
+
+    def test_answers(self):
+        A = self.srv_mod.perps_answer
+        code, j = A("/api/perps/markets", "")
+        self.assertEqual((code, j["source"], len(j["markets"])), (200, "Hyperliquid", 3))
+        code, j = A("/api/perps/chart", "coin=ETH")
+        self.assertEqual((code, j["id"]), (200, "HL:ETH"))
+        code, j = A("/api/perps/live", "coin=ETH")
+        self.assertEqual((code, j["mid"]), (200, 3401.0))
+        self.assertEqual(A("/api/perps/chart", "coin=%2E%2E")[0], 400)
+        self.assertEqual(A("/api/perps/nope", "")[0], 404)
+        self.fake.down = True
+        code, j = A("/api/perps/chart", "coin=SOL")
+        self.assertEqual(code, 502)
+        self.assertIn("Hyperliquid didn", j["error"])
+
+    def test_off(self):
+        self.srv_mod.PERPS, self.srv_mod.PERPS_ERR = None, "perps are turned off (MD_PERPS_OFF)"
+        self.assertEqual(self.srv_mod.perps_answer("/api/perps/markets", "")[0], 503)
+
+    def test_http_route(self):
+        m = self.srv_mod
+        srv = m.ThreadingHTTPServer(("127.0.0.1", 0), m.H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            port = srv.server_address[1]
+            with urllib.request.urlopen("http://127.0.0.1:%d/api/perps/chart?coin=BTC" % port, timeout=10) as r:
+                j = json.loads(r.read())
+            self.assertEqual(j["id"], "HL:BTC")
+            self.assertTrue(j["m15"])
+            req = urllib.request.Request("http://127.0.0.1:%d/api/perps/markets" % port, headers={"Host": "evil.example"})
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req, timeout=10)
+            self.assertEqual(e.exception.code, 403)                                   # other sites still can't ask
+        finally:
+            srv.shutdown(); srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
