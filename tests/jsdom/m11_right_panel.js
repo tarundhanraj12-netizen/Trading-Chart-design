@@ -195,7 +195,8 @@ const rows=P=>P.$$("#exDrwL .exdr").map(li=>{const b=li.querySelector("[data-exd
   P=await open({ls:{sfpExSym:"US500",sfpExRTab:"drw"}});const Q=await open({html:BHTML,ls:{sfpExSym:"US500"}});
   await P.click('#exDrwL [data-exdsel="dA"]');Q.ev('(drwSel(drwActive(),"dA"),0)');await Q.settle();
   const barP=P.ev("drwActive().bar.hidden+'|'+drwActive().bar.innerHTML"),barQ=Q.ev("drwActive().bar.hidden+'|'+drwActive().bar.innerHTML");
-  ok(P.ev("drwActive().sel")==="dA"&&barP===barQ&&/Trend line/.test(barP)&&barP.startsWith("false"),"row click selects dA exactly as drwSel on the base chart (selection, drawing bar shown with the same controls)");
+  /* CI4 (T-56): the floating toolbar replaces the old selection bar for drawings on the Chart tab, so the bar is no longer byte-equal to the base's: same selection, bar shown, and it is the toolbar (the old bar's controls are mapped in tests/jsdom/ci4_drawing_select.js T28) */
+  ok(P.ev("drwActive().sel")==="dA"&&Q.ev("drwActive().sel")==="dA"&&/Trend line/.test(barQ)&&barP.startsWith("false")&&(/\bmdftb\b/.test(P.ev("drwActive().bar.className"))===/MARKET DESK CI4/.test(HTML))&&(/MARKET DESK CI4/.test(HTML)||barP===barQ),"row click selects dA as drwSel on the base chart does (selection; the drawing bar is shown: from CI4 as the floating toolbar, before it with the same controls as the base)");
   R=rows(P);ok(R[0].on&&!R[1].on&&P.$('#exDrwL [data-exdsel="dA"]').getAttribute("aria-pressed")==="true","the selected row is marked (class on, aria-pressed)");
   P.ev('(drwSel(drwActive(),"dC"),0)');await sleep(1300);R=rows(P);ok(!R[0].on&&R[2].on,"a selection made on the chart (dC) reaches the list within the 1 s check");
   ok(drwDump(P)===before,"selecting writes nothing (stored drawings unchanged)");
