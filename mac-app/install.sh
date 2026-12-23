@@ -13,13 +13,16 @@ curl -fsSL "$B/local-app/shim.js" -o "$D/build/shim.js"
 curl -fsSL "$B/local-app/build_local.py" -o "$D/build/build_local.py"
 curl -fsSL "$B/mac-app/server.py" -o "$D/server.py.new" && mv "$D/server.py.new" "$D/server.py"
 mkdir -p "$D/marketdata"   # Hyperliquid perps for the Chart tab (T-49)
-for F in __init__.py hyperliquid.py; do curl -fsSL "$B/marketdata/$F" -o "$D/marketdata/$F.new" && mv "$D/marketdata/$F.new" "$D/marketdata/$F"; done
+for F in __init__.py hyperliquid.py binance.py perps.py; do curl -fsSL "$B/marketdata/$F" -o "$D/marketdata/$F.new" && mv "$D/marketdata/$F.new" "$D/marketdata/$F"; done
 curl -fsSL "$B/mac-app/Open%20Market%20Desk.command" -o "$D/Open Market Desk.command"
 [ -s "$D/app/lwc.js" ] || curl -fsSL "https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js" -o "$D/app/lwc.js"
 python3 -I "$D/build/build_local.py" "$D/build/market-desk.html" "$D/build/shim.js" "$D/app/index.html" >/dev/null
 chmod +x "$D/Open Market Desk.command"
 # restart the server so it serves the new version
 pkill -f "$D/server.py" 2>/dev/null || true
+# wait for the old server to stop (a server left from an older copy that holds the port is stopped too, if it is Market Desk's)
+for i in $(seq 1 20); do curl -fs -o /dev/null http://127.0.0.1:8765/ || break; sleep 0.3; done
+for P in $(lsof -ti tcp:8765 -sTCP:LISTEN 2>/dev/null); do ps -o command= -p "$P" | grep -q "server.py" && kill "$P" 2>/dev/null; done
 # Market Desk.app in ~/Applications: starts the server if needed and opens the app in its own window
 # (Chrome, Edge or Brave in app mode, with its own profile; otherwise the default browser)
 A="$HOME/Applications/Market Desk.app"

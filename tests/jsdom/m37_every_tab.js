@@ -65,10 +65,10 @@ const tileName=P=>P.$$("#main .tile[data-asset]").map(t=>[t.getAttribute("data-a
     ok(!/HL:/.test(t),"B10 Week: no \"HL:\" id shows as text",t.match(/.{0,50}HL:.{0,40}/g));
     const row=a=>P.$$("#main .wt-wl").find(r=>r.querySelector('[data-wsel="'+a+'"]')),bd=a=>{const r=row(a),s=r&&r.querySelector("svg.wt-bdg");return s?s.outerHTML:""};
     ok(bd("HL:xyz:XYZ100")!==""&&bd("HL:xyz:XYZ100")===bd("US100")&&/<circle/.test(bd("HL:BTC"))&&/>Ag</.test(bd("HL:xyz:SILVER")),"B11 Week: Nasdaq 100 has US100's badge, BTC a coin, Silver Ag",[bd("HL:xyz:XYZ100").slice(0,80),bd("HL:BTC").slice(0,80)]);
-    ok(P.calls.includes("/api/perps/chart?coin=xyz%3AXYZ100")&&P.calls.includes("/api/perps/chart?coin=BTC"),"B12 Week: the perps' candles load from the server",P.calls.filter(u=>/perps/.test(u)));
+    ok(!P.calls.includes("/api/perps/chart?coin=xyz%3AXYZ100")&&P.calls.includes("/api/perps/chart?coin=BTC"),"B12 Week: BTC's candles load from the server; the Nasdaq 100 perp's from his US100 files (M38)",P.calls.filter(u=>/perps/.test(u)));
     const px=a=>{const r=row(a);return r?r.querySelector(".wt-px").textContent:""};
     const pn=s=>parseFloat(String(s).replace(/,/g,""));
-    ok(Math.abs(pn(px("HL:BTC"))/95123-1)<0.01&&Math.abs(pn(px("HL:xyz:XYZ100"))/25460-1)<0.01,"B13 Week: BTC-PERP and Nasdaq 100 show their last price from the candles",[px("HL:BTC"),px("HL:xyz:XYZ100")]);
+    ok(Math.abs(pn(px("HL:BTC"))/95123-1)<0.01&&Math.abs(pn(px("HL:xyz:XYZ100"))/21000-1)<0.01,"B13 Week: BTC-PERP shows its last price; Nasdaq 100 shows US100's (M38)",[px("HL:BTC"),px("HL:xyz:XYZ100")]);
     ok(P.errs.length===0,"B14 Week: 0 page errors",P.errs);done(P)}
   {const P=await page(HTML,"cal",LS());const t=P.$("#main").textContent+((P.$("#side")||{}).textContent||"");
     const syms=P.$$("#main .el-wl .el-sym").map(e=>e.textContent),rail=P.$$("#main .el-ra[data-a]").map(e=>e.getAttribute("data-a"));

@@ -79,6 +79,34 @@ class Fake:
         raise AssertionError("unexpected request %r" % body)
 
 
+class FakeBinance:
+    """Answers like fapi.binance.com: BTCUSDT, ETHUSDT, 1000PEPEUSDT trade; klines every step, at most `limit` per answer."""
+    def __init__(self, clock):
+        self.clock, self.calls, self.down = clock, [], False
+
+    def __call__(self, path, params):
+        self.calls.append((path, dict(params or {})))
+        if self.down:
+            raise OSError("blocked")
+        if path == "/fapi/v1/exchangeInfo":
+            return {"symbols": [{"symbol": s, "status": "TRADING", "contractType": "PERPETUAL", "quoteAsset": "USDT"}
+                                for s in ("BTCUSDT", "ETHUSDT", "1000PEPEUSDT")] +
+                               [{"symbol": "OLDUSDT", "status": "SETTLING", "contractType": "PERPETUAL", "quoteAsset": "USDT"},
+                                {"symbol": "BTCUSDT_260327", "status": "TRADING", "contractType": "CURRENT_QUARTER", "quoteAsset": "USDT"}]}
+        if path == "/fapi/v1/ticker/price":
+            return {"symbol": params["symbol"], "price": "95300.10"}
+        if path == "/fapi/v1/klines":
+            step = STEP[params["interval"]]
+            end = min(params["endTime"] // 1000, int(self.clock()))
+            t = -(-(params["startTime"] // 1000) // step) * step
+            out = []
+            while t <= end and len(out) < params["limit"]:
+                out.append([t * 1000, "100.5", "101.5", "99.5", "100.75", "1", (t + step) * 1000 - 1])
+                t += step
+            return out
+        raise AssertionError(path)
+
+
 class Clock:
     def __init__(self, t):
         self.t = t
@@ -219,17 +247,15 @@ class Module(unittest.TestCase):
 
     def test_budget(self):
         hl = HL.Hyperliquid(post=self.fake, clock=self.clock, budget=200)
-        j = hl.chart("BTC")                                   # 1m, 5m, 15m and 1H fit in 200; 4H and D would go over
-        self.assertEqual(len(self.fake.calls), 4)
-        self.assertTrue(j["m15"] and j["h1"])
-        self.assertEqual((j["h4"], j["d1"]), ([], []))
+        j = hl.chart("BTC")                                   # read at once; what doesn't fit in 200 waits for the next minute
+        self.assertTrue(any(j[tf] for tf in HL.TF))
+        self.assertTrue(any(not j[tf] for tf in HL.TF))
+        self.assertLessEqual(sum(w for _, w in hl.spent), 200)
         with self.assertRaises(HL.Busy):
             hl._call({"type": "allMids"}, 200)
         self.clock.t += 61
         j = hl.chart("BTC")                                   # the next minute fills the rest in
-        self.assertTrue(j["h4"] and j["d1"])
-        spent = sum(w for _, w in hl.spent)
-        self.assertLessEqual(spent, 200)
+        self.assertTrue(all(j[tf] for tf in HL.TF))
 
     def test_bad_coin_and_unknown_coin(self):
         with self.assertRaises(ValueError):
@@ -247,22 +273,118 @@ class Module(unittest.TestCase):
         self.assertEqual(list(self.hl.coins), ["ETH"])
 
 
+class BinanceAndRouter(unittest.TestCase):
+    def setUp(self):
+        import sys
+        load("md_server_pkg_loader", "mac-app/server.py")          # registers the marketdata package
+        self.hlm, self.bnm, self.pm = (sys.modules["marketdata." + n] for n in ("hyperliquid", "binance", "perps"))
+        self.clock = Clock(utc(2026, 12, 23, 6, 0, 30))
+        self.fake, self.bget = Fake(self.clock), FakeBinance(self.clock)
+        self.bn = self.bnm.Binance(get=self.bget, clock=self.clock)
+        self.p = self.pm.Perps(self.hlm.Hyperliquid(post=self.fake, clock=self.clock), self.bn)
+
+    def test_symbols(self):
+        self.assertEqual(self.bn.has("BTC"), "BTCUSDT")
+        self.assertEqual(self.bn.has("kPEPE"), "1000PEPEUSDT")
+        self.assertEqual(self.bn.has("OLD"), "")                     # not trading
+        self.assertEqual(self.bn.has("xyz:XYZ100"), "")              # builder markets are never on Binance
+        self.assertEqual(self.bn.has("SOL"), "")
+        self.assertEqual(sum(1 for c in self.bget.calls if c[0] == "/fapi/v1/exchangeInfo"), 1)
+
+    def test_crypto_charts_from_binance(self):
+        j = self.p.chart("BTC")
+        self.assertEqual(j["id"], "HL:BTC")
+        self.assertTrue(all(len(j[tf]) > 0 for tf in self.hlm.TF))
+        self.assertEqual(j["m15"][-1][0], utc(2026, 12, 23, 1, 0))       # New York time, as from Hyperliquid
+        self.assertAlmostEqual(len(j["m5"]), self.hlm.DEPTH["m5"], delta=2)   # 2016 candles read in two pages of up to 1500
+        kl = [c for c in self.bget.calls if c[0] == "/fapi/v1/klines"]
+        self.assertTrue(all(c[1]["limit"] <= 1500 for c in kl))
+        self.assertTrue(any(c[1]["interval"] == "5m" and c[1]["startTime"] > utc(2026, 12, 17) * 1000 for c in kl))
+        self.assertFalse(any(c["type"] == "candleSnapshot" for c in self.fake.calls))
+        self.clock.t += 1
+        self.assertEqual(self.p.live("BTC")["mid"], 95300.1)
+
+    def test_other_markets_from_hyperliquid(self):
+        self.p.chart("xyz:XYZ100")
+        self.p.chart("SOL")
+        coins = {c["req"]["coin"] for c in self.fake.calls if c["type"] == "candleSnapshot"}
+        self.assertEqual(coins, {"xyz:XYZ100", "SOL"})
+
+    def test_falls_back_to_hyperliquid(self):
+        self.bn.symbols()
+        self.bget.down = True
+        j = self.p.chart("BTC")
+        self.assertEqual(j["id"], "HL:BTC")
+        self.assertTrue(any(c["type"] == "candleSnapshot" and c["req"]["coin"] == "BTC" for c in self.fake.calls))
+        self.assertIn("Binance", self.p.status()["errors"])
+
+    def test_markets_mark_source(self):
+        L = {m["id"]: m for m in self.p.markets()}
+        self.assertEqual((L["HL:BTC"]["src"], L["HL:xyz:XYZ100"]["src"], L["HL:kPEPE"]["src"]), ("b", "h", "b"))
+
+    def test_binance_down_at_start(self):
+        self.bget.down = True
+        self.assertEqual(self.bn.has("BTC"), "")
+        n = len(self.bget.calls)
+        self.bn.has("ETH")
+        self.assertEqual(len(self.bget.calls), n)                  # waits 5 minutes before asking again
+        self.p.chart("BTC")                                        # meanwhile from Hyperliquid
+        self.clock.t += 301
+        self.bget.down = False
+        self.assertEqual(self.bn.has("BTC"), "BTCUSDT")
+
+    def test_binance_failure_sends_crypto_elsewhere_for_5_minutes(self):
+        self.bn.symbols()
+        self.bget.down = True
+        self.p.chart("BTC")                                        # fails over to Hyperliquid
+        n = len(self.bget.calls)
+        self.p.chart("ETH"); self.p.live("ETH")
+        self.assertEqual(len(self.bget.calls), n)                  # no waiting on Binance again meanwhile
+        self.assertEqual({m["id"]: m["src"] for m in self.p.markets()}["HL:BTC"], "h")
+        self.clock.t += 301
+        self.bget.down = False
+        self.assertIs(self.p._src("BTC"), self.bn)
+
+    def test_block_page_is_not_a_bad_name(self):
+        hlm = self.hlm
+
+        def html_get(path, params):
+            raise OSError("not a price answer")                    # what http_get raises for a non-JSON reply
+        self.bn.symbols()
+        self.bn._get = html_get
+        j = self.p.chart("BTC")
+        self.assertEqual(j["id"], "HL:BTC")                       # fell back; not a 400
+
+    def test_parallel_first_load_keeps_budget(self):
+        hl = self.hlm.Hyperliquid(post=self.fake, clock=self.clock, budget=200)
+        j = hl.chart("ETH")
+        self.assertTrue(j["m15"])
+        self.assertLessEqual(sum(w for _, w in hl.spent), 200)
+
+
 class Server(unittest.TestCase):
     def setUp(self):
         os.environ.pop("MD_PERPS_OFF", None)
         self.srv_mod = load("md_server_perps_test", "mac-app/server.py")
         self.clock = Clock(utc(2026, 12, 23, 6, 0, 30))
         self.fake = Fake(self.clock)
-        self.srv_mod.PERPS = self.srv_mod.PERPS_MOD.Hyperliquid(post=self.fake, clock=self.clock)
+        import sys
+        hlm, bnm = sys.modules["marketdata.hyperliquid"], sys.modules["marketdata.binance"]
+        self.bget = FakeBinance(self.clock)
+        self.bget.down = True                      # these tests are about the Hyperliquid path; Binance has its own below
+        self.srv_mod.PERPS = self.srv_mod.PERPS_MOD.Perps(hlm.Hyperliquid(post=self.fake, clock=self.clock),
+                                                          bnm.Binance(get=self.bget, clock=self.clock))
 
     def test_source_loads_from_repo_layout(self):
         self.assertIsNotNone(self.srv_mod.PERPS_MOD)
-        self.assertEqual(self.srv_mod.PERPS_MOD.SOURCE, "Hyperliquid")
+        self.assertEqual(self.srv_mod.PERPS_MOD.V, 2)
+        self.assertEqual(self.srv_mod.perps_answer("/api/perps/status", "")[1]["v"], 2)
 
     def test_answers(self):
         A = self.srv_mod.perps_answer
         code, j = A("/api/perps/markets", "")
-        self.assertEqual((code, j["source"]), (200, "Hyperliquid"))
+        self.assertEqual((code, j["v"]), (200, 2))
+        self.assertNotIn("source", j)
         self.assertIn("HL:xyz:XYZ100", [m["id"] for m in j["markets"]])
         self.assertIn("Silver", j["tradeify_missing"])
         code, j = A("/api/perps/chart", "coin=ETH")
@@ -276,7 +398,8 @@ class Server(unittest.TestCase):
         self.fake.down = True
         code, j = A("/api/perps/chart", "coin=SOL")
         self.assertEqual(code, 502)
-        self.assertEqual(j["error"], "The perps price source didn't answer")
+        self.assertTrue(j["error"].startswith("The perps price source didn't answer ("), j)
+        self.assertNotIn("yperliquid", j["error"])
 
     def test_off(self):
         self.srv_mod.PERPS, self.srv_mod.PERPS_ERR = None, "perps are turned off (MD_PERPS_OFF)"
