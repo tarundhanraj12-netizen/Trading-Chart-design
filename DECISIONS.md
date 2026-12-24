@@ -331,3 +331,20 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Final review fixes (24 Dec):** a chart template stores and loads only the chart-appearance keys (`ict`, `zones`, `posFill`); drawing defaults (`drw`), drawing templates (`drwTpl`), alerts and saved templates are never part of one.
 - **Not tested:** Not tested on the actual Mac, live cTrader or live perp prices; test data in jsdom and headless Chrome only.
 - **Lag trade-off accepted by Tarun (24 Dec):** "go ahead merge now and give me install command", after he was told the one open gate. On test data in headless Chrome, dragging a selected rectangle on a plain chart costs about 13.6% more script time than main (limit 10%). The cause is the 8 resize handles and the axis highlights redrawn on each drag frame. Frames stayed at 16.7 ms (60 fps), with no long tasks. Every other lag check passes, including a drag with alerts on screen (−10%). A follow-up will cut the handle markup and the style recalculations. The cost is recorded as a known limit, not as a pass.
+
+## T-59 · The Studies board edits on double-click, copies, groups and arranges (SB1, 24 Dec 2026)
+- **Asked by Tarun:** "i cant edit text after double clicking, it always creates a new note, for all tools also i need copy paste features", then features from Apple Freeform's picture bar and Arrange popover, "also add group together feature too" (24 Dec).
+- **Decision:**
+  - Double-clicking an item edits it; double-clicking empty board space still makes a sticky.
+  - ⌘C, ⌘X and ⌘V for every item type and across boards.
+  - ⌘G and ⇧⌘G group and ungroup (optional `g` field on items).
+  - An Arrange popover for 2 or more selected items: align ×6, distribute ×2, group and ungroup.
+  - A picture bar: Replace, non-destructive Crop with Reset crop (optional crop fields), and Preview.
+  - Everything is undoable and saved; old boards load unchanged.
+- **Named SB1, not numbered:** parallel sessions take M numbers.
+- **Limits:**
+  - Arrows have no text.
+  - A grouped picture has no picture bar until it is ungrouped.
+  - Replace drops the picture's caption and crop.
+  - Resizing a group doesn't scale font sizes or pen widths.
+- **Tested** with jsdom and headless Chrome on test data (sb1 85/85, m34_board 49/49). Not tested on the actual Mac. Tarun approved merging after the lead's own check, without a separate reviewer, to save usage.
