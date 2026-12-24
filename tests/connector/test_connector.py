@@ -202,6 +202,16 @@ class SignIn(Base):
         self.assertEqual(s, 401)
         self.assertIn('error="invalid_token"', h["WWW-Authenticate"])
 
+    def test_stalled_connection_is_dropped(self):
+        old, M.H.timeout = M.H.timeout, 0.5
+        try:
+            self.assertEqual(old, 30)
+            s = socket.create_connection(("127.0.0.1", self.port), 5)
+            s.sendall(b"POST /mcp HTTP/1.1\r\nContent-Length: 10\r\n\r\nabc")
+            self.assertEqual(s.recv(100), b""); s.close()
+        finally:
+            M.H.timeout = old
+
     def test_register_only_claude_callbacks(self):
         self.assertEqual(self.register(["https://evil.example/cb"])[0], 400)
         self.assertEqual(self.register(["http://192.168.1.5:3000/callback"])[0], 400)

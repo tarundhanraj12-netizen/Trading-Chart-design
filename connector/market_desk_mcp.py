@@ -1104,6 +1104,7 @@ autocomplete="current-password" autofocus required><button type="submit">Approve
 class H(BaseHTTPRequestHandler):
     server_version = "MarketDeskConnector/" + VERSION
     protocol_version = "HTTP/1.1"
+    timeout = 30      # seconds a connection may stay silent: a stalled or abandoned one never holds a thread for good
 
     def log_message(self, fmt_, *a):
         if os.environ.get("MDC_QUIET"):
