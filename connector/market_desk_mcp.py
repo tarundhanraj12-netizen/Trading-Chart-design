@@ -12,6 +12,7 @@ sign-in other connectors use), and every call after that carries a token that ex
     python3 market_desk_mcp.py --setup     choose the passcode and the public address (https://...) once
     python3 market_desk_mcp.py             run it (listens on 127.0.0.1:8766; a secure link forwards to it)
     python3 market_desk_mcp.py --sign-out  sign every Claude session out (they must type the passcode again)
+    python3 market_desk_mcp.py --pictures status|on|off|test   chart pictures (off until setup_chart_pictures.sh installs them)
 
 Standard Python only: nothing to install. Files:
   reads   ~/TradingCharts/live/live.json, live_bars.json        the live feed
@@ -88,6 +89,13 @@ try:
     from marketdata import markets as K
 except ImportError:                              # cTrader markets work without it
     K = None
+try:                                             # chart pictures (CP1), from the file next to this one, even under python3 -I;
+    import importlib.util                        # off until switched on with --pictures on
+    _cp = importlib.util.spec_from_file_location("chart_pictures", os.path.join(HERE, "chart_pictures.py"))
+    CP = importlib.util.module_from_spec(_cp)
+    _cp.loader.exec_module(CP)
+except Exception:                                # a broken pictures file never takes the connector down
+    CP = None
 
 
 def code_of(sym):
@@ -608,7 +616,8 @@ def t_status(a):
                              "feed": (st or {}).get("feed"), "zones": len(((st or {}).get("zones") or {}))},
             "watch_file_matches_journal": isinstance(on_disk, dict) and (on_disk.get("zones") or []) == want["zones"],
             "markets": assets(store), "perps_in_use": used_perps(store),
-            "perps_note": "any listed perp also works by name, e.g. AMD, Nvidia or BTC", "connector_version": VERSION}
+            "perps_note": "any listed perp also works by name, e.g. AMD, Nvidia or BTC", "connector_version": VERSION,
+            "chart_pictures": "on" if pictures_on() else "off"}
 
 
 def t_price(a):
@@ -957,19 +966,35 @@ INSTRUCTIONS = ("Market Desk is Tarun's trading app on his Mac. Times are New Yo
                 "bias: never infer or suggest one from price. This connector reads prices and his records; it can't trade.")
 
 
+def pictures_on():
+    return bool(CP) and CP.enabled(conf_dir())
+
+
+def tools_now():
+    """The tools listed now: chart pictures only while they're switched on."""
+    if not pictures_on():
+        return TOOLS
+    n, d, p, r, _, ann = CP.tool(SYM)
+    return TOOLS + [(n, d, p, r, lambda a: CP.picture(sys.modules[__name__], a), ann)]
+
+
 def tool_list():
     return [{"name": n, "title": n.replace("_", " ").capitalize(), "description": d,
              "inputSchema": {"type": "object", "properties": p, "required": r, "additionalProperties": False},
-             "annotations": ann} for n, d, p, r, _, ann in TOOLS]
+             "annotations": ann} for n, d, p, r, _, ann in tools_now()]
 
 
 def call_tool(name, args):
-    t = BY_NAME.get(name)
+    t = BY_NAME.get(name) or next((x for x in tools_now() if x[0] == name), None)
     if not t:
         return None
     try:
         res = t[4](args if isinstance(args, dict) else {})
-        return {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}], "structuredContent": res, "isError": False}
+        pic = res.pop("_picture", None) if isinstance(res, dict) else None
+        text = {"type": "text", "text": json.dumps(res, ensure_ascii=False)}
+        if pic:      # a chart picture: the image itself, then what it shows
+            return {"content": [{"type": "image", "data": pic, "mimeType": "image/png"}, text], "structuredContent": res, "isError": False}
+        return {"content": [text], "structuredContent": res, "isError": False}
     except ToolError as e:
         return {"content": [{"type": "text", "text": str(e)}], "isError": True}
     except Exception as e:  # a bad file should never take the connector down
@@ -1338,6 +1363,12 @@ def main():
     if "--sign-out" in a:
         save_private("auth.json", {})
         return print("Every Claude session is signed out. Connect again with your passcode.")
+    if "--pictures" in a:
+        i = a.index("--pictures")
+        what = a[i + 1] if len(a) > i + 1 else "status"
+        if not CP or what not in ("status", "on", "off", "test"):
+            sys.exit("Use  --pictures status, on, off or test  (chart_pictures.py must sit next to this file).")
+        return CP.switch(sys.modules[__name__], what, a[i + 2] if len(a) > i + 2 else "")
     c = conf()
     if not c.get("pass"):
         sys.exit("Run  python3 market_desk_mcp.py --setup  first.")

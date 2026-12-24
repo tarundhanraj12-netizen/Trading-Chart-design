@@ -17,6 +17,7 @@ It is one Python file, `market_desk_mcp.py`, standard library only; perps also n
 | `get_news` | The calendar's events for today, tomorrow, the week or a date, for a market or currencies |
 | `watch_zone` | Starts or changes a Watch on one of your rectangles, like the Watch button (only when you ask) |
 | `change_watch` | Pause, resume, reset, invalidate or stop a Watch (only when you ask) |
+| `get_chart_picture` | A picture of your Chart tab for one market and timeframe, with your zones and drawings on it. **Optional, off until you switch it on** (see Chart pictures below) |
 
 A Watch change goes into your journal the way the app saves it (through Market Desk while it runs, or into `~/Market Desk/data/journal-data.json` when it's closed, after the day's backup copy) and into `~/TradingCharts/monitor/zones.json`, in the same format the app writes, so the monitor picks it up within seconds. If Market Desk is open on the Mac, reload it (Cmd-R) to see the change there.
 
@@ -47,6 +48,25 @@ Claude's servers call the connector, so it needs a public `https://` address tha
 
 Funnel works with the standard Tailscale Mac app for a port like this one. To turn the public address off: `tailscale funnel --https=443 http://127.0.0.1:8766 off`.
 
+## Chart pictures (optional, off until you switch it on)
+With chart pictures on, you can ask Claude "send me a picture of my gold chart on 1H" and it gets back a picture of Market Desk's own Chart tab, with your rectangles, lines, watch zones, ICT and sessions drawn on it, exactly as the app draws them.
+
+How it works: `chart_picture.py` opens Market Desk (already running on the same machine, `127.0.0.1:8765`) in a headless Chromium with a fresh, empty profile, sets the Chart tab to the market and timeframe, and takes a picture of the chart. It only reads:
+- every save the page tries (`/api/set`, `/api/delete`, file writes) is answered on the spot and never reaches Market Desk, so your journal, backups, `zones.json` and settings don't change;
+- no other site is reachable from that browser;
+- the view it sets lives in the throw-away profile, so the Market Desk window you have open doesn't move.
+
+It needs Playwright and Chromium (about 300 MB on disk, and a few hundred MB of memory for the few seconds a picture takes), so it lives in its own folder and stays off until you turn it on:
+1. On the machine where the connector runs, with Market Desk running, from the connector folder: `bash setup_chart_pictures.sh`. It installs Playwright and headless Chromium into `~/.market-desk-connector/` (on Linux it also installs Chromium's system libraries with `sudo apt`), draws one test picture (`~/.market-desk-connector/pictures-test.png`) and asks whether to switch the tool on. On a Mac it uses the Google Chrome you already have.
+2. In Claude, the connector shows `get_chart_picture` after it reconnects.
+
+On the cloud server (`server/README.md`), install it through the kit instead: add `chart-pictures` to `MD_EXTRAS` in `/etc/market-desk/market-desk.env` and run `mdesk deploy`, which runs `server/extras/chart-pictures.sh` (as root for the system libraries, and as the `marketdesk` user for the rest). Then `sudo -u marketdesk python3 -I /opt/market-desk/current/connector/market_desk_mcp.py --pictures test`, and `--pictures on` once the test picture looks right.
+
+Switch: `python3 market_desk_mcp.py --pictures status|on|off|test [market]`. An update script can run `bash setup_chart_pictures.sh --update`: it refreshes an existing install and does nothing where chart pictures were never installed. While pictures are off (or never installed), the connector lists exactly the same tools as before.
+
+The tool takes `symbol`, `timeframe` (1m, 5m, 15m, 1h, 4h, 1d, 1w, 1mo; default 15m) and optionally `drawing_id` from `list_zones`, which centres the picture on that rectangle the way the app's jump does (it may switch timeframe so the whole zone fits). One picture is drawn at a time; each takes a few seconds and gives up after 75.
+
 ## Tests
 - `python3 -m unittest discover -s tests/connector -v` runs on made-up prices and a made-up journal in a scratch folder: the sign-in, the MCP messages, every tool, and Watch changes both through Market Desk's own server and into the file.
+- `tests/connector/test_chart_pictures.py` covers chart pictures with a stand-in for the browser: off by default, the switch, the image answer, failures, and the browser's read-only rule. The real picture is checked by `--pictures test` on the machine itself.
 - `tests/connector/test_sdk_interop.py` has the official MCP Python SDK (pip package `mcp`) sign in and call tools the way Claude does. It is skipped when `mcp` isn't installed.
