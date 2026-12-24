@@ -1254,3 +1254,18 @@ The seldrag shares come from different run sets (main 243 ms before, 279 ms afte
 The plain failure is not passed off as noise: the plain profile also shows final slower (sampled script +13.8 ms, +5.3 %). The bench's +33 ms is larger than that, and single runs differ by −36 to +77 ms, so how much of it is noise is not known. **The lag gate is not met in full.**
 
 **Tests on `e5736309`:** ci1 157/157, ci2 182/182, ci3 98/98, ci4 250/250, m28_rr 33/33, m39_no_codes 2/2, csslint PASS (jsdom); ci1 16/16, ci2 46/46, ci3 25/25, ci4 60/60 browser (headless Chrome). Placement oracles 0.00 px. Frozen SHAs unchanged. Not tested: actual Mac, live cTrader; the m14 / m10d / m11 / m12 suites and `run_all.sh` were not re-run.
+
+## SB1: Studies board, edit on double-click, copy/paste, groups, Arrange, picture bar (24 Dec)
+
+`design/build/sb1_board_edit.py` on `e5736309…`. New SHA-256 `8f89d9b5e2c7b9f201b222f1090454eeb551bb92e5428d4ccc71c29ecd8d7345`. Studies board code only.
+
+**Changed:** double-click on a sticky, text or shape edits it (cause of the bug: the canvas's pointer capture sent `dblclick` to the canvas); copy, cut and paste within and across boards; group / ungroup (⌘G, ⇧⌘G) with proportional resize; an Arrange popover (align, distribute, group) for two or more items; a bar under one picture (Replace, Crop, Preview). Stored items gain only the optional `g` and `crop` fields.
+
+| Check | Result | Level |
+|---|---|---|
+| `sb1_board_edit.js` | 85/85 | browser test (test data), jsdom |
+| `m34_board.js` | 49/49 | browser test (test data), jsdom |
+| `csslint.js` against `e5736309…` | PASS, 0 fail; 2 new colour literals (box shadows, as the board's own) | static |
+| Headless Chrome: edit by double-click, ⌘C/⌘V, group, crop, preview covers the app, no page errors | pass | browser test (test data) |
+
+**Known limits:** arrows hold no text on this board, so there is no arrow label to edit (double-click on an arrow now does nothing). A grouped picture has no picture bar until ungrouped. Replace removes the old picture's caption and crop. Group resize does not change font sizes or pen widths. Not tested: actual Mac, Safari, the file picker dialog itself, a system-clipboard image from another app. No bench.

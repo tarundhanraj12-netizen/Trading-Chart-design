@@ -1,0 +1,25 @@
+/* MARKET DESK SB1: Studies board: groups, Arrange, the picture bar, crop mode, preview */
+#studyEl .sfb.grp .it.selected .hdl{display:none}
+#studyEl .sfb .gbox{position:absolute;display:none;z-index:99999;pointer-events:none;--k:1;border:calc(1px * var(--k)) dashed var(--acc)}
+#studyEl .sfb .gbox .gh{position:absolute;right:calc(-8px * var(--k));bottom:calc(-8px * var(--k));width:calc(14px * var(--k));height:calc(14px * var(--k));box-sizing:border-box;border:calc(2px * var(--k)) solid var(--acc);border-radius:calc(3px * var(--k));background:var(--card);cursor:nwse-resize;pointer-events:auto;touch-action:none}
+#studyEl .sfb .abtn{position:absolute;z-index:6;display:none;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.35);cursor:pointer}
+#studyEl .sfb .abtn[aria-expanded="true"]{background:var(--acc);color:var(--onacc)}
+#studyEl .sfb .abtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#studyEl .sfb .apop{position:absolute;z-index:7;display:none;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.4)}
+#studyEl .sfb .apop b{font-size:12px;font-weight:600;color:var(--mut)}
+#studyEl .sfb .apop .seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--soft)}
+#studyEl .sfb .apop .tb{width:34px;height:32px}
+#studyEl .sfb .apop .pill{flex:1;height:30px}
+#studyEl .sfb .apop .pill:disabled{opacity:.4;cursor:default}
+#studyEl .sfb .pbar .pill{height:30px}
+#studyEl .sfb .crop{position:absolute;left:0;top:0;z-index:100000;--k:1}
+#studyEl .sfb .crop img{position:absolute;max-width:none;pointer-events:none;-webkit-user-drag:none}
+#studyEl .sfb .crop .ghost{opacity:.3}
+#studyEl .sfb .crop .win{position:absolute;overflow:hidden;outline:calc(2px * var(--k)) solid var(--acc)}
+#studyEl .sfb .crop .ch{position:absolute;width:calc(14px * var(--k));height:calc(14px * var(--k));margin:calc(-7px * var(--k)) 0 0 calc(-7px * var(--k));box-sizing:border-box;border:calc(2px * var(--k)) solid var(--acc);border-radius:calc(3px * var(--k));background:var(--card);touch-action:none}
+#studyEl .sfb .crop .ch.nw,#studyEl .sfb .crop .ch.se{cursor:nwse-resize}#studyEl .sfb .crop .ch.ne,#studyEl .sfb .crop .ch.sw{cursor:nesw-resize}
+#studyEl .sfb .crop .ch.n,#studyEl .sfb .crop .ch.s{cursor:ns-resize}#studyEl .sfb .crop .ch.e,#studyEl .sfb .crop .ch.w{cursor:ew-resize}
+#studyEl .sfb .pv{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 94%,transparent);cursor:zoom-out}
+#studyEl .sfb .pv>img{width:94vw;height:94vh;object-fit:contain}
+#studyEl .sfb .pv .pvc{position:relative;overflow:hidden}
+/* END MARKET DESK SB1 */
