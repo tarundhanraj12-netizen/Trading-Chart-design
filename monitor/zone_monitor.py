@@ -8,6 +8,7 @@ Files (each has one writer):
           ~/TradingCharts/monitor/weekplan.json   written by Market Desk: this week's plan, for the alert's brief
           ~/TradingCharts/live/live_bars.json     written by the live feed every minute (1m, 5m, 15m candles)
           ~/TradingCharts/forexfactory_calendar_ET.csv   the economic calendar Market Desk already uses
+          Watched perps ("HL:...") are not in live_bars.json: perp_bars.py reads their candles from the chart's own sources
   writes  ~/TradingCharts/monitor/state.json      each zone's state, the feed status, last update (Market Desk shows it)
           ~/TradingCharts/monitor/alerts.jsonl    one line per alert, never repeated
           ~/TradingCharts/monitor/monitor.log     every state change
@@ -15,14 +16,16 @@ Alerts go to: a Mac notification, Telegram (instant), and a comment on a pull re
 repository on GitHub, which wakes Claude in Claude Duet with the alert, the candles, his week plan and the
 week's news for that asset. Keys are saved only on this Mac in ~/.sfp-monitor/config.json (readable by you only):
   python3 zone_monitor.py --setup      type the keys once (Telegram bot, optional GitHub)
+  python3 zone_monitor.py --setup-claude   type the Claude task's address and token once: an alert then starts Claude at once
   python3 zone_monitor.py --test       send a test alert to every channel
 Standard Python only: nothing to install.
 """
-import getpass, json, os, subprocess, sys, time, urllib.error, urllib.request
+import getpass, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 from datetime import timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone_engine as E
+import perp_bars as PB
 
 HOME = os.path.expanduser("~")
 BASE = os.environ.get("SFP_MONITOR_DIR") or os.path.join(HOME, "TradingCharts", "monitor")
@@ -36,6 +39,8 @@ EVERY = 5                 # seconds between checks
 STALE = 180               # live_bars.json older than this (seconds) = feed down
 RETRY = 60                # seconds between retries of a failed channel
 TRIES = 20                # attempts per channel before giving up (the alert stays in alerts.jsonl and the app)
+NEWS_AHEAD = 30           # minutes before a high-impact event that a watched market's notice goes out
+NOTE_FOR = 600            # a notice is dropped when it is this many seconds old: an entry or a news warning is no use late
 CHART = "http://127.0.0.1:8765/#watch="     # Market Desk on this Mac opens the zone's chart
 VERSION = "1"
 
@@ -100,7 +105,7 @@ def brief_md(a, bars, week, cal_lines):
     out += ["", "**Week plan for %s** (week of %s, from Market Desk)" % (a["sym"], (week or {}).get("week", "?"))]
     out += ["- %s: %s" % (k, str(v)[:400].replace("\n", " ")) for k, v in plan.items() if isinstance(v, (str, int, float)) and str(v).strip()] or ["- nothing saved for this asset"]
     out += ["", "**This week's high and medium impact news for %s**" % a["sym"]]
-    ev = week_news(a["sym"], cal_lines, E.P(a["close_t"]))
+    ev = week_news(PB.news_sym(a["sym"]), cal_lines, E.P(a["close_t"]))
     out += ["- %s %s %s %s (%s)" % e for e in ev] or ["- none in the calendar file" if cal_lines is not None else "- calendar file not readable"]
     out += ["", "_Written by the zone monitor on Tarun's Mac. Read only: no orders._"]
     return "\n".join(out)
@@ -151,6 +156,21 @@ def send_github(a, conf, body):
     return "ok"
 
 
+FIRE = "https://api.anthropic.com/v1/claude_code/routines/"      # a Claude scheduled task's API trigger (Fire URL)
+
+
+def fire_ok(url):
+    return bool(re.match(re.escape(FIRE) + r"trig_[A-Za-z0-9]+/fire$", str(url or "")))
+
+
+def send_claude(a, conf, body):
+    """Starts Tarun's "Market Desk zone alert" task on Claude with the alert in it; without one, the GitHub comment as before."""
+    if not (conf.get("claude_token") and fire_ok(conf.get("claude_url"))): return send_github(a, conf, body)
+    r = post(conf["claude_url"], {"text": body}, {"Authorization": "Bearer " + conf["claude_token"], "anthropic-version": "2023-06-01",
+                                                  "anthropic-beta": "experimental-cc-routine-2026-04-01"}, timeout=30)
+    return "ok " + str(r.get("claude_code_session_url") or "")
+
+
 def deliver(a, conf, bars, week, cal_lines, nowts=None, saved=lambda: None):
     """Try every channel that has not worked yet; saved() is called after each one, so a restart never
     sends a channel twice. Returns True when nothing is left to try."""
@@ -159,7 +179,7 @@ def deliver(a, conf, bars, week, cal_lines, nowts=None, saved=lambda: None):
     a.setdefault("sent_at", E.S(E.ny(nowts)))
     left = False
     for name, fn in (("mac", lambda: send_mac(a, conf)), ("telegram", lambda: send_telegram(a, conf)),
-                     ("claude", lambda: send_github(a, conf, brief_md(a, bars, week, cal_lines)))):
+                     ("claude", lambda: send_claude(a, conf, brief_md(a, bars, week, cal_lines)))):
         s = a["sent"].get(name) or {}
         if s.get("ok") or s.get("tries", 0) >= TRIES: continue
         if s.get("tries") and nowts - s.get("at", 0) < RETRY:
@@ -174,12 +194,55 @@ def deliver(a, conf, bars, week, cal_lines, nowts=None, saved=lambda: None):
     return not left
 
 
+# ---------------------------------------------------------------- notices: price entered a zone, news is near (24 Dec 2026)
+def entry_note(z, st, now):
+    """Price has just reached a watched zone. Not a confirmation; that alert comes by itself."""
+    mins = E.CTF[z["ctf"]]
+    start = now.replace(minute=now.minute // mins * mins if mins < 60 else 0, second=0, microsecond=0)
+    return {"key": "entry:%s:%d:%d" % (z["id"], z["rev"], z["cycle"]), "title": "%s entered %s" % (z["code"], z["label"]),
+            "line": "%s zone %s to %s, not confirmed yet" % ("Bullish" if z["dir"] == "bull" else "Bearish", money(z["lo"]), money(z["hi"])),
+            "text": "MARKET DESK \u2014 PRICE ENTERED YOUR ZONE (not confirmed)\nInstrument: %s%s\nZone: %s (%s to %s)\nDirection: %s\nEntered: %s ET%s\n"
+                    "Confirmation needed: a %s candle closing %s; the running one closes at %s ET\nNews: %s\nOpen chart on your Mac: %s%s" % (
+                        z["code"], "" if z["code"] == z["sym"] else " (%s)" % z["sym"], z["label"], money(z["lo"]), money(z["hi"]),
+                        "Bullish" if z["dir"] == "bull" else "Bearish", st["entry"], ", gapped across it" if st.get("gap") else "",
+                        E.CTF_NAME[z["ctf"]], "above its open" if z["dir"] == "bull" else "below its open",
+                        E.S(start + timedelta(minutes=mins))[11:], news_line(st.get("news")), CHART, z["id"])}
+
+
+def news_notes(active, cal, now):
+    """One notice per time of day for the high-impact events that start within NEWS_AHEAD minutes, with the watched markets they concern."""
+    at = {}
+    for z in active:
+        for e in E.news_class(dict(z, news="auto", sym=PB.news_sym(z["sym"])), cal, now)["events"]:
+            if not re.match(r"\d\d:\d\d$", e["time"]): continue
+            left = (E.P("%s %s" % (e["date"], e["time"])) - now).total_seconds() / 60
+            if 0 < left <= NEWS_AHEAD:
+                x = at.setdefault("%s %s" % (e["date"], e["time"]), ([], []))
+                for v, k in ((x[0], "%s %s" % (e["ccy"], e["event"])), (x[1], z["code"])):
+                    if k not in v: v.append(k)
+    return [{"key": "news:" + t, "title": "High-impact news at %s ET" % t[11:], "line": "%s (you watch %s)" % (", ".join(ev), ", ".join(ms)),
+             "text": "MARKET DESK \u2014 HIGH-IMPACT NEWS SOON\nTime: %s ET\nEvents: %s\nYour watched markets it concerns: %s" % (t, "; ".join(ev), ", ".join(ms))}
+            for t, (ev, ms) in sorted(at.items())]
+
+
+def send_note(name, n, conf):
+    if name == "telegram": return send_telegram(None, conf, n["text"])
+    if name == "claude": return send_claude(None, conf, n["text"])
+    if sys.platform != "darwin": return "skipped (not a Mac)"
+    q = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+    subprocess.run(["osascript", "-e", 'display notification "%s" with title "Market Desk" subtitle "%s"' % (q(n["line"]), q(n["title"]))],
+                   check=True, timeout=10, capture_output=True)
+    return "ok"
+
+
 # ---------------------------------------------------------------- the loop
 class Monitor:
     def __init__(self):
         os.makedirs(BASE, exist_ok=True)
         st = read_json(STATE) or {}
         self.st = st.get("zones") or {}
+        self.noted = dict(st.get("notices") or {})      # notices already made: key -> UTC seconds
+        self.notes = []
         self.keys = set()
         try:
             with open(ALERTS, encoding="utf-8") as f:
@@ -189,7 +252,31 @@ class Monitor:
         except OSError:
             pass
         self.cal, self.cal_at, self.warned, self.last_feed = None, 0, set(), None
+        self.perps = PB.PerpFeed()
         log("Zone monitor %s started: %d zone states loaded, %d alerts on file." % (VERSION, len(self.st), len(self.keys)))
+
+    def note(self, n, nowts):
+        """Queue a notice once; its key is saved before it is sent, so a restart never repeats it."""
+        if n["key"] in self.noted: return
+        self.noted = {k: t for k, t in self.noted.items() if nowts - t < 30 * 86400}
+        self.noted[n["key"]] = nowts
+        self.notes.append(dict(n, at=nowts, left=["mac", "telegram", "claude"], tried=0))
+        log("notice: %s: %s" % (n["title"], n["line"]))
+
+    def send_notes(self, conf, nowts):
+        for n in self.notes:
+            if n["tried"] and nowts - n["tried"] < RETRY: continue
+            n["tried"] = nowts
+            for name in list(n["left"]):
+                try:
+                    send_note(name, n, conf); n["left"].remove(name)
+                except Exception as e:
+                    log("notice %s: %s failed: %s" % (n["key"], name, e))
+        self.notes = [n for n in self.notes if n["left"] and nowts - n["at"] < NOTE_FOR]
+
+    def done(self, z):
+        st = self.st.get(z["id"])
+        return bool(st) and st.get("rev") == z["rev"] and st.get("cycle") == z["cycle"] and st.get("state") in (E.SENT, E.INVALIDATED, E.EXPIRED)
 
     def calendar(self, path):
         if time.time() - self.cal_at > 300:
@@ -222,8 +309,20 @@ class Monitor:
             if zid not in zones:
                 log("zone %s (%s %s) no longer watched: removed" % (zid, self.st[zid].get("code", ""), self.st[zid].get("label", "")))
                 del self.st[zid]
+        need = {}
+        for zid, z in zones.items():         # perps with a zone still being watched, and the timeframes they need
+            z["code"] = PB.ctrader_code(z["sym"], bars, now) or z["code"]      # the gold perp charts from gold's own candles
+            if PB.is_perp(z["code"]) and z["on"] and not z["inv"] and not self.done(z):
+                need.setdefault(z["code"], {"m1"}).add("m5" if z["ctf"] == "5m" else "m15")
+        self.perps.want(need)
+        ctrader = (bars, feed_ok, feed_why)
         for zid, z in zones.items():
-            st, steps = E.step(z, self.st.get(zid), bars, now, E.news_class(z, cal, now), feed_ok, feed_why)
+            bars, ok, why = ctrader
+            if z["code"] in need:
+                bars, ok, why = self.perps.get(z["code"], nowts, STALE)
+                if ok is None: continue      # first load, a few seconds: the zone keeps the state it has
+                bars = bars or E.Bars(None)
+            st, steps = E.step(z, self.st.get(zid), bars, now, E.news_class(dict(z, sym=PB.news_sym(z["sym"])), cal, now), ok, why)
             st["code"], st["label"], st["sym"] = z["code"], z["label"], z["sym"]
             for frm, to, why in steps:
                 log("zone %s (%s %s): %s%s -> %s: %s" % (zid, z["code"], z["label"], frm or "", "" if frm else "start", to, why))
@@ -248,15 +347,21 @@ class Monitor:
                                                                       for k, v in a["sent"].items()), [])
                     log("zone %s (%s %s): %s -> %s" % (zid, z["code"], z["label"], E.CONFIRMED, E.SENT))
             self.st[zid] = st
+            if any(s[1] == E.ENTERED for s in steps) and st["state"] in (E.ENTERED, E.WAITING) and (now - E.P(st["entry"])).total_seconds() < NOTE_FOR:
+                self.note(entry_note(z, st, now), nowts)
+        active = [z for zid, z in zones.items() if z["on"] and not z["inv"] and (self.st.get(zid) or {}).get("state") in (E.WATCHING, E.ENTERED, E.WAITING)]
+        for n in news_notes(active, cal, now): self.note(n, nowts)
         self.save(feed_ok, feed_why, age, cal, nowts)
+        self.send_notes(conf, nowts)
 
     def save(self, feed_ok, feed_why, age, cal, nowts):
         doc = {"_v": 1, "_utc": int(nowts * 1000), "_t": E.S(E.ny(nowts)), "monitor": VERSION,
                "feed": {"ok": feed_ok, "why": feed_why, "age": None if age is None else int(age)},
-               "calendar": {"ok": cal is not None}, "zones": self.st}
+               "calendar": {"ok": cal is not None}, "zones": self.st, "notices": self.noted}
         swap(STATE, json.dumps(doc, separators=(",", ":"), default=str) + "\n")
 
     def run(self):
+        self.perps.start()
         while True:
             try:
                 self.tick()
@@ -310,6 +415,28 @@ def setup():
     test()
 
 
+def setup_claude():
+    print("\nMarket Desk: start Claude the moment a zone confirms")
+    print("Saved only on this Mac, in %s (readable by you only).\n" % CONF)
+    url = input("Fire URL from the Claude task: ").strip()
+    if not fire_ok(url): sys.exit("That isn't a Claude task's Fire URL (it ends in /fire). Nothing was changed.")
+    tok = getpass.getpass("Token (stays hidden while you paste it): ").strip()
+    if not re.match(r"sk-ant-[A-Za-z0-9_-]{20,}$", tok): sys.exit("That doesn't look like the task's token. Nothing was changed.")
+    c = dict(load_conf(), claude_url=url, claude_token=tok)
+    try:
+        r = send_claude(None, c, "This is a test from the Market Desk zone monitor, not a real alert.")
+    except urllib.error.HTTPError as e:
+        sys.exit("Claude refused it (HTTP %d%s). Nothing was changed." % (e.code, ": wrong address or token" if e.code in (401, 403, 404) else ""))
+    except Exception as e:
+        sys.exit("Couldn't reach Claude (%s). Nothing was changed." % e)
+    os.makedirs(CONF_DIR, exist_ok=True)
+    os.chmod(CONF_DIR, 0o700)
+    fd = os.open(CONF + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f: json.dump(c, f, indent=1)
+    os.replace(CONF + ".tmp", CONF)
+    print("\nIt works: Claude started a test run.\n%s" % r[3:])
+
+
 def test():
     conf = load_conf()
     now = E.ny(time.time())
@@ -318,12 +445,13 @@ def test():
          "h": 21020.0, "l": 20995.0, "c": 21012.5, "entry": E.S(now - timedelta(minutes=50)), "gap": False,
          "news": {"cls": "normal", "how": "manual", "events": [], "note": "set by you"}, "late": False, "confirmed": E.S(now)}
     for name, fn in (("Mac notification", lambda: send_mac(a, conf)), ("Telegram", lambda: send_telegram(a, conf)),
-                     ("Claude (GitHub)", lambda: send_github(a, conf, "Test from the Market Desk zone monitor. Not a real alert."))):
+                     ("Claude", lambda: send_claude(a, conf, "Test from the Market Desk zone monitor. Not a real alert."))):
         try: print("%s: %s" % (name, fn()))
         except Exception as e: print("%s: failed: %s" % (name, e))
 
 
 if __name__ == "__main__":
-    if "--setup" in sys.argv: setup()
+    if "--setup-claude" in sys.argv: setup_claude()
+    elif "--setup" in sys.argv: setup()
     elif "--test" in sys.argv: test()
     else: Monitor().run()

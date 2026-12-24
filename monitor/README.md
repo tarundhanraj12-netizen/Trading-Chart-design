@@ -12,7 +12,7 @@ Watches the zones you mark **Watch this zone** in Market Desk and alerts you onl
 - **Late alerts** (more than 5 minutes after the candle closed, for example after the Mac slept) are still sent, marked late with the candle's time.
 
 ## States
-WATCHING_ZONE → PRICE_ENTERED_ZONE → WAITING_FOR_CONFIRMATION → CONFIRMATION_RECEIVED → ALERT_SENT, plus INVALIDATED, EXPIRED, PAUSED and MONITORING_UNAVAILABLE. The last one shows when the live feed file is missing or more than 3 minutes old. The zone keeps its place in the cycle and carries on when data returns. Missing data never confirms.
+WATCHING_ZONE → PRICE_ENTERED_ZONE → WAITING_FOR_CONFIRMATION → CONFIRMATION_RECEIVED → ALERT_SENT, plus INVALIDATED, EXPIRED, PAUSED and MONITORING_UNAVAILABLE. The last one shows when the live feed file (or, for a perp, its price source) is missing or more than 3 minutes old. The zone keeps its place in the cycle and carries on when data returns. Missing data never confirms.
 
 ## Files (each has one writer)
 | file | written by |
@@ -22,9 +22,20 @@ WATCHING_ZONE → PRICE_ENTERED_ZONE → WAITING_FOR_CONFIRMATION → CONFIRMATI
 | `~/TradingCharts/monitor/state.json`, `alerts.jsonl`, `monitor.log` | this monitor |
 | `~/.sfp-monitor/config.json` (Telegram and GitHub keys, readable by you only) | the setup |
 
+## Notices
+Besides the confirmed-setup alert, two short notices go to the same places (Mac, Telegram, Claude), once each:
+- **Price entered a watched zone**, once per cycle, with when the running candle closes. It is not a confirmation.
+- **High-impact news in 30 minutes** for a market with a zone still being watched. Events at the same time share one notice.
+
+A notice more than 10 minutes old is dropped, not sent late.
+
+## Perps
+A watched perp (stocks, crypto and the other `HL:` markets) isn't in the live feed file. `perp_bars.py` reads its candles from the same sources as the chart (`marketdata/`: crypto from Binance, the rest from Hyperliquid), every 30 seconds, only while its zone is being watched. It doesn't need the cTrader feed. No account or key. The perps your chart draws from the cTrader files (Nasdaq 100, S&P 500, Dow, gold, WTI, FX) are watched on those same cTrader candles, and a perp follows the news of its cTrader market.
+
 ## Alerts
 - **Mac notification** and **Telegram** (instant).
 - **Claude in Claude Duet:** a comment on one open pull request in your **private** alerts repository. It carries the alert, the last 12 candles, your week plan for the asset and the week's news, and it wakes Claude to brief you. The setup refuses a public repository.
+- **Claude at once (optional):** run **Set up Claude Wake-up.command** once with the Fire URL and token of your Claude scheduled task "Market Desk zone alert". Each alert then starts that task with the alert, the candles, your week plan and the news in it. It replaces the GitHub comment.
 - A channel that fails is retried every minute, up to 20 times, without repeating channels that already worked.
 
 ## Set up

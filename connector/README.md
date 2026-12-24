@@ -2,7 +2,7 @@
 
 Lets Claude reach Market Desk the way it reaches Gmail: you add it once in Claude Duet (**Settings > Plugins > Add custom connector**), and from then on you can ask things like "where's gold against my zone?", "what did the monitor alert today?" or "watch my EURUSD box, bearish, 15M confirmation" from your phone.
 
-It is one Python file, `market_desk_mcp.py`, standard library only. It reads the files Market Desk, the live feed and the zone monitor already write. It never trades, never talks to cTrader and never sees your cTrader keys.
+It is one Python file, `market_desk_mcp.py`, standard library only; perps also need `marketdata/`, which the Mac app's install puts next to it. It reads the files Market Desk, the live feed and the zone monitor already write. It never trades, never talks to cTrader and never sees your cTrader keys.
 
 ## What Claude can do with it
 | tool | what it does |
@@ -19,6 +19,9 @@ It is one Python file, `market_desk_mcp.py`, standard library only. It reads the
 | `change_watch` | Pause, resume, reset, invalidate or stop a Watch (only when you ask) |
 
 A Watch change goes into your journal the way the app saves it (through Market Desk while it runs, or into `~/Market Desk/data/journal-data.json` when it's closed, after the day's backup copy) and into `~/TradingCharts/monitor/zones.json`, in the same format the app writes, so the monitor picks it up within seconds. If Market Desk is open on the Mac, reload it (Cmd-R) to see the change there.
+
+## Markets
+Every tool takes your cTrader markets and any listed perp (AMD, Nvidia, BTC, or an id like `HL:xyz:AMD`). A perp's prices are the ones your chart shows: from Market Desk's server while it's open, else read the same way here. The perps your chart draws from the cTrader files (Nasdaq 100, S&P 500, Dow, gold, WTI, FX) use those files here too.
 
 ## Who can use it
 Only you. When you add the connector, Claude opens a Market Desk sign-in page and you type a passcode that you chose at setup. It works like other connectors' sign-in (OAuth 2.1 with PKCE and dynamic client registration):
