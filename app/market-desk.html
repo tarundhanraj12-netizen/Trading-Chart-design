@@ -1808,6 +1808,42 @@ svg.drw .fill{pointer-events:all;cursor:move}svg.drw.off *{pointer-events:none!i
 @media(max-width:860px){.stdy .stnotes{grid-template-columns:1fr}.stdy .strow{grid-template-columns:1fr}}
 /* END MARKET DESK M24 */
 
+/* MARKET DESK WL1 (the Markets column resizes; nothing here applies until <html> carries wl1s / wl1h, set by the script) */
+#wl1h{position:fixed;display:none;width:6px;z-index:30;cursor:col-resize;touch-action:none}
+#wl1h.on{display:block}
+#wl1h::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px}
+#wl1h.hid::after{background:var(--line2)}
+#wl1h.on:hover::after,#wl1h.on.drag::after{background:var(--acc)}
+html.wl1drag,html.wl1drag *{cursor:col-resize!important;user-select:none!important}
+@media (min-width:861px){
+html.wl1s[data-wl1="exec"] .shell.dkwide:not(.exl){grid-template-columns:calc(var(--wl1w) + 12px) minmax(0,1fr)!important}
+html.wl1h[data-wl1="exec"] .shell.dkwide{grid-template-columns:0px minmax(0,1fr)!important}
+html.wl1h[data-wl1="exec"] .shell .side{visibility:hidden;min-width:0;width:0;margin-left:0;margin-right:0;border:0;padding:0;overflow:hidden}
+html.wl1s[data-wl1="exec"] #side .wlc .wlb .mkl .mkn{overflow:hidden;text-overflow:ellipsis;display:block}
+html.wl1n1[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkr{grid-template-columns:auto minmax(0,1fr) 40px}
+html.wl1n1[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkp{display:none}
+html.wl1n2[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkr{grid-template-columns:auto minmax(0,1fr)}
+html.wl1n2[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkq{display:none}
+html.wl1s[data-wl1="exec"] #side .wlc .wlb .mkl .mkr.mkx{grid-template-columns:auto minmax(0,1fr) 84px 68px 52px;gap:8px}
+#side .mka{text-align:right;font-weight:500;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}#side .mka.up{color:var(--pro)}#side .mka.dn{color:var(--dn)}
+html.wl1s[data-wl1="plan"] .wk2.wt:not(.wt-lc-off){--wlcw:var(--wl1w)}
+html.wl1h[data-wl1="plan"] .wk2.wt{--wlcw:0px}
+html.wl1h[data-wl1="plan"] .wk2.wt .wt-lc{visibility:hidden;width:0;overflow:hidden}
+html.wl1s[data-wl1="plan"] .wk2.wt .wt-lc .wt-full{overflow-x:hidden}
+html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl{grid-template-columns:18px minmax(0,1fr);overflow:hidden}
+html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-px,html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-pc,html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-res{display:none}
+html.wl1n1[data-wl1="plan"] .wk2 .wt-lc .wt-sym{min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.wl1n1[data-wl1="plan"] .wk2 .wt-lc .wt-wlf{display:none}
+html.wl1n2[data-wl1="exec"] .shell:not(.exl) #side .wlplus{display:none}
+html.wl1n2[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-pips,html.wl1n2[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-sc{display:none}
+}
+@media (min-width:901px){
+html.wl1s[data-wl1="cal"] .ec.el:not(.el-lc-off),html.wl1s[data-wl1="cal"] .ec.el.el-lc-ovl{--elc:var(--wl1w)}
+html.wl1h[data-wl1="cal"] .ec.el{--elcw:0px;--elc:0px}
+html.wl1h[data-wl1="cal"] .ec.el .el-lc{visibility:hidden;width:0;margin:0;overflow:hidden}
+html.wl1s[data-wl1="cal"] .ec.el .el-lc .el-full{overflow-x:hidden}
+}
+/* END MARKET DESK WL1 */
 </style>
 </head>
 <body>
@@ -2077,12 +2113,13 @@ function mdSym(a,px,ring){if(pvIs(a))return mkIcon(a,px,ring);/* MARKET DESK M35
   return'<span class="mks" aria-hidden="true" style="width:'+w+'px;height:'+px+'px"><span style="position:absolute;left:0;top:0">'+mdFlag(p[0],Math.round(px*.86))+'</span><span class="mks2" style="box-shadow:0 0 0 1.5px '+ring+'">'+mdFlag(p[1],Math.round(px*.68))+'</span></span>'}
 const mdCode=a=>pvIs(a)?String((PV.by[a]||{}).short||pvCoin(a).split(":").pop()).slice(0,5):a==="US500"?"500":a==="US100"?"100":a==="US30"?"US30":a==="XAUUSD"?"XAU":a==="USOIL"?"OIL":/^USD[A-Z]{3}$/.test(a)?a.slice(3):a.slice(0,3);
 /* one row of data: price = last cached 15m close; change = against the previous trading-day close in the cached D1 series; bias = the weekly plan */
+function wl1Diff(p,c,dec){if(p==null||c==null||!isFinite(p)||!isFinite(c))return"";const v=p-p/(1+c/100);return(c<0?"\u2212":"+")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec})}
 function mdWlRow(a,P){if(pvIs(a))return pvRow(a);/* MARKET DESK M35 */const D=DK.data[a],m=D&&D.m15,d=D&&D.d1,dec=D&&D.dec!=null?D.dec:2;let p=null,c=null;
   if(m&&m.length){const L=m[m.length-1];p=L[4];if(d&&d.length){const bk=Math.floor((L[0]+25200)/86400)*86400;let pv=null;for(let i=d.length-1;i>=0;i--)if(d[i][0]<bk){pv=d[i][4];break}if(pv)c=(p-pv)/pv*100}}
   const b=(P[a]||{}).bias,bias=b==="long"||b==="short"?b:"";
   const ps=p==null||!isFinite(p)?"—":p.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec}),
-    cs=c==null||!isFinite(c)?"":(c<0?"−":"+")+Math.abs(c).toFixed(2)+"%";
-  return{a,p,c,bias,ps,cs,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:a+(wlName(a)!==a?" · "+wlName(a):"")+"  "+ps+(cs?"  "+cs:"")+(bias?" · weekly "+bias:"")}/* MARKET DESK M38 */}
+    cs=c==null||!isFinite(c)?"":(c<0?"−":"+")+Math.abs(c).toFixed(2)+"%",ds=wl1Abs()?wl1Diff(p,c,dec):"";
+  return{a,p,c,bias,ps,cs,ds,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:a+(wlName(a)!==a?" · "+wlName(a):"")+"  "+ps+(cs?"  "+cs:"")+(bias?" · weekly "+bias:"")}/* MARKET DESK M38 */}
 const mdWlAll=()=>{const P=plans(weekOf(nyToday()));return assets().map(a=>mdWlRow(a,P))};
 const mdBias=(r,strip)=>r.bias?'<i class="mkb '+(r.bias==="short"?"sh":"lg")+(strip?" st":"")+'" aria-hidden="true">'+(r.bias==="short"?"▼":"▲")+'</i>':"";
 function mdWlCard(){return wlCard()}/* MARKET DESK M38: the Markets card in groups by type (wlCard) */
@@ -2092,7 +2129,7 @@ function mdWlStrip(){const L=mdWlAll();
 /* live ticks reach DK.data through lvMerge: refresh the visible numbers in place (text only, no render(), no file reads) */
 function mdWlLive(){if(S.view!=="exec")return;const els=document.querySelectorAll("#side [data-mk]");if(!els.length)return;const P=plans(weekOf(nyToday())),M={};
   els.forEach(e=>{const a=e.getAttribute("data-mk"),r=M[a]||(M[a]=mdWlRow(a,P)),p=e.querySelector(".mkp"),q=e.querySelector(".mkq");
-    if(p){if(p.textContent!==r.ps)p.textContent=r.ps;p.classList.toggle("na",r.p==null)}if(q){if(q.textContent!==r.cs)q.textContent=r.cs;const c="mkq "+r.cc;if(q.className!==c)q.className=c}
+    if(p){if(p.textContent!==r.ps)p.textContent=r.ps;p.classList.toggle("na",r.p==null)}if(q){if(q.textContent!==r.cs)q.textContent=r.cs;const c="mkq "+r.cc;if(q.className!==c)q.className=c}const m=e.querySelector(".mka");if(m){if(m.textContent!==(r.ds||""))m.textContent=r.ds||"";m.className="mka "+r.cc}
     if(e.getAttribute("title")!==r.tip){e.setAttribute("title",r.tip);e.setAttribute("aria-label",r.tip)}})}
 /* background fill (T-17): after the first chart paint, load the not-yet-cached watchlist assets ONE at a time with the existing loader dkLoadData
    (same files / same cache DK.data as exData; no render, the in-place refresh above shows the numbers). Idle-time, staggered by the 1.5 s timer;
@@ -3388,7 +3425,7 @@ function render(){
   $("mdtop").innerHTML=mdTopHtml();side.innerHTML=sideHtml();
   /* MARKET DESK M10d: no Chart desk (#dk stays hidden) and no Charts tab */const stOn=S.view==="study";main.hidden=stOn;$("studyEl").hidden=!stOn;/* MARKET DESK M34: Studies is the freeform board in #studyEl */shell.classList.toggle("dkwide",S.view==="exec"||S.view==="plan"||stOn);shell.classList.toggle("wkw",S.view==="plan");
   main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():weekHtml());
-  if(S.view==="cal"){ecLoad(false);elMount()}if(S.view==="exec")exMount();if(stOn)SB.mount();else SB.leave();/* MARKET DESK M34 */if(S.view==="plan")wtMount();
+  if(S.view==="cal"){ecLoad(false);elMount()}if(S.view==="exec")exMount();if(stOn)SB.mount();else SB.leave();/* MARKET DESK M34 */if(S.view==="plan")wtMount();wl1Sync();/* MARKET DESK WL1 */
   if(!aiEl.dataset.built)buildAi();
   restoreFocus(keep);
   if(S.view==="insights"){dkSubscribe();drawEquity()}
@@ -3870,8 +3907,8 @@ function pvRow(a){const m=PV.by[a],D=DK.data[a],L=D&&D.m15&&D.m15[D.m15.length-1
   if(pvOwn(a)){const r=mdWlRow(pvCt(a),plans(weekOf(nyToday())));return Object.assign({},r,{a,bias:"",tip:pvName(a)+"  "+r.ps+(r.cs?"  "+r.cs:"")})}
   let p=PV.mid[a]||(m&&m.px)||(L?L[4]:null);const prev=m&&m.prev;
   const dec=D&&D.dec!=null?D.dec:m&&m.dec!=null?m.dec:2,c=p&&prev?(p-prev)/prev*100:null;
-  const ps=p==null||!isFinite(p)?"\u2014":p.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec}),cs=c==null||!isFinite(c)?"":(c<0?"\u2212":"+")+Math.abs(c).toFixed(2)+"%";
-  return{a,p,c,bias:"",ps,cs,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:pvName(a)+"  "+ps+(cs?"  "+cs+" in 24 h":"")}}
+  const ps=p==null||!isFinite(p)?"\u2014":p.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec}),cs=c==null||!isFinite(c)?"":(c<0?"\u2212":"+")+Math.abs(c).toFixed(2)+"%",ds=wl1Abs()?wl1Diff(p,c,dec):"";
+  return{ds,a,p,c,bias:"",ps,cs,cc:c==null||!isFinite(c)?"":c<0?"dn":"up",tip:pvName(a)+"  "+ps+(cs?"  "+cs+" in 24 h":"")}}
 function pvIcon(a,px){return mkIcon(a,px)}/* MARKET DESK M37: the shared icon */
 function pvShown(){const L=pvPins();if(pvIs(EX.sym)&&L.indexOf(EX.sym)<0)L.push(EX.sym);return L}
 function pvRowsHtml(){return pvShown().map(a=>{const r=pvRow(a),on=a===EX.sym;
@@ -3982,8 +4019,8 @@ function wlGroup(a){if(pvIs(a)&&mkTw(a)===a){const m=PV.by[a];if(m&&(m.group||m.
 /* his markets, then his perps that aren't the same contract as one of them (unless that perp is the one on the chart); M41: pvCt, not mkTw */
 function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=pvCt(a);/* MARKET DESK M41: same contract, from his files */if(L.indexOf(a)<0&&(a===EX.sym||!(t&&A.indexOf(t)>=0)))L.push(a)}return L}
 function wlRow(r,P){const a=r.a,on=a===EX.sym,pv=pvIs(a),tip=r.tip;
-  return'<button type="button" class="mkr'+(on?" on":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
-    '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span><span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}
+  const x=wl1Abs();return'<button type="button" class="mkr'+(on?" on":"")+(x?" mkx":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
+    '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span>'+(x?'<span class="mka '+r.cc+'">'+esc(r.ds||"")+'</span>':"")+'<span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}
 function wlMatch(a,q){if(!q)return true;const f=((pvIs(a)?pvLabel(a)+" "+pvCoin(a):a)+" "+wlName(a)+" "+mkTw(a)).toLowerCase();return q.split(/\s+/).every(w=>f.indexOf(w)>=0)}
 function wlBody(){const P=plans(weekOf(nyToday())),q=String(PV.q||"").trim().toLowerCase(),G={};for(const k of WL_G)G[k[0]]=[];
   for(const a of wlMarkets()){if(!wlMatch(a,q))continue;const r=mdWlRow(a,P);G[wlGroup(a)].push(r);if(!q&&!pvIs(a)&&P[a]&&P[a].star)G.week.push(r)}
@@ -4008,6 +4045,67 @@ document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.cl
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches("#side .wlc [data-pvq]")){PV.q=t.value;if(PV.q&&!PV.list)pvMarkets().then(()=>{if(PV.q)wlRefresh()});wlRefresh()}});
 document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Escape"&&t&&t.matches&&t.matches("#side .wlc [data-pvq]")&&PV.q&&!PV.open){PV.q="";t.value="";wlRefresh()}});
 /* END MARKET DESK M38 */
+/* ---------- MARKET DESK WL1: the Markets column (Chart, Week, Calendar) is resizable by dragging its edge, and hides completely when dragged
+   narrower than WL1_HIDE. One width for all three tabs: localStorage sfpWlW (no key = each tab's own default, 0 = hidden); sfpWlLast keeps the
+   width before hiding. Everything is CSS on <html> (--wl1w, classes, data-wl1), so with no key nothing in the page changes. */
+var WL1_HIDE=60,WL1=(()=>{let w=null,last=null;try{const n=s=>{const v=localStorage.getItem(s);return v!==null&&/^\d+(\.\d+)?$/.test(v)?Math.round(+v):null};w=n("sfpWlW");last=n("sfpWlLast")}catch(e){}
+  if(w!==null&&w>0&&w<WL1_HIDE)w=0;return{w,last,drag:null,raf:0,pr:0,el:null,eff:null}})();
+function wl1Save(){try{if(WL1.w===null)localStorage.removeItem("sfpWlW");else localStorage.setItem("sfpWlW",String(WL1.w));if(WL1.last!==null)localStorage.setItem("sfpWlLast",String(WL1.last))}catch(e){}}
+const wl1View=()=>{const v=S.view==="exec"||S.view==="plan"||S.view==="cal"?S.view:"";return v&&(window.innerWidth||1440)>(v==="cal"?900:860)?v:""};
+const wl1Def=v=>v==="exec"?212:(window.innerWidth||1440)>=1800?280:236;
+/* the column and the content beside it, with the content's own smallest usable width */
+const wl1Col=v=>v==="exec"?side:main.querySelector(v==="plan"?".wk2.wt .wt-lc":".ec.el .el-lc");
+const wl1Centre=v=>v==="exec"?[main.querySelector(".exbox"),480]:v==="plan"?[main.querySelector(".wk2.wt .wt-main"),480]:[main.querySelector(".ec.el .el-main"),560];
+const wl1Folded=v=>v==="exec"?!!S.exL:!!main.querySelector(v==="plan"?".wk2.wt.wt-lc-off":".ec.el.el-lc-off:not(.el-lc-ovl)");
+/* the widest the column may be: half the window, and never squeezing the content under its minimum */
+function wl1Max(v){const vw=window.innerWidth||1440;let max=Math.floor(vw/2);const col=wl1Col(v),[c,min]=wl1Centre(v),cw=col?col.getBoundingClientRect().width:0,mw=c?c.clientWidth:0;
+  if(cw>0&&mw>0&&!wl1Folded(v))max=Math.min(max,Math.floor(cw+mw-min));return Math.max(max,wl1Def(v))}
+/* the Calendar lays itself out from numbers (elLayout): the same clamp, from them */
+function wl1CalW(def,avail){if(WL1.w===null||(window.innerWidth||1440)<=900)return def;const w=WL1.w;if(w===0)return 0;
+  return w<=def?w:Math.max(def,Math.min(w,Math.floor(avail),Math.floor((window.innerWidth||1440)/2)))}
+const wl1Abs=()=>WL1.eff!==null&&WL1.eff>=320&&S.view==="exec";
+/* put the state on <html>; max is measured once by the caller (not on every frame) */
+function wl1Apply(max){const v=wl1View(),r=document.documentElement,w=WL1.w,abs=wl1Abs();if(r.getAttribute("data-wl1")!==v)r.setAttribute("data-wl1",v);
+  WL1.eff=!v||w===null?null:w===0?0:Math.min(w,max===undefined?wl1Max(v):max);
+  const e=WL1.eff,on=(c,x)=>r.classList.toggle(c,!!x);on("wl1s",e>0);on("wl1h",e===0);on("wl1n1",e>0&&e<190);on("wl1n2",e>0&&e<130);
+  if(e>0){const px=e+"px";if(r.style.getPropertyValue("--wl1w")!==px)r.style.setProperty("--wl1w",px)}else r.style.removeProperty("--wl1w");
+  if(abs!==wl1Abs()&&$("side").querySelector(".wlb"))wlRefresh()}
+/* the divider: one element on <body>, laid along the column's right edge (at the window's edge when hidden) */
+function wl1Place(){const v=wl1View(),h=WL1.el;if(!h)return;const col=v&&wl1Col(v);
+  if(!col||(v==="exec"&&S.exFocus)){h.className="";return}
+  const c=col.getBoundingClientRect(),box=(v==="exec"?col:main).getBoundingClientRect(),hid=WL1.eff===0;
+  h.className="on"+(hid?" hid":"")+(WL1.drag?" drag":"");h.style.left=Math.max(0,Math.round(hid?c.left-3:c.right-3))+"px";h.style.top=Math.round(box.top)+"px";h.style.height=Math.round(box.height)+"px"}
+function wl1Sync(){if(!WL1.el){const h=WL1.el=document.createElement("div");h.id="wl1h";h.setAttribute("role","separator");h.setAttribute("aria-orientation","vertical");h.setAttribute("aria-label","Resize the markets column");h.title="Drag to resize the markets column; double-click to reset";
+    document.body.appendChild(h);h.addEventListener("pointerdown",wl1Down);h.addEventListener("dblclick",wl1Dbl)}
+  if(!WL1.drag)wl1Apply();wl1Later()}
+function wl1Later(){if(!WL1.pr)WL1.pr=requestAnimationFrame(()=>{WL1.pr=0;wl1Place()})}
+/* the Week lanes and the Calendar list draw to their measured width */
+function wl1Redraw(){const v=wl1View();if(v==="plan")wtDraw();else if(v==="cal")elPaint()}
+/* open a column folded by its own button, with that button (the existing collapse) */
+function wl1Unfold(v){const b=v==="exec"?side.querySelector('.lstrip [data-act="exl"]'):main.querySelector(v==="plan"?'.wt-rx[data-wcol="lc"]':'.el-rx[data-c="lc"]');if(b)b.click()}
+function wl1Down(ev){if(ev.button)return;const v=wl1View(),col=v&&wl1Col(v);if(!col)return;ev.preventDefault();
+  const start=WL1.eff===0?0:col.getBoundingClientRect().width||WL1.eff||(wl1Folded(v)?56:wl1Def(v));
+  WL1.drag={v,x0:ev.clientX,x:ev.clientX,start,was:WL1.w,moved:false,max:0};
+  try{WL1.el.setPointerCapture(ev.pointerId)}catch(e){}
+  addEventListener("pointermove",wl1Move);addEventListener("pointerup",wl1Up);addEventListener("pointercancel",wl1Up)}
+function wl1Move(ev){const d=WL1.drag;if(!d)return;d.x=ev.clientX;
+  if(!d.moved){if(Math.abs(d.x-d.x0)<3)return;d.moved=true;document.documentElement.classList.add("wl1drag");
+    if(wl1Folded(d.v))wl1Unfold(d.v);
+    if(WL1.eff===0){WL1.w=WL1.last||wl1Def(d.v);wl1Apply();wl1Redraw()}
+    d.max=wl1Max(d.v)}
+  if(!WL1.raf)WL1.raf=requestAnimationFrame(wl1Frame)}
+function wl1Frame(){WL1.raf=0;const d=WL1.drag;if(!d||!d.moved)return;const raw=Math.round(d.start+d.x-d.x0),w=raw<WL1_HIDE?0:Math.min(raw,d.max);
+  if(w===WL1.w&&WL1.eff===w)return;WL1.w=w;wl1Apply(d.max);wl1Redraw();wl1Place()}
+function wl1Up(){const d=WL1.drag;if(!d)return;removeEventListener("pointermove",wl1Move);removeEventListener("pointerup",wl1Up);removeEventListener("pointercancel",wl1Up);
+  if(WL1.raf){cancelAnimationFrame(WL1.raf);wl1Frame()}
+  WL1.drag=null;document.documentElement.classList.remove("wl1drag");
+  if(d.moved){if(WL1.w===0&&d.was!==0)WL1.last=d.was||(d.start>=WL1_HIDE?Math.round(d.start):wl1Def(d.v));wl1Save();if(d.v==="cal")elPaint()}
+  wl1Sync()}
+/* double-click: hidden -> the width it had; otherwise -> the tab's default */
+function wl1Dbl(){const v=wl1View();if(!v)return;if(wl1Folded(v))wl1Unfold(v);
+  WL1.w=WL1.w===0&&WL1.last&&WL1.last!==wl1Def(v)?WL1.last:null;wl1Save();wl1Apply();if(v==="cal")elPaint();else wl1Redraw();wl1Place()}
+window.addEventListener("resize",()=>{if(WL1.w===null){wl1Place();return}requestAnimationFrame(()=>{wl1Apply();if(wl1View()==="cal")elPaint();wl1Place()})});
+/* END MARKET DESK WL1 */
 /* MARKET DESK M42 (T-56): every market can be added from every tab. Tarun (23 Dec): "why dont we have all these markets on other tabs too ?"
    One "Add markets" panel, opened by the + on the Week and Calendar Markets columns and by "+ Add markets" on the Journal: a search box
    and every market, his own and every perp, in the Markets card's groups (Indices, Commodities, Crypto, Stocks, Forex, More), with icons
@@ -5594,9 +5692,10 @@ function elSetDay(d,open){const C=EL.C;if(!C)return;const def=C.inWeek&&d<C.toda
    A column opened by hand (EL.ovr, one at a time) stays open and the other one folds for room; if the list would still be under 560 px
    (1440 with the Claude panel shown), the reopened column lays over the list instead of narrowing it. The main area's width is measured;
    before the first layout it comes from the shell's own columns (mdSideW, elAiW), read at run time. The column sizes are this block's CSS. ---- */
-function elLayout(){const vw=window.innerWidth||1440,big=vw>=1800,U=EL.ui,narrow=vw<=900,lc=big?280:236,rc=big?300:256,lcs=56,rcs=big?48:40,g=big?8:6;
+function elLayout(){const vw=window.innerWidth||1440,big=vw>=1800,U=EL.ui,narrow=vw<=900,lc0=big?280:236,rc=big?300:256,lcs=WL1.w===0&&!narrow?0:56,rcs=big?48:40,g=big?8:6;
   let mw=main.clientWidth,pad;if(mw){const cs=getComputedStyle(main);pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)}
   else{mw=vw-(vw<=860?0:mdSideW())-(vw>=1281&&!elAiHidden()?elAiW():0);pad=2*Math.max(16,Math.min(28,vw*.02))}
+  const lc=wl1CalW(lc0,mw-pad-(U.rc?rc:rcs)-2*g-560);
   const cw=(l,r)=>mw-pad-(l?lc:lcs)-(r?rc:rcs)-2*g,fit=(l,r)=>cw(l,r)>=560;let L=U.lc,R=U.rc;const auto={},ovl={};
   if(narrow){L=true;R=true}else{
     if(R&&!fit(L,R)&&!EL.ovr.rc){R=false;auto.rc=1}if(L&&!fit(L,R)&&!EL.ovr.lc){L=false;auto.lc=1}
@@ -5735,7 +5834,7 @@ function elFocusQ(){const a=document.activeElement;let q=null;
   return q?{q,cx:a.dataset.cx,c:a.dataset.c}:null}
 function elFocusBack(f){if(!f)return;const b=main.querySelector(f.q)||(f.cx==="col"?main.querySelector('[data-cx="col"][data-c="'+f.c+'"]'):null);if(b)b.focus()}
 function elRender(){const f=elFocusQ();render();elFocusBack(f)}
-function elPaint(){if(S.view!=="cal"||!S.loaded)return;const f=elFocusQ();main.innerHTML=ecHtml();elMount();elFocusBack(f)}
+function elPaint(){if(S.view!=="cal"||!S.loaded)return;const f=elFocusQ();main.innerHTML=ecHtml();elMount();elFocusBack(f);if(!WL1.drag)wl1Later()}
 /* each minute, only while the Calendar is shown: the now line's words in place; the tab again only when a release passed, the day or the window state changed */
 function elTick(){if(S.view!=="cal"||!S.loaded||document.hidden||!EL.C)return;const now=ecNowNY();if(now===EL.tick)return;
   const C=elCtx();if(elSig(C)!==EL.sig){elPaint();return}

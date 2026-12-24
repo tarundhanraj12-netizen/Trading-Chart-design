@@ -348,3 +348,13 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - Replace drops the picture's caption and crop.
   - Resizing a group doesn't scale font sizes or pen widths.
 - **Tested** with jsdom and headless Chrome on test data (sb1 85/85, m34_board 49/49). Not tested on the actual Mac. Tarun approved merging after the lead's own check, without a separate reviewer, to save usage.
+
+## T-60 · The Markets column is resized by dragging, and hides when dragged closed (WL1, 24 Dec 2026)
+- **Asked by Tarun:** the collapsible market watch "dragrable and resizable with mouse", like TradingView's watchlist, then "i mean all tabs", and "there is no minimum size it can completely hide when dragged beyond a limit" (24 Dec).
+- **Decision:**
+  - On the Chart, Week and Calendar tabs, dragging the edge of the Markets column resizes it. All three tabs share one width (`sfpWlW`, new key), and a tab with no saved width keeps its old default.
+  - There is no minimum width. Below 60 px the column hides completely and only the grab edge stays. Double-click restores the width.
+  - Widest is half the window, keeping the chart at least 480 px and the Calendar list at least 560 px.
+  - From 320 px, Chart rows also show the absolute change, worked out from the same prices as the percentage.
+  - It is off on narrow windows where columns stack.
+- **Tested** with jsdom and headless Chrome on test data (wl1 46/46 and 19/19). The lag bench passes. Not tested on the actual Mac. Tarun approved the merge.

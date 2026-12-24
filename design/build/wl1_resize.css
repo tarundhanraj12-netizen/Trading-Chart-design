@@ -1,0 +1,36 @@
+/* MARKET DESK WL1 (the Markets column resizes; nothing here applies until <html> carries wl1s / wl1h, set by the script) */
+#wl1h{position:fixed;display:none;width:6px;z-index:30;cursor:col-resize;touch-action:none}
+#wl1h.on{display:block}
+#wl1h::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px}
+#wl1h.hid::after{background:var(--line2)}
+#wl1h.on:hover::after,#wl1h.on.drag::after{background:var(--acc)}
+html.wl1drag,html.wl1drag *{cursor:col-resize!important;user-select:none!important}
+@media (min-width:861px){
+html.wl1s[data-wl1="exec"] .shell.dkwide:not(.exl){grid-template-columns:calc(var(--wl1w) + 12px) minmax(0,1fr)!important}
+html.wl1h[data-wl1="exec"] .shell.dkwide{grid-template-columns:0px minmax(0,1fr)!important}
+html.wl1h[data-wl1="exec"] .shell .side{visibility:hidden;min-width:0;width:0;margin-left:0;margin-right:0;border:0;padding:0;overflow:hidden}
+html.wl1s[data-wl1="exec"] #side .wlc .wlb .mkl .mkn{overflow:hidden;text-overflow:ellipsis;display:block}
+html.wl1n1[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkr{grid-template-columns:auto minmax(0,1fr) 40px}
+html.wl1n1[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkp{display:none}
+html.wl1n2[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkr{grid-template-columns:auto minmax(0,1fr)}
+html.wl1n2[data-wl1="exec"] .shell:not(.exl) #side .wlc .wlb .mkl .mkq{display:none}
+html.wl1s[data-wl1="exec"] #side .wlc .wlb .mkl .mkr.mkx{grid-template-columns:auto minmax(0,1fr) 84px 68px 52px;gap:8px}
+#side .mka{text-align:right;font-weight:500;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}#side .mka.up{color:var(--pro)}#side .mka.dn{color:var(--dn)}
+html.wl1s[data-wl1="plan"] .wk2.wt:not(.wt-lc-off){--wlcw:var(--wl1w)}
+html.wl1h[data-wl1="plan"] .wk2.wt{--wlcw:0px}
+html.wl1h[data-wl1="plan"] .wk2.wt .wt-lc{visibility:hidden;width:0;overflow:hidden}
+html.wl1s[data-wl1="plan"] .wk2.wt .wt-lc .wt-full{overflow-x:hidden}
+html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl{grid-template-columns:18px minmax(0,1fr);overflow:hidden}
+html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-px,html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-pc,html.wl1n1[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-res{display:none}
+html.wl1n1[data-wl1="plan"] .wk2 .wt-lc .wt-sym{min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.wl1n1[data-wl1="plan"] .wk2 .wt-lc .wt-wlf{display:none}
+html.wl1n2[data-wl1="exec"] .shell:not(.exl) #side .wlplus{display:none}
+html.wl1n2[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-pips,html.wl1n2[data-wl1="plan"] .wk2.wt:not(.wt-lc-off) .wt-wl .wt-sc{display:none}
+}
+@media (min-width:901px){
+html.wl1s[data-wl1="cal"] .ec.el:not(.el-lc-off),html.wl1s[data-wl1="cal"] .ec.el.el-lc-ovl{--elc:var(--wl1w)}
+html.wl1h[data-wl1="cal"] .ec.el{--elcw:0px;--elc:0px}
+html.wl1h[data-wl1="cal"] .ec.el .el-lc{visibility:hidden;width:0;margin:0;overflow:hidden}
+html.wl1s[data-wl1="cal"] .ec.el .el-lc .el-full{overflow-x:hidden}
+}
+/* END MARKET DESK WL1 */

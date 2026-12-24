@@ -1269,3 +1269,26 @@ The plain failure is not passed off as noise: the plain profile also shows final
 | Headless Chrome: edit by double-click, ⌘C/⌘V, group, crop, preview covers the app, no page errors | pass | browser test (test data) |
 
 **Known limits:** arrows hold no text on this board, so there is no arrow label to edit (double-click on an arrow now does nothing). A grouped picture has no picture bar until ungrouped. Replace removes the old picture's caption and crop. Group resize does not change font sizes or pen widths. Not tested: actual Mac, Safari, the file picker dialog itself, a system-clipboard image from another app. No bench.
+
+## WL1: the Markets column is resizable and hides by drag (Chart, Week, Calendar) (24 Dec)
+
+`design/build/wl1_resize.{py,js,css}` on `8f89d9b5…` (marker `MARKET DESK WL1`, refuses twice). New SHA-256 `0c40d98351fb9259b61f01eab2a12329a496d6c645fc8a0eb1fcab4794d68e54`.
+
+**Changed:** a drag handle on the Markets column's edge on Chart, Week and Calendar. One width for all three (`sfpWlW`; unset = each tab's own default, 212 / 236 px). No minimum: rows hide columns as it narrows; below 60 px the column hides completely (`sfpWlW` = 0, `sfpWlLast` = width before), only the grab edge stays. Double-click: hidden → last width, else the default. Dragging the folded strip's edge opens it with its own button. Widest: half the window, keeping the chart 480 px and the Calendar list 560 px. Chart rows add the absolute change from 320 px (price minus the previous close the percentage already uses). The existing collapse buttons are unchanged. With no stored width the render is the same as before.
+
+| Check | Result | Level |
+|---|---|---|
+| `wl1_resize.js` (drag, hide, restore, clamp, persistence, default render identical, one width write per frame) | 46/46 | browser test (test data), jsdom |
+| `wl1_browser.js` (real mouse, Chrome 1440×900; screenshots in `docs/market-desk/wl1/`) | 19/19 | browser test (test data) |
+| `m38_watchlist` | 29/29 | jsdom |
+| `m35_perps`, `m36_perps_markets`, `calendar_list` | 34/34, 15/15, 248/248 | jsdom |
+| `week_timeline`, `week_match` | 97/97, 64/64 | jsdom |
+| `m11_right_panel` | 63 passed, 11 failed on base and final; the failing check names are identical | jsdom |
+| `chart_bench.js --vs` base, 7 runs, final build (`--compare`) | PASS | browser test (test data) |
+| `csslint.js` against the base (with the new WL1 block allow-list) | PASS, 0 fail, 0 new colour literals | static |
+
+**Known limits:** not used on narrow windows (Chart and Week ≤ 860 px, Calendar ≤ 900 px, where the columns stack). On Week and Calendar the "window edge" of a hidden column is where the column started, inside the page padding. Very narrow Week and Chart columns truncate headers and footer text. Studies, Journal, Review and Insights have no Markets column. Not tested: actual Mac, live cTrader, touch.
+
+**Bench note:** a 5-run compare on an intermediate build (`91799a20…`) failed two lines (crosshair script +10.5 ms; one new long task in seldrag). The final build no longer reads layout inside `render()` and passed 7 runs.
+
+**Final amend:** CSS only since `24a9d323…` (two `:is()` selector lists written out, an END marker), lint allow-list added. Rerun on `0c40d983…`: csslint, `wl1_resize` 46/46, `wl1_browser` 19/19, `m38` 29/29, `m11`. The other rows and the bench are from `24a9d323…`.
