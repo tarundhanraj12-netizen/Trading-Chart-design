@@ -1,0 +1,18 @@
+# Market Desk server kit. Installed by `mdesk deploy` from server/systemd/; edit it in the repository, not here.
+[Unit]
+Description=Market Desk health check (Telegram on problems, Healthchecks.io ping)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=marketdesk
+Group=marketdesk
+WorkingDirectory=/home/marketdesk
+Environment=HOME=/home/marketdesk PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/market-desk/market-desk.env
+ExecStart=/usr/bin/python3 -I /opt/market-desk/current/server/lib/health.py --notify
+TimeoutStartSec=50
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/marketdesk

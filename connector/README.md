@@ -35,7 +35,7 @@ Only you. When you add the connector, Claude opens a Market Desk sign-in page an
 Claude's servers call the connector, so it needs a public `https://` address that forwards to `127.0.0.1:8766`.
 
 - **On your Mac (free):** Tailscale Funnel gives the Mac a fixed address like `https://your-mac.your-tailnet.ts.net`. Needs a free Tailscale account and the Tailscale app for Mac. Works while the Mac is awake.
-- **On a small cloud server (always on):** the live feed, the zone monitor and this connector all run there; see the cloud notes in the pull request. Needs a server you pay for and your cTrader keys on it.
+- **On a small cloud server (always on):** the live feed, the zone monitor and this connector all run there, and Caddy gives the connector a fixed https address. See `server/README.md`; `mdesk keys connector` sets the passcode and address there. Needs a server you pay for and your cTrader keys on it.
 
 ## Set up on the Mac
 1. Install the Tailscale app for Mac from tailscale.com/download, open it and sign in (a free account).

@@ -134,6 +134,9 @@ If a cheaper path would drift from the vision or weaken a threshold, take the ex
 - What was not tested
 - The decision needed from Tarun
 
+## Cloud server (from 27 Dec 2026)
+Market Desk also runs on a cloud server (`server/README.md`), with the Mac as backup. The server runs the files from this repo as they are, so a change merged into `main` reaches it with one command, run on the server or over SSH: `mdesk deploy` (it tests, switches, health-checks and rolls back by itself if unhealthy; `mdesk rollback` goes back). Deploying is publishing: only on Tarun's go-ahead, as for any push. Keep new server-side code standard-library Python with its paths under the home folder (`~/TradingCharts`, `~/Market Desk/data`), so it works on both the Mac and the server; anything that must be installed on the server goes in `server/extras/` (off by default).
+
 ## Environment notes (this Mac)
 - Python 3.9.6 system; Google Chrome present; **Playwright is not installed**.
 - The current regression scripts live in the handover zip (`~/Downloads/market-desk-handover.zip`), not in the repo. Their paths assume Claude's cloud sandbox. Before any test run, the coder must:
