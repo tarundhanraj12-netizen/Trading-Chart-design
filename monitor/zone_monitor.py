@@ -20,7 +20,7 @@ week's news for that asset. Keys are saved only on this Mac in ~/.sfp-monitor/co
   python3 zone_monitor.py --test       send a test alert to every channel
 Standard Python only: nothing to install.
 """
-import getpass, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import getpass, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request
 from datetime import timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -242,7 +242,7 @@ class Monitor:
         st = read_json(STATE) or {}
         self.st = st.get("zones") or {}
         self.noted = dict(st.get("notices") or {})      # notices already made: key -> UTC seconds
-        self.notes = []
+        self.notes, self.nlock, self.bg = [], threading.Lock(), False
         self.keys = set()
         try:
             with open(ALERTS, encoding="utf-8") as f:
@@ -260,11 +260,13 @@ class Monitor:
         if n["key"] in self.noted: return
         self.noted = {k: t for k, t in self.noted.items() if nowts - t < 30 * 86400}
         self.noted[n["key"]] = nowts
-        self.notes.append(dict(n, at=nowts, left=["mac", "telegram", "claude"], tried=0))
+        with self.nlock: self.notes.append(dict(n, at=nowts, left=["mac", "telegram", "claude"], tried=0))
         log("notice: %s: %s" % (n["title"], n["line"]))
 
     def send_notes(self, conf, nowts):
-        for n in self.notes:
+        """Runs beside the checks (see run), so a slow or unreachable service never holds up the zones."""
+        with self.nlock: todo = list(self.notes)
+        for n in todo:
             if n["tried"] and nowts - n["tried"] < RETRY: continue
             n["tried"] = nowts
             for name in list(n["left"]):
@@ -272,7 +274,13 @@ class Monitor:
                     send_note(name, n, conf); n["left"].remove(name)
                 except Exception as e:
                     log("notice %s: %s failed: %s" % (n["key"], name, e))
-        self.notes = [n for n in self.notes if n["left"] and nowts - n["at"] < NOTE_FOR]
+        with self.nlock: self.notes = [n for n in self.notes if n["left"] and nowts - n["at"] < NOTE_FOR]
+
+    def _notes_loop(self):
+        while True:
+            try: self.send_notes(load_conf(), time.time())
+            except Exception as e: log("Notices: check failed:", repr(e))
+            time.sleep(1)
 
     def done(self, z):
         st = self.st.get(z["id"])
@@ -296,8 +304,9 @@ class Monitor:
         for w in warn:
             if w not in self.warned: self.warned.add(w); log(w)
         bdoc = read_json(LIVE)
+        if not (isinstance(bdoc, dict) and isinstance(bdoc.get("_utc"), (int, float)) and bdoc["_utc"]): bdoc = None      # damaged: as if missing
         bars = E.Bars(bdoc)
-        age = nowts - bdoc["_utc"] / 1000.0 if bdoc and bdoc.get("_utc") else None
+        age = nowts - bdoc["_utc"] / 1000.0 if bdoc else None
         feed_ok = age is not None and age < STALE
         feed_why = "" if feed_ok else ("live feed file missing or unreadable" if age is None else "live feed stale: last update %d min ago" % (age // 60))
         if feed_ok != self.last_feed:
@@ -352,7 +361,7 @@ class Monitor:
         active = [z for zid, z in zones.items() if z["on"] and not z["inv"] and (self.st.get(zid) or {}).get("state") in (E.WATCHING, E.ENTERED, E.WAITING)]
         for n in news_notes(active, cal, now): self.note(n, nowts)
         self.save(feed_ok, feed_why, age, cal, nowts)
-        self.send_notes(conf, nowts)
+        if not self.bg: self.send_notes(conf, nowts)
 
     def save(self, feed_ok, feed_why, age, cal, nowts):
         doc = {"_v": 1, "_utc": int(nowts * 1000), "_t": E.S(E.ny(nowts)), "monitor": VERSION,
@@ -362,6 +371,8 @@ class Monitor:
 
     def run(self):
         self.perps.start()
+        self.bg = True
+        threading.Thread(target=self._notes_loop, daemon=True, name="notices").start()
         while True:
             try:
                 self.tick()

@@ -519,6 +519,25 @@ class Notices(unittest.TestCase):
         self.assertTrue(5 <= tries.count("claude") <= 11, tries.count("claude"))
         self.assertEqual(w.mon.notes, [])
 
+    def test_slow_service_does_not_hold_up_the_checks(self):
+        import threading, time
+        w = World(); w.zones([zone()]); go = threading.Event(); w.M.send_note = lambda *a: go.wait(5) and "ok"
+        w.mon.bg = True
+        w.at(BULL, T0 + timedelta(minutes=5)); t = time.time()
+        st = w.at(BULL, T0 + timedelta(minutes=25))["z1"]
+        th = threading.Thread(target=w.mon.send_notes, args=({}, utc(T0 + timedelta(minutes=25)))); th.start()
+        w.at(BULL, T0 + timedelta(minutes=26))
+        self.assertLess(time.time() - t, 1); self.assertEqual(st["status"], E.ENTERED)
+        go.set(); th.join(5); self.assertEqual(w.mon.notes, [])
+
+    def test_damaged_price_file_is_like_a_missing_one(self):
+        w = World(); w.zones([zone()]); w.at(BULL, T0 + timedelta(minutes=5))
+        for txt in ('{"_utc":"x"}', "[]", "null", "{", '{"_utc":null}'):
+            with open(os.environ["SFP_LIVE_BARS"], "w") as f: f.write(txt)
+            w.mon.tick(utc(T0 + timedelta(minutes=6)))
+            self.assertEqual(w.mon.st["z1"]["status"], E.UNAVAILABLE, txt)
+        self.assertEqual(w.at(BULL, T0 + timedelta(minutes=25))["z1"]["status"], E.ENTERED)
+
 
 if __name__ == "__main__":
     unittest.main()
