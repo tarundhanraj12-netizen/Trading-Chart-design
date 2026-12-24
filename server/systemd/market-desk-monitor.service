@@ -1,0 +1,28 @@
+# Market Desk server kit. Installed by `mdesk deploy` from server/systemd/; edit it in the repository, not here.
+[Unit]
+Description=Market Desk zone monitor
+After=network-online.target
+Wants=network-online.target
+After=market-desk-feed.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=marketdesk
+Group=marketdesk
+WorkingDirectory=/home/marketdesk
+Environment=HOME=/home/marketdesk PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/market-desk/runtime.env
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/marketdesk
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ExecStart=/usr/bin/python3 -I /opt/market-desk/current/monitor/zone_monitor.py
+
+[Install]
+WantedBy=multi-user.target

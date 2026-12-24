@@ -1,0 +1,10 @@
+# Market Desk server kit: one backup a day at 22:00 UTC (03:30 India, 17:00 New York in winter), after the New York close.
+[Unit]
+Description=Market Desk daily backup
+
+[Timer]
+OnCalendar=*-*-* 22:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,38 @@
+# Market Desk on the cloud server: Caddy gives both addresses https with free certificates that renew themselves.
+# Made from server/Caddyfile.template by `mdesk deploy` (lib/render.py) with the hostnames in /etc/market-desk/market-desk.env.
+# Don't edit /etc/caddy/Caddyfile by hand: the next deploy writes it again.
+{{GLOBAL}}
+# The Market Desk app: behind the Market Desk login (server/login/md_login.py on 127.0.0.1:8767).
+{{MD_APP_HOST}} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		-Server
+	}
+	@login path /login /logout
+	handle @login {
+		reverse_proxy 127.0.0.1:8767
+	}
+	handle {
+		forward_auth 127.0.0.1:8767 {
+			uri /auth/check
+		}
+		# server.py answers only requests addressed to 127.0.0.1, as on the Mac
+		reverse_proxy 127.0.0.1:8765 {
+			header_up Host 127.0.0.1:8765
+		}
+	}
+}
+
+# The Claude connector: its own sign-in (passcode + OAuth) is the lock, so nothing else stands in front of it.
+# This address must never change: Claude's connector is set to it.
+{{MD_CONNECTOR_HOST}} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8766
+}
