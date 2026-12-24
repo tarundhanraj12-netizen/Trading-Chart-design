@@ -348,3 +348,15 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - Replace drops the picture's caption and crop.
   - Resizing a group doesn't scale font sizes or pen widths.
 - **Tested** with jsdom and headless Chrome on test data (sb1 85/85, m34_board 49/49). Not tested on the actual Mac. Tarun approved merging after the lead's own check, without a separate reviewer, to save usage.
+
+## CP1 · Chart pictures in the Claude connector, off until Tarun switches them on (24 Dec 2026)
+- **Asked by Tarun:** a tool in the Market Desk connector that sends him pictures of his charts with his zones (passed on from his market-watcher chat, 24 Dec). Asked whether to build it into the cloud-server kit or right after Sunday's move as its own PR, he answered "Do whatever you want", so it is its own PR, separate from the kit.
+- **Decision:**
+  - New tool `get_chart_picture` (symbol, timeframe, optional `drawing_id`) answers with an MCP image of the app's own Chart tab, drawn by Market Desk itself in a headless Chromium (Playwright), not a second chart drawing.
+  - The picture browser is read-only: every save the page tries is answered locally and never reaches the app; no other site is reachable; a fresh profile each time, so his open window doesn't change.
+  - Off by default. Playwright and Chromium live in `~/.market-desk-connector/` (`connector/setup_chart_pictures.sh`), never in the connector's own Python, which stays standard library only. While off, `tools/list` is unchanged, so Sunday's move is unaffected.
+  - Code sits in new files (`connector/chart_picture.py`, `connector/chart_pictures.py`); `market_desk_mcp.py` only gains the switch, the tool hook and image answers.
+  - On the cloud server it installs through the kit's optional step `server/extras/chart-pictures.sh` (`MD_EXTRAS=chart-pictures`), as the connector's own user; installing never switches it on.
+- **Named CP1, not numbered:** parallel sessions take M numbers.
+- **Limits:** one picture at a time, 75 seconds at most; Market Desk must be running on the same machine; the first picture after a restart is slower while Chromium starts.
+- **Tested** with unit tests and a stand-in for the browser (connector 48/48, including 15 new). **Not tested with a real browser**: the cloud sandbox where it was built has no Chromium, so the first real picture is the setup script's test on the server.
