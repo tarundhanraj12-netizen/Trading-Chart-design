@@ -9,7 +9,7 @@ It is one Python file, `market_desk_mcp.py`, standard library only; perps also n
 |---|---|
 | `market_status` | Is the live feed running, is the zone monitor running, New York time now |
 | `get_price` | Live bid and ask for one market (with its running 1m, 5m, 15m candles) or all of them |
-| `get_candles` | 1m, 5m, 15m, 1H, 4H or daily candles, from the price files plus the live feed, built as the chart builds them |
+| `get_candles` | 1m, 5m, 15m, 1H, 4H, daily or weekly candles, from the price files plus the live feed, built as the chart builds them |
 | `list_zones` | Your rectangles, where price is now against each, and each Watch with the monitor's status |
 | `get_alerts` | The monitor's latest confirmed-setup alerts |
 | `get_week_plan` | Your own plan for the week (bias, levels, notes). Claude never infers a bias |

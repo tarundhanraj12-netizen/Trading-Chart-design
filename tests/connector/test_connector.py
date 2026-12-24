@@ -347,6 +347,38 @@ class Reading(Base):
         finally:
             os.remove(os.path.join(TMP, "TradingCharts", "data_live", "CL_15m_ET.csv"))
 
+    def test_weekly_candles(self):
+        path = os.path.join(TMP, "TradingCharts", "data_live", "CL_D1_ET.csv")
+        w(path, "day,open,high,low,close\n2026-12-03,60,61,59,60.5\n2026-12-04,60.5,64,60,63\n2026-12-07,63,65,62,64\n"
+                "2026-12-11,64,66,50,55\n2026-12-14,55,58,54,57\n2026-12-15,57,59,53,58\n")
+        real = M._app, M.now_ny
+        try:
+            r = self.tool("get_candles", symbol="USOIL", timeframe="W1")
+            c = r["candles"]
+            self.assertEqual([x["t"] for x in c], ["2026-11-30 00:00", "2026-12-07 00:00", "2026-12-14 00:00"])   # each week's Monday
+            self.assertEqual([c[1][k] for k in "ohlc"], [63, 66, 50, 55])
+            self.assertEqual([c[2][k] for k in "ohlc"], [55, 59, 53, 58])
+            self.assertEqual((r["timeframe"], [bool(x.get("running")) for x in c]), ("1w", [False, False, True]))
+            self.assertIn("Friday 17:00", r["time"])
+            asked, st = [], M.load_store()[0]
+            def history(p, *a, **k):      # Market Desk's kept days: complete the oldest week; days already held are not used twice
+                asked.append(p)
+                return {"rows": [[M.wall("2026-11-27"), 1, 1, 1, 1], [M.wall("2026-11-30"), 58, 70, 57, 59], [M.wall("2026-12-03"), 0, 999, 0, 0]]}
+            M._app = history
+            c = M.week_candles(st, "USOIL", 30)
+            self.assertEqual(c[:2], [[M.wall("2026-11-23"), 1, 1, 1, 1], [M.wall("2026-11-30"), 58, 70, 57, 63]])
+            self.assertIn("sym=CL", asked[-1])
+            asked.clear()
+            M.week_candles(st, "USOIL", 2)
+            self.assertEqual(asked, [])                              # recent weeks need no history
+            M._app = real[0]
+            for now, on in (((2026, 12, 18, 16, 59), True), ((2026, 12, 18, 17, 0), False), ((2026, 12, 20, 12, 0), False)):
+                M.now_ny = lambda now=now: M.datetime(*now)
+                self.assertEqual(bool(self.tool("get_candles", symbol="USOIL", timeframe="1w")["candles"][-1].get("running")), on, now)
+        finally:
+            M._app, M.now_ny = real
+            os.remove(path)
+
     def test_zones(self):
         r = self.tool("list_zones")
         z = r["zones"]
@@ -424,7 +456,12 @@ class Perps(Base):
         self.assertEqual(r["XAUUSD"]["mid"], 2655.3)
 
     def test_candles(self):
-        for tf in M.TF:
+        r = self.tool("get_candles", symbol="AMD", timeframe="1w")     # five UTC days, Friday 11 to Tuesday 15 December
+        self.assertEqual([(x["t"], x["o"], x["h"], x["l"], x["c"]) for x in r["candles"]],
+                         [("2026-12-07 00:00", 480, 484, 479, 483), ("2026-12-14 00:00", 483, 486, 482, 485)])   # Sunday closes a week
+        self.assertEqual([bool(x.get("running")) for x in r["candles"]], [False, True])
+        self.assertIn("UTC", r["time"])
+        for tf in [k for k in M.TF if k != "1w"]:
             r = self.tool("get_candles", symbol="AMD", timeframe=tf, count=3)
             self.assertEqual(len(r["candles"]), 3, tf)
             self.assertTrue(r["candles"][-1].get("running"), tf)
