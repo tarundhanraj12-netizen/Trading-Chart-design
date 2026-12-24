@@ -297,7 +297,7 @@ function badHooks(P){const out=[];for(const el of P.$$("*")){const D=el.dataset;
     ok(X.errs.length===0&&Y.errs.length===0,lab+": no page errors");X.close();Y.close()}
   ok(/\n  if\(d\.exsym\)\{exSetSym\(d\.exsym\);render\(\);return\}\n/.test(HTML)&&/\n  if\(d\.extf\)\{exSetTf\(d\.extf\);render\(\);return\}\n/.test(HTML)&&/exSetSym\(d\.goex\);if\(EX_TF\[d\.tf\]\)exSetTf\(d\.tf\);/.test(HTML),"source: data-exsym, data-extf and data-goex share exSetSym / exSetTf");
   {const body=BHTML.match(/\n  if\(d\.exsym\)\{(if\(d\.exsym!==EX\.sym\)\{.*?)render\(\);return\}\n/),fn=HTML.match(/\nfunction exSetSym\(a\)\{(.*?)\}\n/);
-   ok(body&&fn&&body[1].replace(/d\.exsym/g,"a")===fn[1]+"","exSetSym's body is the base's data-exsym handler with d.exsym read as a");}
+   ok(body&&fn&&body[1].replace(/d\.exsym/g,"a")===(fn[1]+"").replace("mdSymNote(a);/* MARKET DESK CI3 */",""),"exSetSym's body is the base's data-exsym handler with d.exsym read as a (CI3 (T-58) adds one call, mdSymNote(a), for the Recent list: removed before comparing; ci3_symbol_search.js tests it)");}
 
   console.log("== C: M10c follow-ups (Calendar)");
   const cw=store=>{store["calweeks/2026-12-13"]={news:FIX.calendar.filter(l=>l.slice(0,10)>="2026-12-13"&&l.slice(0,10)<="2026-12-19"),earn:FIX.earnings.filter(l=>l.slice(0,10)>="2026-12-13"&&l.slice(0,10)<="2026-12-19"),at:"2026-12-15T12:55:00.000Z"}};

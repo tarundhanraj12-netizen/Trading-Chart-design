@@ -1,0 +1,36 @@
+/* MARKET DESK CI4 (T-58): the drawing toolbar (the selection bar switched to the floating look), its popovers, and the settings / template / alert dialogs. Tokens only. */
+.mdftb[role=toolbar]{right:auto;max-width:none;overflow:visible;flex-wrap:nowrap;white-space:nowrap;gap:2px;height:36px;box-sizing:border-box;padding:0 6px 0 2px;border-color:var(--line2);border-radius:8px;box-shadow:0 6px 18px color-mix(in srgb,var(--page) 70%,transparent)}
+.mdftb .mdtb{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:32px;height:30px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer}
+.mdftb .mdtb:hover,.mdftb .mdtb[aria-pressed=true],.mdftb .mdtb[aria-expanded=true]{background:var(--sel);color:var(--ink)}
+.mdftb .mdtb svg{width:18px;height:18px;display:block}
+.mdftb .mdtb i{position:absolute;left:7px;right:7px;bottom:2px;height:3px;border-radius:2px}
+.mdftb .mdsp{flex:0 0 1px;width:1px;height:18px;margin:0 3px;background:var(--line)}
+.mdftb .mdw{position:relative;display:inline-flex}
+.mdftb .mdpal{position:absolute;top:calc(100% + 8px);left:0;z-index:12;width:244px;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--card);border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 32px color-mix(in srgb,var(--page) 75%,transparent);white-space:normal}
+.mdftb .mdpal .mdsw{display:flex;gap:6px;flex-wrap:wrap}
+.mdftb .mdpal .mdsw button{width:22px;height:22px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
+.mdftb .mdpal .mdsw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.mdftb .mdpal>div[role=dialog]{position:static;width:auto;padding:6px 0 0;border:0;box-shadow:none;background:transparent}
+.mdftb input[data-mdtx]{width:150px;height:26px;margin:0 2px}
+.mddlg .ci4d{display:flex;flex-direction:column;gap:10px;min-width:300px}
+.mddlg .ci4t{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.mddlg .ci4tb{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink2);font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
+.mddlg .ci4tb[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.mddlg .ci4s{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.mddlg .ci4g{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:10px;min-height:30px}
+.mddlg .ci4g>span:first-child{color:var(--ink2)}
+.mddlg .ci4g .mdsw{display:flex;gap:6px;flex-wrap:wrap}
+.mddlg .ci4g .mdsw button{width:22px;height:22px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
+.mddlg .ci4g .mdsw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.mddlg .ci4i,.mddlg .ci4g select{width:100%;box-sizing:border-box;height:30px;padding:0 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--bar);border:1px solid var(--line2);border-radius:6px}
+.mddlg .ci4g input[type=range]{width:100%;accent-color:var(--acc)}
+.mddlg .ci4c{display:inline-flex;align-items:center;gap:8px;min-height:28px;cursor:pointer}
+.mddlg .ci4vg{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 12px}
+.mddlg .ci4h,.mddlg .ci4p{margin:0;font-size:12px;color:var(--mut)}
+.mddlg .ci4p{font-size:13px;color:var(--ink)}
+.mddlg .ci4e{margin:0;font-size:12.5px;color:var(--los)}
+.mddlg .ci4r{display:flex;align-items:center;gap:10px;min-height:30px;cursor:pointer}
+.mddlg .ci4r span{flex:1 1 auto}
+.mddlg .ci4r b{font-variant-numeric:tabular-nums;font-weight:600}
+.mddlg .ci4f{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+.mdftb .mdpal .mdsw button[data-ci4fc=""],.mddlg .ci4g .mdsw button[data-ci4fc=""]{font:600 12px/1 inherit;color:var(--ink)}

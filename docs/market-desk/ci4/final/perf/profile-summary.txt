@@ -1,0 +1,98 @@
+CPU profile of the Chart tab, alerts + locked vertical line (chart_bench world, seed fixed), CDP Profiler at 100 us, scenarios seldrag and idle.
+Our code = every function between the CI1 JS marker and its END marker (CI1-CI4), self time including the native calls made directly by it.
+main = 81b89a8 (77e941c5). Engine functions that CI edits (drwRender parsing the added handle elements, drwOne, drwList) are NOT counted as ours; they are listed under 'engine fn'.
+
+######## BEFORE: final 2da15915 vs main, 5 alternating runs
+===== seldrag sampled JS ms: main 243.0  final 280.8  | our CI self ms 9.65 (4.0% of main)
+metrics main  {'LayoutCount': 121, 'RecalcStyleCount': 124, 'LayoutDuration': 67.1, 'RecalcStyleDuration': 88.6, 'ScriptDuration': 183.6, 'TaskDuration': 640.9, 'frames': 142}
+metrics final {'LayoutCount': 121, 'RecalcStyleCount': 236, 'LayoutDuration': 84.3, 'RecalcStyleDuration': 110.3, 'ScriptDuration': 219.0, 'TaskDuration': 762.1, 'frames': 141}
+ CI functions (mean self ms incl. native calls):
+   mdOvDraw L5748                     1.66
+   md39Sp L6021                       1.62
+   mdAx L6025                         1.52
+   md39Place L6062                    0.66
+   md39Tx L6022                       0.62
+   drwRender L5744                    0.57
+   mdRectHd L6000                     0.51
+   lab L6030                          0.42
+   mdBarOn L6055                      0.28
+   lab L6033                          0.26
+   exPxFmt L5686                      0.26
+   f L6010                            0.26
+   md39Box L6011                      0.23
+   md39Date L6024                     0.23
+ engine fn (main -> final): drwRender 122.3->139.2, drwOne 2.2->3.6, render 14.0->15.3, drwOne0 8.5->9.6, drwList 1.4->2.3, exOverlay 1.7->2.6, rg 2.8->3.6, (anon) 10.5->9.7, dkCsv 0.6->1.4, exBarPlace 0.8->0.0, dt 1.8->2.4, mdWlRow 2.9->3.4
+ other main  {'(program)': 453.1, 'lwc/other: native/harness': 6.5, '(idle)': 1769.2, 'lwc/other: lwc': 5.7, '(garbage collector)': 7.5}
+ other final {'(program)': 520.8, 'lwc/other: native/harness': 8.3, '(idle)': 1656.0, '(garbage collector)': 7.2, 'lwc/other: lwc': 6.1}
+===== idle sampled JS ms: main 12.3  final 15.3  | our CI self ms 1.43 (11.6% of main)
+metrics main  {'LayoutCount': 0, 'RecalcStyleCount': 0, 'LayoutDuration': 0, 'RecalcStyleDuration': 0, 'ScriptDuration': 13.8, 'TaskDuration': 36.0, 'frames': 186}
+metrics final {'LayoutCount': 0, 'RecalcStyleCount': 0, 'LayoutDuration': 0, 'RecalcStyleDuration': 0, 'ScriptDuration': 15.8, 'TaskDuration': 40.5, 'frames': 186}
+ CI functions (mean self ms incl. native calls):
+   mdOvDraw L5748                     0.90
+   drwRender L5744                    0.46
+   mdAlerts L5721                     0.08
+ engine fn (main -> final): dt 0.7->1.3, loop 1.0->1.5, nyToday 1.7->1.3, drwKey 0.5->0.2, weekOf 0.9->1.1, drwRender 0.4->0.2, beActive 0.2->0.1, exOverlay 1.6->1.7, exMcRg 0.1->0.2, (anon) 0.4->0.3, step 0.1->0.0, ecNowNY 0.5->0.6
+ other main  {'(program)': 43.6, '(idle)': 3088.5, 'lwc/other: native/harness': 1.9}
+ other final {'(program)': 48.0, 'lwc/other: native/harness': 2.1, '(idle)': 3082.9, '(garbage collector)': 0.0}
+
+######## AFTER: final e5736309 vs main, 7 alternating runs
+===== seldrag sampled JS ms: main 279.0  final 302.0  | our CI self ms 11.65 (4.2% of main)
+metrics main  {'LayoutCount': 119, 'RecalcStyleCount': 122, 'LayoutDuration': 78.5, 'RecalcStyleDuration': 102.9, 'ScriptDuration': 217.3, 'TaskDuration': 767.7, 'frames': 180}
+metrics final {'LayoutCount': 119, 'RecalcStyleCount': 234, 'LayoutDuration': 89.6, 'RecalcStyleDuration': 116.8, 'ScriptDuration': 244.3, 'TaskDuration': 836.7, 'frames': 178}
+ CI functions (mean self ms incl. native calls):
+   md39Sp L6024                       1.94
+   mdAx L6029                         1.51
+   mdOvDraw L5750                     1.14
+   md39Tx L6026                       1.08
+   mdRectHd L6002                     0.98
+   exPxFmt L5686                      0.77
+   drwRender L5746                    0.73
+   md39Place L6066                    0.66
+   md39Date L6028                     0.56
+   lab L6034                          0.40
+   mdBarOn L6059                      0.34
+   f L6012                            0.27
+   lab L6037                          0.23
+   E L6003                            0.16
+ engine fn (main -> final): drwRender 142.4->147.8, loop 1.9->2.7, exBarPlace 0.8->0.0, dkOutcome 11.3->10.6, drwList 2.0->2.7, drwOne 2.8->3.5, exOverlay 2.7->3.3, u4m 2.5->1.9, drwOne0 9.4->9.9, exRules 2.3->2.9, nyToday 7.5->7.1, (anon) 8.0->7.6
+ other main  {'(program)': 545.6, '(idle)': 2273.3, 'lwc/other: native/harness': 8.6, 'lwc/other: lwc': 6.6, '(garbage collector)': 7.5}
+ other final {'(program)': 589.6, 'lwc/other: native/harness': 9.7, '(idle)': 2181.2, 'lwc/other: lwc': 6.9, '(garbage collector)': 8.0}
+===== idle sampled JS ms: main 18.6  final 19.0  | our CI self ms 0.22 (1.2% of main)
+metrics main  {'LayoutCount': 0, 'RecalcStyleCount': 0, 'LayoutDuration': 0, 'RecalcStyleDuration': 0, 'ScriptDuration': 20.4, 'TaskDuration': 55.8, 'frames': 186}
+metrics final {'LayoutCount': 0, 'RecalcStyleCount': 0, 'LayoutDuration': 0, 'RecalcStyleDuration': 0, 'ScriptDuration': 21.1, 'TaskDuration': 58.4, 'frames': 186}
+ CI functions (mean self ms incl. native calls):
+   drwRender L5746                    0.22
+ engine fn (main -> final): exOverlay 2.6->3.7, weekOf 1.7->1.3, mdWlRow 1.0->0.8, (anon) 0.3->0.4, dt 1.7->1.5, loop 2.3->2.4, drwRender 0.3->0.1, chsOp 0.1->0.3, nyToday 2.1->1.9, drwKey 0.3->0.5, beActive 0.3->0.2, plans 0.2->0.1
+ other main  {'(program)': 58.6, '(idle)': 3071.4, 'lwc/other: native/harness': 2.8, '(garbage collector)': 0.0}
+ other final {'(program)': 68.1, 'lwc/other: native/harness': 2.7, '(idle)': 3068.3, '(garbage collector)': 0.1}
+
+######## AFTER, plain (no alerts, no locked line): final e5736309 vs main, 7 alternating runs
+===== seldrag sampled JS ms: main 260.1  final 273.9  | our CI self ms 9.07 (3.5% of main)
+metrics main  {'LayoutCount': 119, 'RecalcStyleCount': 122, 'LayoutDuration': 70.3, 'RecalcStyleDuration': 95.0, 'ScriptDuration': 205.3, 'TaskDuration': 700.9, 'frames': 164}
+metrics final {'LayoutCount': 120, 'RecalcStyleCount': 235, 'LayoutDuration': 86.3, 'RecalcStyleDuration': 109.6, 'ScriptDuration': 217.2, 'TaskDuration': 756.3, 'frames': 160}
+ CI functions (mean self ms incl. native calls):
+   md39Sp L6024                       1.83
+   mdAx L6029                         1.28
+   md39Tx L6026                       1.20
+   mdRectHd L6002                     0.72
+   md39Place L6066                    0.68
+   drwRender L5746                    0.52
+   exPxFmt L5686                      0.45
+   lab L6034                          0.39
+   lab L6037                          0.26
+   md39Date L6028                     0.25
+   mdBarOn L6059                      0.23
+   f L6012                            0.19
+   E L6003                            0.18
+   md39Box L6013                      0.15
+ engine fn (main -> final): drwRender 131.8->142.1, exBarPlace 0.7->0.0, drwOne 2.5->3.2, slActiveHtml 4.9->5.5, u4Rgb 2.4->1.8, (anon) 7.4->8.0, add 4.4->3.9, drwList 1.5->2.0, dkOutcome 9.9->9.5, loop 1.5->1.9, drwLocal 1.4->1.0, drwBar 0.4->0.0
+ other main  {'(program)': 479.3, 'lwc/other: native/harness': 7.2, '(idle)': 2046.6, 'lwc/other: lwc': 6.0, '(garbage collector)': 6.5}
+ other final {'(program)': 537.0, '(idle)': 1936.1, 'lwc/other: native/harness': 7.3, 'lwc/other: lwc': 5.9, '(garbage collector)': 7.3}
+===== idle sampled JS ms: main 13.1  final 14.6  | our CI self ms 0.06 (0.4% of main)
+metrics main  {'LayoutCount': 0, 'RecalcStyleCount': 0, 'LayoutDuration': 0, 'RecalcStyleDuration': 0, 'ScriptDuration': 15.1, 'TaskDuration': 38.5, 'frames': 186}
+metrics final {'LayoutCount': 0, 'RecalcStyleCount': 0, 'LayoutDuration': 0, 'RecalcStyleDuration': 0, 'ScriptDuration': 14.6, 'TaskDuration': 37.0, 'frames': 186}
+ CI functions (mean self ms incl. native calls):
+   drwRender L5746                    0.06
+ engine fn (main -> final): exOverlay 1.4->1.7, chsOp 0.3->0.0, drwRender 0.3->0.1, loop 0.9->1.1, nyToday 1.9->1.8, dt 1.3->1.4, drwGeo 0.2->0.0, mdWlRow 0.8->0.9, drwKey 0.4->0.3, mdTopTick 0.1->0.0, (anon) 0.4->0.3, wtSheen 0.1->0.2
+ other main  {'(program)': 44.3, '(idle)': 3088.0, 'lwc/other: native/harness': 1.1, '(garbage collector)': 0.0}
+ other final {'(program)': 45.7, '(idle)': 3086.7, 'lwc/other: native/harness': 1.4, 'lwc/other: lwc': 0.0}
