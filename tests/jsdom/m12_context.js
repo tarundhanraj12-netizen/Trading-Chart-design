@@ -32,7 +32,7 @@ const HTML=fs.readFileSync(APP,"utf8"),BHTML=fs.readFileSync(BASE,"utf8");
 const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,"fixture.json"),"utf8"));
 const NOW=Date.parse(FIX.now);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-/* CI3 (T-56): the chart legend's symbol name is a button (class mdsn, same look). These byte compares are about the overlays and the page around it, so the candidate side is read with that button written back as its text; ci3_symbol_search.js tests the button itself. */
+/* CI3 (T-58): the chart legend's symbol name is a button (class mdsn, same look). These byte compares are about the overlays and the page around it, so the candidate side is read with that button written back as its text; ci3_symbol_search.js tests the button itself. */
 const NBTN=h=>String(h).replace(/<button type="button" class="mdsn"[^>]*>([^<]*)<\/button>/g,"$1");
 let CUR=null;process.on("unhandledRejection",e=>{if(CUR)CUR("unhandledrejection",e)});process.on("uncaughtException",e=>{if(CUR)CUR("uncaught",e)});
 const T0=Date.parse("2026-12-14T14:00:00Z")/1000;

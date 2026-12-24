@@ -1053,7 +1053,7 @@ New SHA-256 of `app/market-desk.html`: `30a5b28b406ecf62a551e98b05400627c52f348d
 
 ## Integration: Chart interactions CI1–CI4 on main `81b89a8` (T-58, 23 Dec 2026)
 
-CI = chart interactions. The four milestones are **named, not numbered**: main kept taking milestone and decision numbers while they were built (M36 to M43 and T-50 to T-57: perps in every tab, the grouped Markets card, `mkName`, price history, every market from every tab). They were first built as M36 to M39 / T-50, then renumbered once (M38 to M41 / T-52); that numbering clashed again, so they are now CI1 shared pieces, CI2 chart menu, CI3 symbol search, CI4 drawing selection, decision **T-58** (main's T-50 to T-56 untouched; main's own files and markers keep their numbers). The patch scripts were applied to main's `app/market-desk.html` in the order CI1, CI2, CI3, CI4 (`--stack` for the last three). The four sections above were written on the older base `2770896e…`; their tables keep that base's SHAs and numbers. The final numbers are below.
+CI = chart interactions. The four milestones are **named, not numbered**: main kept taking milestone and decision numbers while they were built (M36 to M43 and T-50 to T-57: perps in every tab, the grouped Markets card, `mkName`, price history, every market from every tab). They were first built as M36 to M39 / T-50, then renumbered once (M38 to M41 / T-52); that numbering clashed again, so they are now CI1 shared pieces, CI2 chart menu, CI3 symbol search, CI4 drawing selection, decision **T-58** (main's T-50 to T-57 untouched; main's own files and markers keep their numbers). The patch scripts were applied to main's `app/market-desk.html` in the order CI1, CI2, CI3, CI4 (`--stack` for the last three). The four sections above were written on the older base `2770896e…`; their tables keep that base's SHAs and numbers. The final numbers are below.
 
 **SHA chain (`app/market-desk.html`)**
 
@@ -1061,9 +1061,11 @@ CI = chart interactions. The four milestones are **named, not numbered**: main k
 |---|---|---|
 | main `81b89a8` (M43) | | `77e941c59b5223c7b6f22ca2ac1858e4d45889356118179bb8e354d58d58781a` |
 | CI1 shared pieces | `design/build/ci1_shared.py` | `1be6129ed356ecf68af20fa21b5af96356813119ecd191bed25d9de11748ab6c` |
-| CI2 chart menu | `design/build/ci2_chart_menu.py` | `08c4a249028cb79512279dcdb3820e4cd319ff3bbe2a865475f95bc74a747fca` |
-| CI3 symbol search | `design/build/ci3_symbol_search.py --stack` | `9c27a72777d307afb4e7ea955e1ebb85fb5cc41643ad1679a21465c387331504` |
-| **CI4 drawing selection (final)** | `design/build/ci4_select.py --stack` | `a5325364929264bd11d52bc215aae496f53aff37028cae0c3e70db745e1e8bd6` |
+| CI2 chart menu | `design/build/ci2_chart_menu.py` | `2642c2433f27c51a0e5629c8ac485ddd08f32eb6d46e0b4bed8e89047a5e0f2e` |
+| CI3 symbol search | `design/build/ci3_symbol_search.py --stack` | `0e1d2f3746db2f89480b20c41e3368a102f5609ceb477f67ad14c239dfec2a4a` |
+| **CI4 drawing selection (final)** | `design/build/ci4_select.py --stack` | `2da15915d53c4b438bde9c9a5980062ceac4c43df561f9c52d94c04a45e6663d` |
+
+This table is the chain after the final-review fixes (24 Dec, below). Before them: CI2 `08c4a249…`, CI3 `9c27a727…`, final `a5325364…`; the results and benchmark further down that name `a5325364…` / `508edd44…` are from those builds.
 
 Each script refuses a second run; every exact-count replacement matched on main's file on the first try (no anchor of ours was touched by M38 to M43 of main). Frozen files unchanged before and after: `journal.html` `e371b8db…`, baselines `890332de…`, `304eec7d…`. Live feed, `mac-app/`, `marketdata/`, `local-app/`, Studies and Journal code: not touched.
 
@@ -1174,3 +1176,47 @@ Note on "seldrag": main has no edge handles, so its run drags a corner of the se
 **Known limits.** (1) After a drag, a stored point maps back to the screen within about ±1.9 px of the release pixel on the time axis (up to 3.2 px for a clone): Lightweight Charts 4.1.3's coordinate conversions are not exact inverses; the protected `lgX` workaround is not changed (DECISIONS T-58). (2) Alerts do not notify: they are stored price lines drawn on the chart. (3) Perps were not run in Chrome with real data: the Chrome tests stub the perps list in the server's own format. (4) Not tested: the actual Mac app, live cTrader data, live perps prices. (5) A watched zone or alert on a perp still gets no notification (the monitor reads cTrader prices only, T-49). (6) main's own "cTrader CFD" caption in the asset menu and the Context card is left as main has it.
 
 **Evidence level:** browser test (test data) and jsdom (test data). Nothing here is an actual-Mac result.
+
+### Final-review fixes (24 Dec 2026)
+
+All in `design/build/ci2_chart_menu.py` / `.js`; CI1, CI3 and CI4 are unchanged. Rebuilt from `81b89a8` with the four scripts; the committed app equals that output. No `BASE` pin changed (they hold the CI1-only SHA, and CI1 did not change).
+
+1. **Chart templates could delete drawing templates (high).** A template now stores, and loads, only the chart-appearance keys `ict`, `zones`, `posFill` (the Layers tab's strength sliders). Load merges them into the current settings; a slider the template left at the standard goes back to the standard. `drwTpl`, `alerts`, `chartTpl`, `drw` (defaults for new drawings, a drawing setting) and any other key are untouched, including when an older template holds them. ICT ticks and layer switches are saved and loaded as before.
+2. **A planned order was not in the Positions tab until the next re-render.** No panel-only refresh existed (only `render()`), so `exBpLive()` rewrites the bottom panel alone and keeps its collapse button and scroll. Called after placing from the menu / Add order, after delete and after undo. **Main's risk reward tool had the same gap**; the same call at the end of its placing gesture fixes it.
+3. **Raw perp codes** in the Trades and Journal tabs and the News tab's empty message now go through `mkName` (Positions already did; Plan already did).
+4. **Alert lines during a drag:** when the price-scale key changes mid-drag (a live tick rescales), the built lines are moved with their transforms; nothing is rebuilt. The locked vertical line still waits for the end of the drag.
+
+| Check (test data) | Result | Level |
+|---|---|---|
+| `ci2_chart_menu` (new: F1–F7 templates, B0–B6 panel, Z4–Z6 codes, A18–A21 rescale) | 182/182 | jsdom |
+| the new checks against the previous build `a5325364…` | fail (F2 crashes the run; with F removed, B1–B5, Z4, Z5, A19, A20 fail) | jsdom negative control |
+| `ci1_shared` / `ci3_symbol_search` / `ci4_drawing_select` | 157/157, 98/98, 250/250 | jsdom |
+| `ci1_browser` / `ci2_browser` / `ci3_browser` / `ci4_browser` | 16/16, 46/46, 25/25, 60/60 | headless Chrome |
+| m28_rr / m35_perps / m38_watchlist / m39_no_codes | 33/33, 34/34, 29/29, 2/2 | jsdom |
+| m14 / m10d / m11 / m12 | 14/16, 113/123, 68/74, 63/82; the same failing checks as main | jsdom |
+| `csslint` vs main | PASS | jsdom |
+| `run_all.sh` | compare 28 fail / 23 warn / 1 review, identical line for line to the previous build `a5325364…` on the same reference; main: 27, the one extra being `exec.main.html` (the legend's symbol button, CI3). csslint PASS, calendar 248/248. The count differs from the 37 above because this run's reference was rendered from the M11 build `ff0a7bc6…`; the earlier reference was not kept | jsdom |
+| Actual Mac, live cTrader, live perp prices | not tested | - |
+
+
+**Lag benchmark on `2da15915…`** (9 alternating runs vs main `81b89a8`, this Mac, headless Chrome, test data). **The plain run passes. The run with 5 alerts and a locked vertical line does NOT pass.** The machine was not quiet: Spotlight and other macOS indexing and a user background program were running (load average 2.4 to 4).
+
+| Run | plain | with alerts | File (`docs/market-desk/ci4/final/`) |
+|---|---|---|---|
+| 1 (final vs main) | FAIL: crosshair script 84.2 → 102.0 ms | FAIL: seldrag script 188.6 → 213.6 ms (+13 %) | `bench-compare-run1.txt`, `bench-alerts-compare-run1.txt` |
+| 2 (final vs main, quieter start) | **PASS** | **FAIL**: seldrag script 208.2 → 231.5 ms (+11 %), idle 16.0 → 18.9 ms | `bench-compare.txt`, `bench-alerts-compare.txt` |
+| previous build `a5325364…` vs final, alerts | | FAIL: seldrag 251.9 → 282.3 ms (+12 %) | `bench-alerts-ab-vs-a5325364.txt` |
+| main vs previous build `a5325364…`, alerts (none of these fixes) | | FAIL: zoom 22.6 → 26.0 ms, idle 16.1 → 18.3 ms (seldrag +9 %) | `bench-alerts-a5325364-vs-main.txt` |
+
+p95 frame time is 16.7 to 16.8 ms and the long-task count equals main's in every run. In the last run of each pair above:
+
+| Scenario (script ms, main → final) | plain (run 2) | with alerts (run 2) |
+|---|---|---|
+| crosshair | 94.6 → 101.8 | 78.4 → 81.3 |
+| pan | 367.6 → 377.0 | 302.8 → 322.7 |
+| zoom | 26.0 → 26.3 | 24.7 → 25.1 |
+| drag | 277.6 → 271.8 | 231.1 → 222.0 |
+| seldrag | 240.4 → 256.3 | 208.2 → **231.5** |
+| idle | 18.6 → 20.6 | 16.0 → **18.9** |
+
+What is known about these fixes: an instrumented run shows the new mid-drag transform executes 0 times in the benchmark (the price scale does not change there); what does run is one string split per drag frame, measured at 0.8 µs. So the fixes do not explain a 20 to 30 ms difference. Not established: whether the with-alerts seldrag overhead against main (+9 to +13 % in today's runs, +8.6 % in the 508edd44 run) is above the threshold or noise. It needs a re-run on an idle machine. The 508edd44 files are kept as `bench-*-508edd44.*`.

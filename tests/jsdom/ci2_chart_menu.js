@@ -7,6 +7,7 @@
 //  V  vertical cursor line: lock / unlock, per symbol, localStorage mdVLock, reload
 //  T  table view: visible candles only, newest first, formatted, windowed (2,000 rows -> <= 60 in the page)
 //  R  object tree: Drawings tab with show / hide, lock, delete per row, hidden stay listed; undo; Reset, Copy, Settings, Remove indicators (+ undo), templates (save / load / delete)
+//  F / B / Z4 / A18  final review: templates keep drawing templates; the bottom panel is current at once; no raw code in its Trades / Journal / News tabs; alert lines follow a rescale during a drag
 //  N  no order / network: nothing is fetched, no broker, only positions / settings writes
 "use strict";
 const fs=require("fs");const {open,suite}=require("./lite.js");
@@ -37,8 +38,15 @@ const near=(a,b,t)=>Math.abs(a-b)<=(t||1e-9);
   {const cs=HTML.indexOf("/* MARKET DESK CI2 (T-58): chart menu forms"),ce=HTML.indexOf("/* MD SLOT CI2 CSS */"),js=HTML.indexOf("/* MARKET DESK CI2 (T-58): the Chart tab's right-click menu"),je=HTML.indexOf("/* MD SLOT CI2 JS */");
     ok(cs>0&&ce>cs&&js>0&&je>js,"S1 one CI2 CSS chunk and one CI2 JS chunk, each just above its slot comment",[cs,ce,js,je]);
     const css=HTML.slice(cs,ce),code=HTML.slice(js,je);let u=HTML.slice(0,cs)+HTML.slice(ce,js)+HTML.slice(je);
-    const PX1='<td class="sy">\'+esc(mkName(s))+\'</td><td class="\'+(lg?"up":"dn")',PX0=PX1.replace("esc(mkName(s))","esc(s)");ok(u.split(PX1).length===2,"S1b the one edit outside the slots: the bottom panel Positions table's symbol cell goes through mkName (T-53)");u=u.replace(PX1,PX0);
-    ok(u===BHTML,"S2 the build minus the two CI2 chunks, and that one cell edit, is the base (CI1) byte for byte",[u.length,BHTML.length]);
+    const BPH='return h+\'<div class="ebb" role="tabpanel">\'+body+\'</div>\'}\n',LIVE=/function exBpLive\(\)\{.*\/\* MARKET DESK CI2 \*\/\n/;
+    const EDITS=[['<td class="sy">\'+esc(mkName(s))+\'</td><td class="\'+(lg?"up":"dn")','<td class="sy">\'+esc(s)+\'</td><td class="\'+(lg?"up":"dn")',1,"Positions symbol cell"],
+      ['<td class="sy">\'+esc(mkName(t.asset||""))+\'</td>','<td class="sy">\'+esc(t.asset||"")+\'</td>',2,"Trades and Journal symbol cells"],
+      ['"No medium or high releases for "+mkName(a)+" this week"','"No medium or high releases for "+a+" this week"',1,"News empty message"],
+      ['drwBar(H);drwRender(H,true);exBpLive();return}','drwBar(H);drwRender(H,true);return}',1,"refresh after the risk reward tool's placing gesture"],
+      ['if(dkIsPos(o))exBpLive();','',1,"refresh after a position is deleted"]];
+    for(const [now,was,n,what] of EDITS){ok(u.split(now).length===n+1,"S1b edit outside the slots: "+what+" ("+n+")",u.split(now).length-1);u=u.split(now).join(was)}
+    ok(LIVE.test(u)&&u.includes(BPH),"S1c one exBpLive() after exBpHtml()");u=u.replace(LIVE,"");
+    ok(u===BHTML,"S2 the build minus the two CI2 chunks, and those reviewed edits, is the base (CI1) byte for byte",[u.length,BHTML.length]);
     const rules=css.replace(/\/\*[\s\S]*?\*\//g,"").split("}").map(x=>x.trim()).filter(Boolean).map(x=>x.split("{")[0].trim());
     ok(rules.length>10&&rules.every(sel=>sel.split(",").every(x=>/^\.mddlg(?![\w-])/.test(x.trim()))),"S3 every CI2 CSS rule is rooted at .mddlg ("+rules.length+")",rules.filter(sel=>!sel.split(",").every(x=>/^\.mddlg(?![\w-])/.test(x.trim()))));
     ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css.replace(/\/\*[\s\S]*?\*\//g,"")),"S4 no colour literal in the CI2 CSS");
@@ -234,4 +242,51 @@ const near=(a,b,t)=>Math.abs(a-b)<=(t||1e-9);
     P.cm(500,150);kd(P,{key:"ArrowDown",code:"ArrowDown"});kd(P,{key:"ArrowDown",code:"ArrowDown"});ok(P.$("#mdLayer .mdi.mdon .mdlb").textContent==="Copy price 1.10500","R26 arrow keys move over items (separators skipped)",P.$("#mdLayer .mdi.mdon .mdlb").textContent);kd(P,{key:"Enter",code:"Enter"});await sleep(20);ok(P.clip.includes("1.10500")&&!P.ev("mdMenu.isOpen()"),"R27 Enter runs it");
     P.cm(500,150);kd(P,{key:"Escape",code:"Escape"});ok(!P.ev("mdMenu.isOpen()"),"R28 Esc closes the menu");
     ok(P.net.length===0,"N3 no fetch / XHR across the whole menu",P.net);ok(P.errs.length===0,"R29 0 page errors",P.errs);P.close()}
+  /* ---------- F final review: templates keep what is not chart appearance ---------- */
+  {const legacy={ict:.3,drw:{rect:{lo:.5}},drwTpl:{rect:{Ghost:{color:"#000000"}}},alerts:[{id:"old",sym:"EURUSD",price:1.01,label:"old",did:null,at:1}],chartTpl:{Stale:{chs:{}}},future:"old"};
+    const P=await page({open:{mutDb:s=>{s["settings/chart"]={chartTpl:{Legacy:{chs:legacy,ict:{},lay:{}}},drw:{rect:{lo:.7}},future:"now"}}}});await sleep(30);
+    const j=c=>P.ev("JSON.stringify("+c+")"),st=()=>P.store()["settings/chart"];
+    P.ev("CHS.ict=.6;CHS.zones=.8");P.ev("mdTplSave('Clean')");await sleep(20);
+    ok(JSON.stringify(Object.keys(JSON.parse(j("CHS.chartTpl.Clean.chs"))).sort())==='["ict","zones"]',"F1 a template stores only chart-appearance keys (ict, zones, posFill)",j("CHS.chartTpl.Clean.chs"));
+    if(P.ev("typeof md39TplSave")==="function")P.ev("md39TplSave(DRW.hosts.ex,{type:'rect',color:'#f23645',lw:3},'Supply')");else P.ev("CHS.drwTpl={rect:{Supply:{color:'#f23645',lw:3}}};1");
+    P.ev("MDX.addAlert({sym:'EURUSD',price:1.09,label:'keep'});CHS.ict=.2;CHS.posFill=.9;mdTplSave('Other');1");await sleep(20);
+    P.ev("mdTplLoad('Clean')");await sleep(30);
+    ok(P.ev("!!(CHS.drwTpl&&CHS.drwTpl.rect.Supply)")&&!!st().drwTpl&&!!st().drwTpl.rect.Supply,"F2 save chart tpl, save drawing tpl, load chart tpl: the drawing template is kept in memory and in settings/chart",[j("CHS.drwTpl"),st().drwTpl]);
+    ok(P.ev("CHS.ict")===.6&&P.ev("CHS.zones")===.8&&P.ev("CHS.posFill===undefined")&&st().ict===.6&&st().posFill===undefined,"F3 the appearance keys are merged in; a slider the template left standard is standard again",j("CHS"));
+    ok(P.ev("CHS.alerts.length")===1&&j("CHS.drw")==='{"rect":{"lo":0.7}}'&&P.ev("CHS.future")==="now"&&st().future==="now"&&!!st().chartTpl.Other,"F4 alerts, drawing defaults, the other templates and an unknown key are untouched",j("CHS"));
+    P.ev("delete CHS.drwTpl.rect.Supply;1");P.ev("mdTplLoad('Other')");await sleep(30);P.ev("mdTplLoad('Clean')");await sleep(30);
+    ok(!P.ev("!!(CHS.drwTpl&&CHS.drwTpl.rect&&CHS.drwTpl.rect.Supply)")&&!(st().drwTpl&&st().drwTpl.rect&&st().drwTpl.rect.Supply),"F5 delete the drawing template, load older chart templates: it is not resurrected",st().drwTpl);
+    P.ev("mdTplLoad('Legacy')");await sleep(30);
+    ok(P.ev("CHS.ict")===.3&&!P.ev("!!(CHS.drwTpl&&CHS.drwTpl.rect&&CHS.drwTpl.rect.Ghost)")&&P.ev("CHS.alerts.length")===1&&P.ev("CHS.alerts[0].label")==="keep"&&P.ev("!CHS.chartTpl.Stale&&!!CHS.chartTpl.Clean")&&P.ev("CHS.future")==="now"&&j("CHS.drw")==='{"rect":{"lo":0.7}}'&&!(st().drwTpl&&st().drwTpl.rect.Ghost),"F6 a template saved by the old build (drwTpl, alerts, chartTpl, drw inside) loads its appearance keys only",j("CHS"));
+    ok(P.errs.length===0,"F7 0 page errors",P.errs);P.close()}
+  /* ---------- B final review: the bottom panel shows a position at once. Every check is synchronous, right after the action (the fake db replays every subscription after a write, so a full render follows on the next microtask and would hide the gap; the real app's positions listener does not render the Chart tab), and the section and its collapse button are the same nodes (a panel-only refresh, no render()) ---------- */
+  {const P=await page();const w=P.w;await sleep(800);await P.settle();/* a perp without candles: a planned order stays open (nodata), so the Positions tab lists it (on a synthetic price file it could count as closed) */P.ev(FAKE);P.ev("PV.by['HL:BTC']={id:'HL:BTC',coin:'BTC',name:'BTC',group:'Crypto'};EX.sym='HL:BTC';DRW.hosts.ex.key='';1");
+    const rows=()=>P.$$("#main .exbp td.sy").map(t=>t.textContent).filter(x=>x==="BTC-PERP"),total=()=>+((P.$('#main .exbp [data-exbt="pos"] i')||{textContent:"0"}).textContent),open0=total();
+    const act=async fn=>{await P.settle();P.ev(FAKE);P.ev("DRW.hosts.ex.key=''");const sec=P.$("#main .exbp"),btn=sec.querySelector(".exbx");fn();return{rows:rows(),n:total()-open0,same:P.$("#main .exbp")===sec&&sec.querySelector(".exbx")===btn}};
+    const listed=r=>r.rows.length===1&&r.n===1&&r.same,gone=r=>r.rows.length===0&&r.n===0&&r.same,click=el=>el.dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
+    ok(rows().length===0,"B0 nothing open on this market at the start",rows());
+    let r=await act(()=>{P.cm(500,150);click(P.row("Sell 1"))});ok(listed(r),"B1 a planned order from the menu is in the Positions tab at once",r);
+    r=await act(()=>{kd(P,{key:"z",code:"KeyZ",metaKey:true})});ok(gone(r),"B2 \u2318Z: the row goes at once",r);
+    await P.settle();P.ev(FAKE);P.cm(500,150);await P.pick("Add order");const f=P.$(".mddlg form");f.querySelector('[data-mdf="buy"]').click();f.querySelector('[data-mdf="sl"]').value="1.00";f.querySelector('[data-mdf="tp"]').value="1.50";
+    r=await act(()=>{f.dispatchEvent(new w.Event("submit",{bubbles:true,cancelable:true}))});ok(listed(r),"B3 the Add order dialog's order too",r);
+    r=await act(()=>{P.ev("drwDelete(DRW.hosts.ex)")});ok(gone(r),"B4 deleting it: the row goes at once",r);
+    const pe=(type,x,y,t)=>t.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0}));
+    r=await act(()=>{P.ev("drwTool(DRW.hosts.ex,'long')");pe("pointerdown",500,250,P.ev("DRW.hosts.ex.svg"));pe("pointerup",500,250,w)});ok(listed(r),"B5 the risk reward tool's own click placement (same gap in main): listed at once",r);
+    await sleep(60);ok(P.errs.length===0,"B6 0 page errors",P.errs);P.close()}
+  /* ---------- Z4 final review: no raw code in the Trades, Journal and News tabs ---------- */
+  {const P=await page({open:{mutFiles:f=>{for(const k of Object.keys(f))if(/calendar|news|events/i.test(k))f[k]=String(f[k]).split("\n")[0]+"\n"}}});P.ev("PV.by['HL:BTC']={id:'HL:BTC',coin:'BTC',name:'BTC',group:'Crypto'};EX.sym='HL:BTC';DK.data['HL:BTC']=Object.assign({},DK.data.EURUSD);1");
+    const day=new P.w.Date(P.w.Date.now()).toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+    P.ev("(function(){const d="+JSON.stringify(day)+",x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));const wk=x.toISOString().slice(0,10);S.trades.push({id:'t1',week:wk,date:d,time:'03:00',asset:'HL:BTC',side:'long',note:'n',r:'1'});return 1})()");
+    const tab=async k=>{P.$('#main .exbp [data-exbt="'+k+'"]').click();await sleep(60);return P.$("#main .exbp").textContent};
+    for(const [k,label] of [["trd","Trades"],["jnl","Journal"]]){const t=await tab(k),c=P.$$("#main .exbp td.sy").map(x=>x.textContent);ok(c.includes("BTC-PERP")&&!/HL:/.test(t),"Z4 "+label+" tab: a perp trade reads BTC-PERP, no HL:",[c,t.slice(0,200)])}
+    let t=await tab("nws");await sleep(200);t=P.$("#main .exbp").textContent;ok(/No medium or high releases for BTC-PERP this week/.test(t)&&!/HL:/.test(t),"Z5 News tab's empty message names the market, not the id",t.slice(0,300));
+    ok(P.errs.length===0,"Z6 0 page errors",P.errs);P.close()}
+  /* ---------- A18 final review: a price-scale change during a drawing drag still moves the alert lines ---------- */
+  {const P=await page();P.ev("MDX.addAlert({sym:'EURUSD',price:1.105});1");const g=()=>P.$(".mdov .mdal"),y=()=>+/translate\(0 ([-\d.e]+)\)/.exec(g().getAttribute("transform"))[1],n0=g(),y0=y();
+    ok(near(y0,(1.11-1.105)*20000,1e-6),"A18 before: the line at its price",y0);
+    for(const what of ["drag","draft","place"]){P.ev("(function(){const H=DRW.hosts.ex;H."+what+"="+(what==="draft"?"{type:'rect',id:'tmp',t1:EX.bars[100].time,p1:1.09,t2:EX.bars[110].time,p2:1.095,color:'#2962ff',text:''}":"{id:'none',k:'m',moved:false}")+";EX.series.priceToCoordinate=p=>(1.12-p)*10000;DRW.ver++;MDX.ci2.soft();return 1})()");
+      ok(g()===n0&&near(y(),(1.12-1.105)*10000,1e-6),"A19 rescale during "+what+": the line moves to the new y, the same node (no rebuild)",[y(),(1.12-1.105)*10000]);
+      P.ev("(function(){const H=DRW.hosts.ex;H."+what+"=null;EX.series.priceToCoordinate=p=>(1.11-p)*20000;DRW.ver++;MDX.ci2.soft();return 1})()");ok(g()===n0&&near(y(),y0,1e-6),"A19b back after "+what,y())}
+    P.ev("(function(){const H=DRW.hosts.ex;H.drag={id:'none',k:'m'};EX.series.priceToCoordinate=p=>(2-p)*20000;DRW.ver++;MDX.ci2.soft();return 1})()");ok(g().getAttribute("display")==="none","A20 rescaled off the plot during a drag: the line is hidden");
+    ok(P.errs.length===0,"A21 0 page errors",P.errs);P.close()}
   end()})().catch(e=>{console.log("CRASH",e&&e.stack||e);process.exit(1)});

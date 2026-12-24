@@ -9,7 +9,7 @@ let mdVLc=(()=>{try{const v=JSON.parse(localStorage.getItem("mdVLock")||"{}");re
 const mdPress=(el,on)=>{el.setAttribute("aria-pressed",on?"true":"false");el.classList.toggle("on",!!on)};
 /* ---- undo for the things the position / drawing history does not hold (alerts, Remove indicators): one entry on the same stack, ⌘Z pops it ---- */
 function mdUndoPush(fn){DK.hist.push({id:"__md",kind:null,before:null,mdRestore:fn});if(DK.hist.length>80)DK.hist.shift()}
-const mdUndo0=dkUndo;dkUndo=function(){const h=DK.hist[DK.hist.length-1];if(h&&h.mdRestore){DK.hist.pop();try{h.mdRestore()}catch(e){}dkUndoMsg("Undone");return}return mdUndo0.apply(this,arguments)};
+const mdUndo0=dkUndo;dkUndo=function(){const h=DK.hist[DK.hist.length-1];if(h&&h.mdRestore){DK.hist.pop();try{h.mdRestore()}catch(e){}dkUndoMsg("Undone");return}const r=mdUndo0.apply(this,arguments);exBpLive();return r};
 /* ---- the cursor: price and bar under the last crosshair point (plot only); else the last close ---- */
 function mdCur(){const H=DRW.hosts.ex;if(!H||!H.a.ok()||!EX.series)return null;let p=null,x=null;
   if(mdCpt&&mdCpt.x>=0&&mdCpt.y>=0&&mdCpt.x<(EX.w||1e9)&&mdCpt.y<(EX.h||1e9)){try{const v=EX.series.coordinateToPrice(mdCpt.y);if(v!=null&&isFinite(v)){p=dkRd(EX.sym,v);x=mdCpt.x}}catch(e){}}
@@ -50,7 +50,9 @@ function mdOvDraw(H,force){const ch=EX.chart;if(ch&&mdChFor!==ch){mdChFor=ch;mdC
      12 DRW.ver (every drawing change), 13 DRW.hide, then selection / tool / draft / hover (every drag frame). The alert lines are built once per set of alerts, width and height (ks); a price-scale change (pan, zoom, new
      candle) only moves them with one transform each (kp); the locked vertical line follows the time range (kv). None of it depends on the drawings. */
   /* while a drawing is being drawn or dragged the chart cannot pan or zoom, so nothing this overlay draws can have moved: skip the key work on those frames (the next render after the drag ends compares as usual) */
-  if(!force&&(H.drag||H.draft||H.place)&&mdOv&&mdOv.parentNode===EX.box&&mdOv.__g&&mdOvK)return;
+  /* The price scale can still move then (a live tick rescales it), so the alert lines keep their one cheap job: when the price-scale key changed, move them (transforms only, nothing rebuilt). */
+  if(!force&&(H.drag||H.draft||H.place)&&mdOv&&mdOv.parentNode===EX.box&&mdOv.__g&&mdOvK){if(al.length){const f=String(H.key).split("|",12),p=f.slice(4,6).join("|")+"|"+f.slice(9,12).join("|");
+      if(p!==mdOvKp){const G=drwGeo(H);if(G){mdOvKp=p;mdOvY(mdOv,G,al.filter(a=>a.sym===G.sym))}}}return}
   const gk=String(H.key).split("|"),cm="|"+gk[13]+"|"+(H.tool?1:0)+(EX.rpPick?1:0)+"|"+mdAV+"|"+EX.sym,ks=gk[0]+"|"+gk[1]+cm,kp=gk.slice(4,6).join("|")+"|"+gk.slice(9,12).join("|"),kv=gk.slice(0,12).join("|")+cm+"|"+vl;
   if(!force&&ks===mdOvK&&kp===mdOvKp&&kv===mdOvKv&&mdOv&&mdOv.parentNode===EX.box)return;
   const G=drwGeo(H),el=mdOvEl();if(!el)return;if(!G){el.innerHTML="";el.__g=null;mdOvK=mdOvKv=mdOvKp="";return}
@@ -69,7 +71,9 @@ function mdOvDraw(H,force){const ch=EX.chart;if(ch&&mdChFor!==ch){mdChFor=ch;mdC
         '<path transform="translate('+(x0+5)+',-8)" d="'+mdIcons.bell+'" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--acc)"/>'+
         '<text x="'+(x0+24)+'" y="4" font-size="12" style="fill:var(--ink)">'+esc(lb)+'</text><title>Alert'+(a.label?": "+esc(a.label):"")+' \u00b7 click to edit or remove</title></g></g>'}
     el.__g[1].innerHTML=s}
-  if(built||force||kp!==mdOvKp){mdOvKp=kp;const gs=el.__g[1].children;for(let n=0;n<gs.length&&n<A.length;n++){const y=G.Y(+A[n].price),g=gs[n];if(y==null||y<-2||y>Hh+2){if(g.getAttribute("display")!=="none")g.setAttribute("display","none")}else{if(g.hasAttribute("display"))g.removeAttribute("display");g.setAttribute("transform","translate(0 "+y+")")}}}}
+  if(built||force||kp!==mdOvKp){mdOvKp=kp;mdOvY(el,G,A)}}
+/* puts each built alert line on its price (or hides it when off the plot); A = this symbol's alerts in the order they were built */
+function mdOvY(el,G,A){const gs=el.__g[1].children,Hh=G.H;for(let n=0;n<gs.length&&n<A.length;n++){const y=G.Y(+A[n].price),g=gs[n];if(y==null||y<-2||y>Hh+2){if(g.getAttribute("display")!=="none")g.setAttribute("display","none")}else{if(g.hasAttribute("display"))g.removeAttribute("display");g.setAttribute("transform","translate(0 "+y+")")}}}
 function mdOvClick(e){const t=e.target&&e.target.closest?e.target.closest("[data-aid]"):null;if(!t)return;const a=mdAlerts().find(x=>x.id===t.dataset.aid);if(!a)return;e.preventDefault();e.stopPropagation();mdAlertMenu(a,e.clientX,e.clientY)}
 function mdAlertMenu(a,x,y){mdMenu.open({x,y,owner:"alert",items:[
   {id:"edit",label:"Edit alert\u2026",icon:"bell",act:()=>mdAlertDlg({id:a.id,price:a.price,label:a.label,did:a.did})},
@@ -79,7 +83,7 @@ function mdPlace(dir,o,at){const H=DRW.hosts.ex;if(!H||!H.a.ok()||H.tool||H.draf
   const entry=dkRd(sym,o.entry);let sl=o.sl,tp=o.tp;
   if(sl==null||tp==null){const r=1.5*drwAtr(G);if(!(r>0)){toast("No candles to size the stop from");return null}if(sl==null)sl=dkRd(sym,entry-dir*r);if(tp==null)tp=dkRd(sym,entry+dir*2*r)}
   const t0=at&&at.x!=null?G.T(at.x,true):G.b[G.b.length-1].time,id=drwId("p");dkSnap(id);
-  dkPut({id,sym,dir,t:t0,week:dkWeekOf(t0),entry,sl:dkRd(sym,sl),tp:dkRd(sym,tp),rp:"",exitMode:"auto",exitPrice:"",setup:"",grade:"",mist:[],note:"",made:Date.now()});dkKeepRes(DK.pos[id]);drwSel(H,id);
+  dkPut({id,sym,dir,t:t0,week:dkWeekOf(t0),entry,sl:dkRd(sym,sl),tp:dkRd(sym,tp),rp:"",exitMode:"auto",exitPrice:"",setup:"",grade:"",mist:[],note:"",made:Date.now()});dkKeepRes(DK.pos[id]);drwSel(H,id);exBpLive();
   H.a.toast("Planned "+(dir>0?"long":"short")+" at "+exPxFmt(entry),true);return DK.pos[id]}
 function mdOrderDlg(price,at){const st=Math.pow(10,-dkDec(EX.sym));let dir=0;
   const pre='<div class="mdfs" role="group" aria-label="Side"><button type="button" class="btn sm" data-mdf="buy" aria-pressed="false">Buy</button><button type="button" class="btn sm" data-mdf="sell" aria-pressed="false">Sell</button></div>';
@@ -128,11 +132,13 @@ main.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[d
   else if(k==="lock"&&H){const o=dkFind(id);if(o)drwPatch(H,id,x=>{if(x.lock)delete x.lock;else x.lock=true},o.lock?"Drawing unlocked":"Drawing locked");exDrwLive(true)}
   else if(k==="adl"){mdAlertRemove(id)}
   else if(k==="aed"){const a=mdAlerts().find(x=>x.id===id);if(a)mdAlertDlg({id:a.id,price:a.price,label:a.label,did:a.did})}});
-/* ---- chart templates: settings/chart "chartTpl" {name:{chs,ict,lay}} ---- */
+/* ---- chart templates: settings/chart "chartTpl" {name:{chs,ict,lay}}. chs holds ONLY the chart-appearance keys of CHS: the Layers tab's strength sliders (exOpRow: ict, zones, posFill). Everything else in CHS (drw =
+   defaults for new drawings, drwTpl = drawing templates, alerts, chartTpl, anything added later) is not part of a template: load merges the listed keys into the current CHS and ignores any other key a saved template holds. ---- */
+const MD_TPL_KEYS=["ict","zones","posFill"];
 const mdTpl=()=>{const t=CHS&&typeof CHS==="object"?CHS.chartTpl:null;return t&&typeof t==="object"&&!Array.isArray(t)?t:{}};
-function mdTplSave(name){name=String(name||"").trim().slice(0,40);if(!name)return false;const chs=JSON.parse(JSON.stringify(CHS||{}));delete chs.alerts;delete chs.chartTpl;
+function mdTplSave(name){name=String(name||"").trim().slice(0,40);if(!name)return false;const chs={};for(const k of MD_TPL_KEYS)if(CHS&&CHS[k]!==undefined)chs[k]=JSON.parse(JSON.stringify(CHS[k]));
   const all=Object.assign({},mdTpl());all[name]={chs,ict:JSON.parse(JSON.stringify(ICTO)),lay:JSON.parse(JSON.stringify(EXLAY))};if(!CHS||typeof CHS!=="object")CHS={};CHS.chartTpl=all;chsSave();toast("Template "+name+" saved");return true}
-function mdTplLoad(name){const t=mdTpl()[name];if(!t)return false;const keep={alerts:CHS&&CHS.alerts,chartTpl:CHS&&CHS.chartTpl},nc=Object.assign({},JSON.parse(JSON.stringify(t.chs||{})));if(keep.alerts!==undefined)nc.alerts=keep.alerts;if(keep.chartTpl!==undefined)nc.chartTpl=keep.chartTpl;CHS=nc;chsSave();
+function mdTplLoad(name){const t=mdTpl()[name];if(!t)return false;if(!CHS||typeof CHS!=="object")CHS={};const src=t.chs&&typeof t.chs==="object"?t.chs:{};for(const k of MD_TPL_KEYS){if(src[k]!==undefined)CHS[k]=JSON.parse(JSON.stringify(src[k]));else delete CHS[k]}/* a slider the template left at the standard goes back to the standard */chsSave();
   ICTO=Object.assign({},ICT_DEF,t.ict||{});try{localStorage.setItem("sfpIct",JSON.stringify(ICTO))}catch(x){}ICTV=JSON.stringify(ICTO);
   Object.assign(EXLAY,EXL0,t.lay||{});exLaySave();EX.dk0="";DRW.ver++;mdAV++;try{exOverlay(true)}catch(x){}try{exIctSync()}catch(x){}render();toast("Template "+name+" loaded");return true}
 function mdTplDel(name){const all=Object.assign({},mdTpl());if(!all[name])return;delete all[name];CHS.chartTpl=all;chsSave();toast("Template "+name+" deleted")}

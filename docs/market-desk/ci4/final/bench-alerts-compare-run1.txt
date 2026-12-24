@@ -1,0 +1,21 @@
+base: main (77e941c5)   candidate: final (2da15915)   noise floor 2 ms, 10 %
+scenario   metric       base   cand   delta   verdict
+crosshair  p95 frame    16.7   16.7+    0.0   ok
+crosshair  script ms    75.3   78.4+    3.1   ok
+crosshair  long tasks      0      0           ok
+pan        p95 frame    16.7   16.7+    0.0   ok
+pan        script ms   288.8  296.1+    7.3   ok
+pan        long tasks      0      0           ok
+zoom       p95 frame    16.7   16.7+    0.0   ok
+zoom       script ms    17.8   19.2+    1.4   ok
+zoom       long tasks      0      0           ok
+drag       p95 frame    16.8   16.8+    0.0   ok
+drag       script ms   205.7  208.8+    3.1   ok
+drag       long tasks      1      1           ok
+seldrag    p95 frame    16.8   16.8+    0.0   ok
+seldrag    script ms   188.6  213.6+   25.1   FAIL (worse by >10% and >2 ms)
+seldrag    long tasks      0      0           ok
+idle       p95 frame    16.7   16.7+    0.0   ok
+idle       script ms    12.2   13.6+    1.4   ok
+idle       long tasks      0      0           ok
+COMPARE: FAIL (1)

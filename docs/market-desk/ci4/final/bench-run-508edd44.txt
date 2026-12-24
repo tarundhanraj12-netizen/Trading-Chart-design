@@ -1,0 +1,39 @@
+bench final 508edd44: 9 runs, 6000 bars, 60 drawings/positions
+  run 1 base: crosshair p95 16.8/script 95ms  pan p95 16.8/script 336ms  zoom p95 16.7/script 22ms  drag p95 16.7/script 274ms  seldrag p95 16.7/script 245ms  idle p95 16.7/script 19ms
+  run 2 cand: crosshair p95 16.8/script 98ms  pan p95 16.8/script 315ms  zoom p95 16.7/script 24ms  drag p95 16.7/script 239ms  seldrag p95 16.8/script 268ms  idle p95 16.8/script 16ms
+  run 3 cand: crosshair p95 16.7/script 100ms  pan p95 16.7/script 335ms  zoom p95 16.7/script 22ms  drag p95 16.8/script 305ms  seldrag p95 16.8/script 244ms  idle p95 16.7/script 16ms
+  run 3 base: crosshair p95 16.7/script 97ms  pan p95 16.7/script 316ms  zoom p95 16.7/script 25ms  drag p95 16.8/script 267ms  seldrag p95 16.8/script 241ms  idle p95 16.7/script 18ms
+  run 3 base: crosshair p95 16.7/script 100ms  pan p95 16.8/script 337ms  zoom p95 16.7/script 21ms  drag p95 16.8/script 228ms  seldrag p95 16.8/script 201ms  idle p95 16.8/script 16ms
+  run 4 cand: crosshair p95 16.8/script 72ms  pan p95 16.7/script 296ms  zoom p95 16.8/script 18ms  drag p95 16.8/script 206ms  seldrag p95 16.8/script 197ms  idle p95 16.7/script 12ms
+  run 5 cand: crosshair p95 16.7/script 67ms  pan p95 16.8/script 294ms  zoom p95 16.7/script 20ms  drag p95 16.8/script 214ms  seldrag p95 16.7/script 196ms  idle p95 16.8/script 12ms
+  run 5 base: crosshair p95 16.8/script 64ms  pan p95 16.7/script 289ms  zoom p95 16.7/script 18ms  drag p95 16.8/script 222ms  seldrag p95 16.8/script 209ms  idle p95 16.7/script 18ms
+  run 5 base: crosshair p95 16.7/script 86ms  pan p95 16.7/script 325ms  zoom p95 16.7/script 24ms  drag p95 16.8/script 220ms  seldrag p95 16.7/script 213ms  idle p95 16.7/script 18ms
+  run 6 cand: crosshair p95 16.7/script 92ms  pan p95 16.7/script 351ms  zoom p95 16.8/script 25ms  drag p95 16.8/script 278ms  seldrag p95 16.8/script 233ms  idle p95 16.7/script 20ms
+  run 7 cand: crosshair p95 16.8/script 92ms  pan p95 16.7/script 357ms  zoom p95 16.7/script 25ms  drag p95 16.7/script 277ms  seldrag p95 16.7/script 238ms  idle p95 16.8/script 18ms
+  run 7 base: crosshair p95 16.7/script 86ms  pan p95 16.8/script 355ms  zoom p95 16.7/script 25ms  drag p95 16.8/script 266ms  seldrag p95 16.8/script 221ms  idle p95 16.7/script 18ms
+  run 7 base: crosshair p95 16.7/script 93ms  pan p95 16.7/script 360ms  zoom p95 16.8/script 25ms  drag p95 16.8/script 261ms  seldrag p95 16.8/script 226ms  idle p95 16.8/script 16ms
+  run 8 cand: crosshair p95 16.7/script 98ms  pan p95 16.7/script 326ms  zoom p95 16.7/script 27ms  drag p95 16.8/script 243ms  seldrag p95 16.7/script 252ms  idle p95 16.8/script 18ms
+  run 9 cand: crosshair p95 16.7/script 93ms  pan p95 16.8/script 337ms  zoom p95 16.7/script 28ms  drag p95 16.8/script 283ms  seldrag p95 16.8/script 259ms  idle p95 16.8/script 17ms
+  run 9 base: crosshair p95 16.8/script 93ms  pan p95 16.7/script 336ms  zoom p95 16.7/script 26ms  drag p95 16.8/script 249ms  seldrag p95 16.8/script 234ms  idle p95 16.7/script 17ms
+  run 9 base: crosshair p95 16.7/script 88ms  pan p95 16.7/script 341ms  zoom p95 16.8/script 23ms  drag p95 16.7/script 233ms  seldrag p95 16.8/script 248ms  idle p95 16.7/script 19ms
+  run 10 cand: crosshair p95 16.8/script 94ms  pan p95 16.7/script 327ms  zoom p95 16.8/script 27ms  drag p95 16.7/script 259ms  seldrag p95 16.7/script 244ms  idle p95 16.7/script 18ms
+
+median of 9:
+scenario    p50    p95    max  frames  longtasks(n/ms)  script ms  task ms
+crosshair   16.7   16.7   16.8     355           0/0        93.1     372.5
+pan         16.7   16.7   16.8     129           0/0       326.7     737.6
+zoom        16.7   16.7   16.8     167           0/0        24.9      68.8
+drag        16.7   16.8   50.0     151          1/57       259.2     804.8
+seldrag     16.7   16.8   33.4     148           0/0       244.1     750.5
+idle        16.7   16.8   16.8     186           0/0        17.1      44.9
+written docs/market-desk/ci4/final/bench-final.json
+
+base median:
+scenario    p50    p95    max  frames  longtasks(n/ms)  script ms  task ms
+crosshair   16.7   16.7   16.8     357           0/0        92.8     371.4
+pan         16.7   16.7   16.8     129           0/0       336.4     743.5
+zoom        16.7   16.7   16.8     167           0/0        23.9      67.2
+drag        16.7   16.8   50.0     150          1/55       248.8     759.6
+seldrag     16.7   16.8   33.4     151           0/0       225.5     707.4
+idle        16.7   16.7   16.8     186           0/0        17.8      47.0
+written docs/market-desk/ci4/final/bench-main.json

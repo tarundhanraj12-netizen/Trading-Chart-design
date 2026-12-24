@@ -1,21 +1,21 @@
-base: main-alerts (77e941c5)   candidate: final-alerts (508edd44)   noise floor 2 ms, 10 %
+base: main (77e941c5)   candidate: final (2da15915)   noise floor 2 ms, 10 %
 scenario   metric       base   cand   delta   verdict
 crosshair  p95 frame    16.7   16.7+    0.0   ok
-crosshair  script ms    96.4   97.5+    1.1   ok
+crosshair  script ms    78.4   81.3+    2.9   ok
 crosshair  long tasks      0      0           ok
-pan        p95 frame    16.7   16.7+    0.0   ok
-pan        script ms   333.0  338.4+    5.4   ok
+pan        p95 frame    16.8   16.7   -0.1   ok
+pan        script ms   302.8  322.7+   19.9   ok
 pan        long tasks      0      0           ok
 zoom       p95 frame    16.7   16.7+    0.0   ok
-zoom       script ms    23.1   24.9+    1.8   ok
+zoom       script ms    24.7   25.1+    0.3   ok
 zoom       long tasks      0      0           ok
 drag       p95 frame    16.8   16.8+    0.0   ok
-drag       script ms   267.7  260.0   -7.7   ok
+drag       script ms   231.1  222.0   -9.1   ok
 drag       long tasks      1      1           ok
-seldrag    p95 frame    16.7   16.7+    0.0   ok
-seldrag    script ms   240.9  261.6+   20.7   ok
+seldrag    p95 frame    16.8   16.8+    0.0   ok
+seldrag    script ms   208.2  231.5+   23.3   FAIL (worse by >10% and >2 ms)
 seldrag    long tasks      0      0           ok
-idle       p95 frame    16.8   16.7   -0.1   ok
-idle       script ms    16.9   17.7+    0.8   ok
+idle       p95 frame    16.7   16.8+    0.1   ok
+idle       script ms    16.0   18.9+    2.9   FAIL (worse by >10% and >2 ms)
 idle       long tasks      0      0           ok
-COMPARE: PASS
+COMPARE: FAIL (2)
