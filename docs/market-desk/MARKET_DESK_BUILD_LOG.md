@@ -1220,3 +1220,37 @@ p95 frame time is 16.7 to 16.8 ms and the long-task count equals main's in every
 | idle | 18.6 → 20.6 | 16.0 → **18.9** |
 
 What is known about these fixes: an instrumented run shows the new mid-drag transform executes 0 times in the benchmark (the price scale does not change there); what does run is one string split per drag frame, measured at 0.8 µs. So the fixes do not explain a 20 to 30 ms difference. Not established: whether the with-alerts seldrag overhead against main (+9 to +13 % in today's runs, +8.6 % in the 508edd44 run) is above the threshold or noise. It needs a re-run on an idle machine. The 508edd44 files are kept as `bench-*-508edd44.*`.
+
+## CI perf (T-58): per-frame work while dragging with alerts
+
+Final `e5736309c36e7d841911bc92db003546868acf97ffe7489f5d123de4441717f7` (was `2da15915…`), rebuilt from main `81b89a8` through ci1, then ci2 / ci3 / ci4 `--stack`. Evidence: browser test (test data) on this Mac. Files: `docs/market-desk/ci4/final/perf/`.
+
+**Changed (`ci4_select.js`, `ci2_chart_menu.js`):**
+- Axis bands and labels are placed and sized by `transform` only (no `left` / `top` / `width` / `height` writes during a drag).
+- A label's text node is kept and its value changed. Replacing it inserted a node on every drag frame and invalidated the page's `.main:has(...)` rule (194 invalidations per scenario before, 0 after).
+- The alert / locked-line overlay wrapper returns after a few comparisons when the chart, alerts and lock are unchanged.
+- Three assertions that read the bands' `style.left / width / top / height` (`ci4_drawing_select` A1, A2; `ci4_browser` R2u) now read the same numbers from `transform`.
+
+**Not changed:** the rectangle's handles are still part of the drawing SVG that the engine rewrites with `innerHTML` on every drag frame (not "transform only"). A kept handle layer would need its own SVG and hit testing, or a re-append that still costs a style recalculation.
+
+**Profile (self time of CI1-CI4 functions, as a share of main's sampled script time for the same scenario; gate 5 %):**
+
+| Scenario | Before (`2da15915`) | After |
+|---|---|---|
+| seldrag, alerts + lock | 9.65 ms (4.0 %) | 11.65 ms (4.2 %) |
+| idle, alerts + lock | 1.43 ms (11.6 %) | 0.22 ms (1.2 %) |
+| seldrag, plain | not profiled | 9.07 ms (3.5 %) |
+| idle, plain | not profiled | 0.06 ms (0.4 %) |
+
+The seldrag shares come from different run sets (main 243 ms before, 279 ms after), so the two columns are not an A/B of each other: seldrag self time did not measurably fall. The figures also leave out the engine's `drwRender` (+5 to +17 ms against main across the profiles), which parses the 16 extra handle elements CI4 adds. Counting that as ours, seldrag is above 5 % (about 7 % in the plain profile).
+
+**Alternating bench (`--vs main`, 9 runs; load average 2.6 at the start, 3.6 at the end):**
+
+| Run | seldrag script ms, main → final | idle script ms | Verdict |
+|---|---|---|---|
+| plain | 242.4 → 275.3 (+13.6 %) | 16.4 → 17.2 | **FAIL** (1: seldrag script) |
+| alerts + lock | 243.7 → 218.6 (−10.3 %) | 16.8 → 16.1 | PASS |
+
+The plain failure is not passed off as noise: the plain profile also shows final slower (sampled script +13.8 ms, +5.3 %). The bench's +33 ms is larger than that, and single runs differ by −36 to +77 ms, so how much of it is noise is not known. **The lag gate is not met in full.**
+
+**Tests on `e5736309`:** ci1 157/157, ci2 182/182, ci3 98/98, ci4 250/250, m28_rr 33/33, m39_no_codes 2/2, csslint PASS (jsdom); ci1 16/16, ci2 46/46, ci3 25/25, ci4 60/60 browser (headless Chrome). Placement oracles 0.00 px. Frozen SHAs unchanged. Not tested: actual Mac, live cTrader; the m14 / m10d / m11 / m12 suites and `run_all.sh` were not re-run.

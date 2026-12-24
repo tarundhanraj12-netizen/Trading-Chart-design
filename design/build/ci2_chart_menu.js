@@ -39,7 +39,9 @@ function mdAlertDlg(o){const id=o.id,st=Math.pow(10,-dkDec(EX.sym));
     submit:v=>{const p=parseFloat(v.price);if(!isFinite(p)||p<=0)return"Enter a price for the alert.";if(id)mdAlertEdit(id,p,v.label);else MDX.addAlert({sym:EX.sym,price:p,label:v.label,did:o.did||null});return""}})}
 /* ---- the overlay: alert lines with a bell label at the right edge, and the locked vertical line; redrawn from the existing drawing render loop ---- */
 const mdWrapRender=drwRender;
-drwRender=function(H,force){mdWrapRender(H,force);if(H.id==="ex"){try{mdOvDraw(H,force)}catch(e){}}};
+/* this runs on every animation frame (the Chart tab's render loop), so it costs a few comparisons and nothing else while the chart, the alerts and the lock are unchanged */
+let mdSk,mdSa,mdSl,mdSp;
+drwRender=function(H,force){mdWrapRender(H,force);if(H.id!=="ex")return;const al=CHS.alerts;if(!force&&H.key===mdSk&&mdAV===mdSa&&al===mdSl&&EX.rpPick===mdSp&&EX.chart===mdChFor&&(!mdOv||mdOv.parentNode===EX.box))return;mdSk=H.key;mdSa=mdAV;mdSl=al;mdSp=EX.rpPick;try{mdOvDraw(H,force)}catch(e){}};
 function mdOvEl(){if(mdOv&&mdOv.parentNode===EX.box)return mdOv;if(!EX.box)return null;const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","mdov");
   s.style.cssText="position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;z-index:3;width:calc(100% - 60px);height:calc(100% - 28px)";
   s.addEventListener("click",mdOvClick);s.addEventListener("contextmenu",mdOvClick);EX.box.appendChild(s);mdOv=s;mdOvK=mdOvKv=mdOvKp="";return s}

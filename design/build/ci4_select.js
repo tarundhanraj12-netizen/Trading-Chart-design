@@ -30,24 +30,26 @@ function md39Box(G,o){const r=md39Range(o);let l=0,rr=G.W,t=0,b=G.H;
   if(r.p){const a=G.Y(r.p[1]),c=G.Y(r.p[0]);if(a==null||c==null)return null;t=a;b=c}return{l,r:rr,t,b,rg:r}}
 function md39Shown(o){if(!o||o.hid||DRW.hide)return false;if(Array.isArray(o.tfs)&&o.tfs.length&&o.tfs.indexOf(EX.tf)<0)return false;return true}
 /* ---------- axis highlights: DOM over the two LWC axes, inline styles only, made on the first selection ---------- */
-const md39Lbl="position:absolute;display:none;transform:translateX(-50%);z-index:6;pointer-events:none;box-sizing:border-box;height:18px;line-height:18px;padding:0 5px;border-radius:3px;font-size:11.5px;white-space:nowrap;background:var(--accf);color:var(--onacc);font-variant-numeric:tabular-nums";
-const md39Bnd="position:absolute;display:none;z-index:5;pointer-events:none;background:color-mix(in srgb,var(--acc) 30%,transparent)";
+/* everything sits at left 0 / top 0 and is moved (and, for the bands, stretched) by transform alone, so a drag never writes a layout property */
+const md39Lbl="position:absolute;left:0;top:0;display:none;z-index:6;pointer-events:none;box-sizing:border-box;height:18px;line-height:18px;padding:0 5px;border-radius:3px;font-size:11.5px;white-space:nowrap;background:var(--accf);color:var(--onacc);font-variant-numeric:tabular-nums";
+const md39Bnd="position:absolute;left:0;top:0;transform-origin:0 0;display:none;z-index:5;pointer-events:none;background:color-mix(in srgb,var(--acc) 30%,transparent)";
 function md39AxEls(H){if(H.mdAxE)return H.mdAxE;const p=H.svg.parentNode,mk=(n,css)=>{const e=document.createElement("div");e.className=n;e.style.cssText=css;e.setAttribute("aria-hidden","true");p.appendChild(e);return e};
-  return H.mdAxE={tb:mk("mdax mdaxt",md39Bnd),pb:mk("mdax mdaxp",md39Bnd),t1:mk("mdax",md39Lbl),t2:mk("mdax",md39Lbl),p1:mk("mdax",md39Lbl.replace("transform:translateX(-50%);","")),p2:mk("mdax",md39Lbl.replace("transform:translateX(-50%);",""))}}
+  return H.mdAxE={tb:mk("mdax mdaxt",md39Bnd+";width:1px;height:28px"),pb:mk("mdax mdaxp",md39Bnd+";width:60px;height:1px"),t1:mk("mdax",md39Lbl),t2:mk("mdax",md39Lbl),p1:mk("mdax",md39Lbl+";width:60px"),p2:mk("mdax",md39Lbl+";width:60px")}}
 /* a style or text write only when the value differs from the last one written (a drag redraws the axis highlight every frame; assigning the same style again still invalidates layout) */
 function md39Sp(e,k,v){const c=e.__s||(e.__s={});if(c[k]!==v){c[k]=v;e.style[k]=v}}
-function md39Tx(e,v){if(e.__t!==v){e.__t=v;e.textContent=v}}
+/* the text node is kept and its value changed: replacing it would insert a node, which invalidates the page's :has() rules on every drag frame */
+function md39Tx(e,v){if(e.__t!==v){e.__t=v;const n=e.firstChild;if(n)n.nodeValue=v;else e.textContent=v}}
 function md39AxHide(H){H.mdAx=false;const E=H.mdAxE;if(E)for(const k in E)md39Sp(E[k],"display","none")}
 function md39Date(t,intra){const d=new Date(t*1000),p=n=>String(n).padStart(2,"0");return WD[d.getUTCDay()]+" "+p(d.getUTCDate())+" "+MON[d.getUTCMonth()]+" '"+p(d.getUTCFullYear()%100)+(intra?" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()):"")}
 function mdAx(H,G){if(H.id!=="ex")return;const o=G&&H.sel&&DK.drw[H.sel];
   if(!o||!md39Shown(o)||(EX.rp&&G.b.length&&(md39Range(o).t||[0])[0]>G.b[G.b.length-1].time)||(EX.box&&EX.box.closest&&EX.box.closest(".exw2.focus"))){md39AxHide(H);if(H.mdSel&&H.bar&&o)H.bar.hidden=true;return}
-  if(H.mdSel&&H.bar&&H.bar.hidden)H.bar.hidden=false;const E=md39AxEls(H),B=md39Box(G,o);if(!B){md39AxHide(H);return}H.mdAx=true;const R=B.rg,W=G.W,Hh=G.H,intra=G.s<86400,AH=28,AW=60;
+  if(H.mdSel&&H.bar&&H.bar.hidden)H.bar.hidden=false;const E=md39AxEls(H),B=md39Box(G,o);if(!B){md39AxHide(H);return}H.mdAx=true;const R=B.rg,W=G.W,Hh=G.H,intra=G.s<86400,AW=60;
   const tb=E.tb,pb=E.pb,show=(e,v)=>md39Sp(e,"display",v?"block":"none");
-  if(R.t&&!(B.r<0||B.l>W)){const a=Math.max(0,B.l),b=Math.min(W,B.r);md39Sp(tb,"left",a+"px");md39Sp(tb,"width",Math.max(2,b-a)+"px");md39Sp(tb,"top",Hh+"px");md39Sp(tb,"height",AH+"px");show(tb,true);
-    const lab=(e,t,x)=>{if(x<-1||x>W+1){show(e,false);return}const tx=md39Date(t,intra);md39Tx(e,tx);const hw=(tx.length*6.9+12)/2;md39Sp(e,"left",Math.max(hw,Math.min(W+AW-hw,x))+"px");md39Sp(e,"top",Hh+4+"px");show(e,true)};
+  if(R.t&&!(B.r<0||B.l>W)){const a=Math.max(0,B.l),b=Math.min(W,B.r);md39Sp(tb,"transform","translate("+a+"px,"+Hh+"px) scaleX("+Math.max(2,b-a)+")");show(tb,true);
+    const lab=(e,t,x)=>{if(x<-1||x>W+1){show(e,false);return}const tx=md39Date(t,intra);md39Tx(e,tx);const hw=(tx.length*6.9+12)/2;md39Sp(e,"transform","translate("+Math.max(hw,Math.min(W+AW-hw,x))+"px,"+(Hh+4)+"px) translateX(-50%)");show(e,true)};
     lab(E.t1,R.t[0],G.X(R.t[0]));if(R.t[1]!==R.t[0])lab(E.t2,R.t[1],G.X(R.t[1]));else show(E.t2,false)}else{show(tb,false);show(E.t1,false);show(E.t2,false)}
-  if(R.p&&!(B.b<0||B.t>Hh)){const a=Math.max(0,B.t),b=Math.min(Hh,B.b);md39Sp(pb,"left",W+"px");md39Sp(pb,"width",AW+"px");md39Sp(pb,"top",a+"px");md39Sp(pb,"height",Math.max(2,b-a)+"px");show(pb,true);
-    const lab=(e,p,y)=>{if(y<-1||y>Hh+1){show(e,false);return}md39Tx(e,exPxFmt(p));md39Sp(e,"left",W+"px");md39Sp(e,"width",AW+"px");md39Sp(e,"top",Math.max(0,Math.min(Hh-18,y-9))+"px");show(e,true)};
+  if(R.p&&!(B.b<0||B.t>Hh)){const a=Math.max(0,B.t),b=Math.min(Hh,B.b);md39Sp(pb,"transform","translate("+W+"px,"+a+"px) scaleY("+Math.max(2,b-a)+")");show(pb,true);
+    const lab=(e,p,y)=>{if(y<-1||y>Hh+1){show(e,false);return}md39Tx(e,exPxFmt(p));md39Sp(e,"transform","translate("+W+"px,"+Math.max(0,Math.min(Hh-18,y-9))+"px)");show(e,true)};
     lab(E.p1,R.p[1],G.Y(R.p[1]));if(R.p[1]!==R.p[0])lab(E.p2,R.p[0],G.Y(R.p[0]));else show(E.p2,false)}else{show(pb,false);show(E.p1,false);show(E.p2,false)}}
 /* ---------- the floating toolbar (it is the engine's own selection bar element, switched to the .mdftb look for non-position drawings on the Chart tab) ---------- */
 const md39Sw=(lw,ls)=>'<svg viewBox="0 0 22 16" width="22" height="16" fill="none" stroke="currentColor" stroke-width="'+lw+'"'+(ls===1?' stroke-dasharray="5 3"':ls===2?' stroke-dasharray="1.2 3.2" stroke-linecap="round"':"")+' aria-hidden="true"><path d="M2 8h18"/></svg>';

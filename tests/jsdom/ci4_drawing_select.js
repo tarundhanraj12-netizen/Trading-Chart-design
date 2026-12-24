@@ -116,8 +116,10 @@ const ctx=(P,id,x,y)=>P.ev("MDX.drawingMenu({clientX:"+(x||300)+",clientY:"+(y||
   {const P=await world(),ax=()=>P.$$(".mdax"),vis=e=>e.style.display!=="none";
     ok(ax().length===0,"A0 nothing is created before the first selection");sel(P,"a");const e=ax();
     const t=e.find(x=>x.className==="mdax mdaxt"),p=e.find(x=>x.className==="mdax mdaxp"),L=e.filter(x=>x.className==="mdax");
-    ok(t&&vis(t)&&t.style.left==="0px"&&t.style.width==="160px"&&t.style.top==="640px"&&t.style.height==="28px","A1 time band over the time axis: x 0..160, the 28 px strip under the plot",[t&&t.style.cssText]);
-    ok(p&&vis(p)&&p.style.left==="1000px"&&p.style.width==="60px"&&Math.round(parseFloat(p.style.top))===220&&Math.round(parseFloat(p.style.height))===80,"A2 price band over the price axis: y 220..300, the 60 px strip right of the plot",[p&&p.style.cssText]);
+    /* the bands are placed by transform only (CI perf): left / top / length are read from translate(...) scaleX|Y(...), the other side is the fixed size */
+    const geom=e=>{const m=/^translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)(?: scale[XY]\(([\d.]+)\))?/.exec(e.style.transform)||[];return{x:+m[1],y:+m[2],n:+m[3]}},G1=t&&geom(t),G2=p&&geom(p);
+    ok(t&&vis(t)&&G1.x===0&&G1.n===160&&t.style.width==="1px"&&G1.y===640&&t.style.height==="28px","A1 time band over the time axis: x 0..160, the 28 px strip under the plot",[t&&t.style.cssText]);
+    ok(p&&vis(p)&&G2.x===1000&&p.style.width==="60px"&&Math.round(G2.y)===220&&Math.round(G2.n)===80&&p.style.height==="1px","A2 price band over the price axis: y 220..300, the 60 px strip right of the plot",[p&&p.style.cssText]);
     const txt=L.filter(vis).map(x=>x.textContent);ok(txt.length===4&&txt[0]==="Fri 11 Dec '26 01:00"&&txt[1]==="Fri 11 Dec '26 06:00","A3 start and end dates as the chart writes them (weekday, 2-digit day, month, '2-digit year, intraday time)",txt);
     ok(txt[2]===P.ev("exPxFmt(1.0990)")&&txt[3]===P.ev("exPxFmt(1.0950)"),"A4 top and bottom prices via exPxFmt",txt);
     ok(P.ev("md39Date(Date.UTC(2026,1,9)/1000,false)")==="Mon 09 Feb '26","A5 a daily date is 'Mon 09 Feb \\'26' (the screenshot's format)");
