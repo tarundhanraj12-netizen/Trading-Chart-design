@@ -18,6 +18,7 @@ Standard Python only: nothing to install. Files:
           ~/TradingCharts/data_live/<code>_<tf>_ET.csv          price history
           ~/TradingCharts/monitor/state.json, alerts.jsonl      the zone monitor
           ~/TradingCharts/forexfactory_calendar_ET.csv          the news calendar
+          perps (HL:...): Market Desk's own server while it's open, else marketdata/ reads the same public prices
           your journal, from Market Desk on 127.0.0.1:8765, or ~/Market Desk/data/journal-data.json when it's closed
   writes  watchzones/<id> in your journal and ~/TradingCharts/monitor/zones.json, only when you ask Claude to change a Watch
           ~/.market-desk-connector/  the passcode's hash and the sign-in tokens (readable by you only)
@@ -27,7 +28,7 @@ import urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 
@@ -78,6 +79,15 @@ STATUS = {"WATCHING_ZONE": "Watching", "PRICE_ENTERED_ZONE": "In the zone", "WAI
 
 class ToolError(Exception):
     pass
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if os.path.dirname(HERE) not in sys.path:
+    sys.path.append(os.path.dirname(HERE))      # marketdata/ sits next to this folder, in the repository and on the Mac
+try:
+    from marketdata import markets as K
+except ImportError:                              # cTrader markets work without it
+    K = None
 
 
 def code_of(sym):
@@ -260,18 +270,117 @@ def cal_setting(store):
     return settings(store).get("chartCalendar") or "~/TradingCharts/forexfactory_calendar_ET.csv"
 
 
+# ---------------------------------------------------------------- perps ("HL:" ids), as on the chart (24 Dec 2026)
+PLOCK = threading.Lock()
+COINS = {"bitcoin": "btc", "ethereum": "eth", "ether": "eth", "solana": "sol", "ripple": "xrp", "dogecoin": "doge", "hyperliquid": "hype"}
+PDIRECT = None
+
+
+def is_perp(sym):
+    return str(sym or "").startswith("HL:")
+
+
+def perps_direct():
+    """The app's own price source, for when Market Desk is closed (its server and this never read at the same time, so the
+    request limit is shared fairly)."""
+    global PDIRECT
+    with PLOCK:
+        if PDIRECT is None:
+            from marketdata import perps
+            PDIRECT = perps.Perps()
+        return PDIRECT
+
+
+def perp_get(what, coin=""):
+    """'markets', 'chart' or 'live' for a coin: from Market Desk's server while it's open, else read here."""
+    try:
+        j = _app("/api/perps/" + what + ("?coin=" + urllib.parse.quote(coin, safe="") if coin else ""), timeout=30)
+        return j["markets"] if what == "markets" else j
+    except urllib.error.HTTPError as e:
+        try:
+            why = json.loads(e.read() or b"{}").get("error")
+        except (ValueError, OSError, AttributeError):
+            why = None
+        raise ToolError("no perp prices right now: %s" % (why or "HTTP %s" % e.code))
+    except (urllib.error.URLError, OSError) as e:
+        if not _refused(e):
+            raise ToolError("no perp prices right now: Market Desk didn't answer")
+    except (KeyError, TypeError, ValueError):
+        raise ToolError("no perp prices right now: Market Desk's answer couldn't be read")
+    try:
+        p = perps_direct()
+        return p.markets() if what == "markets" else getattr(p, what)(coin)
+    except Exception as e:
+        raise ToolError("no perp prices right now (%s)" % (str(e)[:120] or type(e).__name__))
+
+
+def ctrader_sym(store, sym):
+    """The market whose cTrader candles the chart shows for sym: itself, a same-contract perp's own (HL:xyz:GOLD -> XAUUSD)
+    while those are current, or "" when it has none and the perp source is used."""
+    if not is_perp(sym):
+        return sym
+    t = K.same_contract(sym) if K else ""
+    if not t:
+        return ""
+    now = wall(now_ny().strftime("%Y-%m-%d %H:%M"))
+    rows = live_rows(store, t, "m15") or csv_rows(os.path.join(data_dir(store), "%s_15m_ET.csv" % code_of(t)))
+    return t if rows and now - rows[-1][0] < K.FRESH else ""
+
+
+def used_perps(store):
+    """Perps in his drawings, watches, open plans (this week and next) and positions. The app keeps its starred list in its own window."""
+    m = week_of(now_ny().date())
+    found = [d.get("sym") for c in ("drawings", "watchzones", "positions") for d in coll(store, c).values()]
+    for ws in (m, m + timedelta(days=7)):
+        p = ((store or {}).get("weeks/" + ws.isoformat()) or {}).get("plans")
+        found += list(p) if isinstance(p, dict) else []
+    return sorted({s for s in found if is_perp(s)})
+
+
+def find_perp(s):
+    """'AMD', 'bitcoin perp', 'HL:xyz:AMD' -> its id, or None. His prop firm's market first, then the busiest."""
+    raw = str(s).strip()
+    if raw.upper().startswith("HL:"):
+        dex, sep, tick = raw[3:].rpartition(":")
+        want = "HL:" + dex.lower() + sep + tick
+        hit = [m for m in perp_get("markets") if m["id"].lower() == want.lower()]
+        return hit[0]["id"] if hit else None
+    clean = lambda v: re.sub(r"[^a-z0-9]", "", str(v or "").lower())
+    q = clean(raw)
+    names = {q} | {q[:-len(e)] for e in ("perp", "usdt", "usd") if q.endswith(e) and len(q) > len(e)}
+    names |= {COINS[n] for n in names if n in COINS}
+    hit = [m for m in perp_get("markets") if names & {clean(m.get("ticker")), clean(m.get("name")), clean(m.get("short"))}]
+    hit = hit or [m for m in perp_get("markets") if m.get("tradeify") is not None and q in str(m.get("find") or "").split()]
+    hit.sort(key=lambda m: (m.get("tradeify") is None, -(m.get("vol") or 0)))
+    return hit[0]["id"] if hit else None
+
+
 def pick_sym(store, s, required=True):
     if not s:
         if required:
-            raise ToolError("say which market, e.g. XAUUSD or gold")
+            raise ToolError("say which market, e.g. XAUUSD, gold or AMD")
         return None
+    if is_perp(s) and s in used_perps(store):
+        return s
+    if str(s).strip().upper().startswith("HL:"):
+        p = find_perp(s)
+        if p:
+            return p
+        raise ToolError("there is no perp called %s now" % s)
     n = norm_sym(s)
     if n in assets(store) or n in DEFAULT_ASSETS or n in OWN:
         return n
     for a in assets(store):
         if code_of(a) == n:
             return a
-    raise ToolError("%s isn't one of your markets (%s)" % (s, ", ".join(assets(store))))
+    why = ""
+    try:
+        p = find_perp(s)
+        if p:
+            return p
+    except ToolError as e:
+        why = "; perps couldn't be checked: %s" % e
+    raise ToolError("%s isn't one of your markets (%s) or a listed perp%s" % (s, ", ".join(assets(store)), why))
 
 
 # ---------------------------------------------------------------- prices
@@ -354,7 +463,17 @@ def live_rows(store, sym, key):
     return out
 
 
+PERP_TF = {"1m": "m1", "5m": "m5", "15m": "m15", "1h": "h1", "4h": "h4", "1d": "d1"}
+
+
 def candles(store, sym, tf):
+    own = ctrader_sym(store, sym)
+    if not own:
+        rows = perp_get("chart", sym[3:]).get(PERP_TF[tf])
+        if not rows:      # a first load that ran into the request limit leaves some timeframes empty
+            raise ToolError("the %s candles for %s haven't loaded yet (too many price requests this minute); ask again in a minute" % (tf, sym))
+        return rows
+    sym = own
     d, code = data_dir(store), code_of(sym)
     base = lambda k: os.path.join(d, "%s_%s_ET.csv" % (code, CSV_TF[k]))
     m15 = merge(csv_rows(base("15m")), live_rows(store, sym, "m15"))
@@ -392,6 +511,34 @@ def mid(e):
         return (float(e["bid"]) + float(e["ask"])) / 2
     except (KeyError, TypeError, ValueError):
         return None
+
+
+class Prices:
+    """Prices now for many markets at once: cTrader's from the live file, crypto as the chart reads it, other perps from one read
+    of the market list (at most 30 seconds old)."""
+
+    def __init__(self, store):
+        self.store, (lv, self.age) = store, live_doc(store)
+        self.lv = lv if isinstance(lv, dict) else None
+        self.list, self.memo, self.why = None, {}, ""
+
+    def get(self, sym):
+        if sym not in self.memo:
+            try:
+                self.memo[sym] = self._get(sym)
+            except ToolError as e:
+                self.why, self.memo[sym] = str(e), None
+        return self.memo[sym]
+
+    def _get(self, sym):
+        own = ctrader_sym(self.store, sym)
+        if own:
+            return mid((self.lv or {}).get(code_of(own)) or {})
+        if ":" not in sym[3:]:
+            return perp_get("live", sym[3:]).get("mid")
+        if self.list is None:
+            self.list = {m["id"]: m.get("px") for m in perp_get("markets")}
+        return self.list.get(sym)
 
 
 # ---------------------------------------------------------------- monitor files
@@ -460,28 +607,54 @@ def t_status(a):
             "zone_monitor": {"running": sa is not None and sa < 60, "last_update_seconds_ago": None if sa is None else round(sa),
                              "feed": (st or {}).get("feed"), "zones": len(((st or {}).get("zones") or {}))},
             "watch_file_matches_journal": isinstance(on_disk, dict) and (on_disk.get("zones") or []) == want["zones"],
-            "markets": assets(store), "connector_version": VERSION}
+            "markets": assets(store), "perps_in_use": used_perps(store),
+            "perps_note": "any listed perp also works by name, e.g. AMD, Nvidia or BTC", "connector_version": VERSION}
 
 
 def t_price(a):
     store, _ = load_store()
-    lv, lage = live_doc(store)
-    if not isinstance(lv, dict):
+    syms = [pick_sym(store, a["symbol"])] if a.get("symbol") else assets(store) + [p for p in used_perps(store) if p not in assets(store)]
+    P = Prices(store)
+    lv, fa = P.lv, feed_age(P.lv, P.age)
+    if lv is None and not any(is_perp(s) for s in syms):
         raise ToolError("no live prices: the live feed file isn't there (is the live feed running on the Mac?)")
-    fa = feed_age(lv, lage)
-    syms = [pick_sym(store, a["symbol"])] if a.get("symbol") else assets(store)
     out = []
     for s in syms:
-        e = lv.get(code_of(s))
+        own = ctrader_sym(store, s)
+        if not own:
+            out.append(perp_price(P, s, bool(a.get("symbol")))); continue
+        e = (lv or {}).get(code_of(own))
         if not isinstance(e, dict):
             out.append({"symbol": s, "error": "no live price for this market"}); continue
         r = {"symbol": s, "bid": e.get("bid"), "ask": e.get("ask"), "mid": fmt(mid(e)), "time_ny": e.get("t")}
+        if own != s:
+            r["prices_from"] = "%s on the cTrader feed, as on the chart" % own
         if a.get("symbol"):
             for k, n in (("bar1", "running_1m"), ("bar5", "running_5m"), ("bar15", "running_15m")):
                 if isinstance(e.get(k), dict):
                     r[n] = e[k]
         out.append(r)
-    return {"feed_seconds_old": None if fa is None else round(fa), "stale": fa is None or fa >= 15, "prices": out}
+    return {"feed_seconds_old": None if fa is None else round(fa), "stale": fa is None or fa >= 15,
+            "feed_note": "feed age and stale are about the cTrader markets; perps say where their price is from", "prices": out}
+
+
+def perp_price(P, sym, one):
+    """A perp's price now; for one market also its running 1m, 5m and 15m candles, like the cTrader markets."""
+    if not one:
+        px = P.get(sym)
+        return {"symbol": sym, "mid": px, "prices_from": "perp market"} if px is not None else {"symbol": sym, "error": P.why or "no price for this perp now"}
+    try:
+        j = perp_get("live", sym[3:])
+    except ToolError as e:
+        return {"symbol": sym, "error": str(e)}
+    if j.get("mid") is None:
+        return {"symbol": sym, "error": "no price for this perp now"}
+    r = {"symbol": sym, "bid": None, "ask": None, "mid": j["mid"], "prices_from": "perp market"}
+    for k, n in (("m1", "running_1m"), ("m5", "running_5m"), ("m15", "running_15m")):
+        t = (j.get("tails") or {}).get(k)
+        if t:
+            r[n] = {"t": wstr(t[-1][0]), "o": t[-1][1], "h": t[-1][2], "l": t[-1][3], "c": t[-1][4]}
+    return r
 
 
 def t_candles(a):
@@ -494,13 +667,22 @@ def t_candles(a):
     rows = candles(store, sym, tf)
     if not rows:
         raise ToolError("no %s candles for %s (no price file and no live feed for it)" % (tf, sym))
-    lv, lage = live_doc(store)
-    asof = wall((lv or {}).get("_t")) if isinstance(lv, dict) and lv.get("_t") else None
+    own = ctrader_sym(store, sym)
+    if own:
+        lv, lage = live_doc(store)
+        asof = wall((lv or {}).get("_t")) if isinstance(lv, dict) and lv.get("_t") else None
+    else:      # a perp's daily candle is a UTC day, labelled with its date
+        asof = now_utc() if tf == "1d" else wall(now_ny().strftime("%Y-%m-%d %H:%M:%S"))
     rows = rows[-n:]
     out = [{"t": wstr(r[0]), "o": fmt(r[1]), "h": fmt(r[2]), "l": fmt(r[3]), "c": fmt(r[4])} for r in rows]
     if asof is not None and rows[-1][0] + TF[tf] > asof:
         out[-1]["running"] = True
-    return {"symbol": sym, "timeframe": tf, "time": "New York, candle open time", "candles": out}
+    res = {"symbol": sym, "timeframe": tf, "time": "New York, candle open time", "candles": out}
+    if own != sym:
+        res["prices_from"] = "%s on the cTrader feed, as on the chart" % own if own else "perp market"
+        if not own and tf == "1d":
+            res["time"] = "UTC day (a perp's daily candle runs 00:00 to 00:00 UTC, as on the chart)"
+    return res
 
 
 def t_zones(a):
@@ -510,7 +692,7 @@ def t_zones(a):
     drws, watches = coll(store, "drawings"), coll(store, "watchzones")
     by_did = {w.get("did"): w for w in watches.values()}
     st = read_json(mon("state.json"))
-    lv, _ = live_doc(store)
+    P = Prices(store)
     cut = wall(now_ny().strftime("%Y-%m-%d %H:%M")) - days * 86400
     out = []
     for d in drws.values():
@@ -524,7 +706,7 @@ def t_zones(a):
         ts = [x for x in (d.get("t1"), d.get("t2")) if isinstance(x, (int, float))]
         if not w and ts and max(ts) < cut:
             continue
-        price = mid(((lv or {}).get(code_of(d.get("sym"))) or {})) if isinstance(lv, dict) else None
+        price = P.get(d.get("sym"))
         z = {"drawing_id": d["id"], "symbol": d.get("sym"), "label": d.get("text") or "", "high": hi, "low": lo,
              "drawn_from_ny": wstr(min(ts)) if ts else None, "drawn_to_ny": wstr(max(ts)) if ts else None,
              "price_now": fmt(price), "price_vs_zone": rel(price, hi, lo)}
@@ -624,9 +806,11 @@ def t_news(a):
             days = {datetime.strptime(when[:10], "%Y-%m-%d").date().isoformat()}
         except ValueError:
             raise ToolError("when must be today, tomorrow, week or a date like 2026-12-17")
-    ccys = None
+    ccys, oil = None, False
     if a.get("symbol"):
         s = pick_sym(store, a["symbol"])
+        s = K.news_market(s) if K else s          # a perp follows the news of its cTrader market
+        oil = s == "USOIL"
         ccys = set(OWN.get(s, "").split()) | {"USD"}
     if a.get("currencies"):
         ccys = {c.strip().upper() for c in re.split(r"[ ,]+", str(a["currencies"])) if c.strip()}
@@ -639,7 +823,7 @@ def t_news(a):
         latest = max(latest, c[0])
         if c[0] not in days or (impact == "high" and c[3] != "High") or (impact == "medium" and c[3] not in ("High", "Medium")):
             continue
-        if ccys and c[2] not in ccys and not (a.get("symbol") and norm_sym(a["symbol"]) == "USOIL" and (c[2] == "All" or "crude oil" in c[4].lower())):
+        if ccys and c[2] not in ccys and not (oil and (c[2] == "All" or "crude oil" in c[4].lower())):
             continue
         out.append({"date": c[0], "time_ny": c[1], "currency": c[2], "impact": c[3], "event": c[4], "more": [x for x in c[5:] if x]})
     note = "" if latest >= max(days) else "the calendar file only goes up to %s" % (latest or "nothing")
@@ -726,15 +910,17 @@ def t_change(a):
     return save_watch(n, msg)
 
 
-SYM = {"type": "string", "description": "Market, e.g. XAUUSD, EURUSD, US100, or a common name like gold, oil, nasdaq"}
+SYM = {"type": "string", "description": "Market, e.g. XAUUSD, EURUSD, US100, a common name like gold, oil, nasdaq, or any listed perp: "
+                                             "a stock or crypto name like AMD, Nvidia, BTC, or its id like HL:xyz:AMD"}
 RO = {"readOnlyHint": True, "openWorldHint": False}
 TOOLS = [
     ("market_status", "Is Market Desk's live feed running, is the zone monitor running, and New York time now.",
      {}, [], t_status, RO),
-    ("get_price", "Live bid and ask from the cTrader live feed on Tarun's Mac. One market (with its running 1m, 5m and 15m "
-                  "candles) or every market when symbol is left out.", {"symbol": SYM}, [], t_price, RO),
-    ("get_candles", "Candles for one market (New York time, open time, newest last), from the Mac's price files and the live "
-                    "feed. The last candle is marked running when it hasn't closed.",
+    ("get_price", "Live price. cTrader markets: bid and ask from the live feed on Tarun's Mac. Perps (stocks, crypto and more): the mid "
+                  "price the chart uses. One market (with its running 1m, 5m and 15m candles), or his markets and the perps he uses "
+                  "when symbol is left out.", {"symbol": SYM}, [], t_price, RO),
+    ("get_candles", "Candles for one market (New York time, open time, newest last), the same ones his chart shows: "
+                    "the Mac's price files and live feed, or the perp market. The last candle is marked running when it hasn't closed.",
      {"symbol": SYM, "timeframe": {"type": "string", "enum": list(TF), "description": "default 15m"},
       "count": {"type": "integer", "minimum": 1, "maximum": 500, "description": "default 30"}}, ["symbol"], t_candles, RO),
     ("list_zones", "Tarun's rectangles (zones) from Market Desk with where price is now against each, and each zone's Watch "
@@ -918,6 +1104,7 @@ autocomplete="current-password" autofocus required><button type="submit">Approve
 class H(BaseHTTPRequestHandler):
     server_version = "MarketDeskConnector/" + VERSION
     protocol_version = "HTTP/1.1"
+    timeout = 30      # seconds a connection may stay silent: a stalled or abandoned one never holds a thread for good
 
     def log_message(self, fmt_, *a):
         if os.environ.get("MDC_QUIET"):
@@ -1062,8 +1249,15 @@ class H(BaseHTTPRequestHandler):
         host = urllib.parse.urlsplit(q["redirect_uri"]).hostname or "?"
         page = PAGE % {"who": html.escape(cl["name"]), "host": html.escape(host), "hidden": hidden,
                        "err": '<p class="e">%s</p>' % html.escape(err) if err else ""}
+        # form-action must also allow Claude's return address: browsers apply it to the redirect that follows
+        # the form, so 'self' alone stops the sign-in on this page after the passcode is accepted.
+        ru = urllib.parse.urlsplit(q["redirect_uri"])
+        back = "%s://%s" % (ru.scheme, ru.netloc)
+        if ru.hostname in ("claude.ai", "claude.com"):
+            back = "https://claude.ai https://claude.com"
         return self.out(200 if not err else 401, page.encode(), "text/html; charset=utf-8",
-                        {"X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"})
+                        {"X-Frame-Options": "DENY", "Content-Security-Policy":
+                         "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' %s; frame-ancestors 'none'" % back})
 
     def authorize_post(self):
         q = dict(urllib.parse.parse_qsl(self.body(16 * 1024).decode("utf-8", "replace")))

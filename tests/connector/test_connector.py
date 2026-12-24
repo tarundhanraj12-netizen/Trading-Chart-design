@@ -14,6 +14,40 @@ os.environ.update(MDC_HOME=TMP, MDC_CONF=os.path.join(TMP, "conf"), MDC_QUIET="1
                   MDC_NOW_UTC=str(calendar.timegm((2026, 12, 15, 15, 0, 5))), MDC_APP_URL="http://127.0.0.1:9")
 import market_desk_mcp as M  # noqa: E402
 
+
+def perp_rows(step, n, p0):
+    """Candles in the app's form, the last one running at 10:00 New York."""
+    t = calendar.timegm((2026, 12, 15, 10, 0, 0)) // step * step
+    return [[t - (n - 1 - i) * step, p0 + i, p0 + i + 2, p0 + i - 1, p0 + i + 1] for i in range(n)]
+
+
+class FakePerps:
+    """marketdata.perps.Perps with made-up prices, for when Market Desk is closed."""
+    asked, down = [], False
+    LIST = [("xyz:AMD", "AMD", "AMD", 205.0, 31, 9), ("abc:AMD", "AMD", "AMD", 1.0, None, 99), ("BTC", "BTC", "BTC", 90000, 9, 5),
+            ("xyz:NVDA", "NVDA", "Nvidia", 200.0, 19, 5), ("xyz:GOLD", "GOLD", "Gold", 1.0, 2, 5), ("xyz:BRENTOIL", "BRENTOIL", "Brent crude oil", 80, 4, 5)]
+
+    def _ask(self, *a):
+        self.asked.append(a)
+        if self.down: raise OSError("offline")
+
+    def markets(self):
+        self._ask("markets")
+        return [{"id": "HL:" + c, "coin": c, "ticker": t, "name": n, "short": t, "px": px, "tradeify": k, "vol": v, "find": n.lower()}
+                for c, t, n, px, k, v in self.LIST]
+
+    def chart(self, coin):
+        self._ask("chart", coin)
+        return {"m1": perp_rows(60, 5, 480), "m5": perp_rows(300, 5, 480), "m15": perp_rows(900, 5, 480), "h1": perp_rows(3600, 5, 480),
+                "h4": perp_rows(14400, 5, 480), "d1": perp_rows(86400, 5, 480)}
+
+    def live(self, coin):
+        self._ask("live", coin)
+        return {"mid": 205.5 if coin == "xyz:AMD" else 90001.0, "tails": {k: perp_rows(s, 2, 480) for k, s in (("m1", 60), ("m5", 300), ("m15", 900))}}
+
+
+M.PDIRECT = FakePerps()
+
 PASS = "correct horse battery"
 CB = "https://claude.ai/api/mcp/auth_callback"
 NOW = calendar.timegm((2026, 12, 15, 15, 0, 5))
@@ -168,6 +202,16 @@ class SignIn(Base):
         self.assertEqual(s, 401)
         self.assertIn('error="invalid_token"', h["WWW-Authenticate"])
 
+    def test_stalled_connection_is_dropped(self):
+        old, M.H.timeout = M.H.timeout, 0.5
+        try:
+            self.assertEqual(old, 30)
+            s = socket.create_connection(("127.0.0.1", self.port), 5)
+            s.sendall(b"POST /mcp HTTP/1.1\r\nContent-Length: 10\r\n\r\nabc")
+            self.assertEqual(s.recv(100), b""); s.close()
+        finally:
+            M.H.timeout = old
+
     def test_register_only_claude_callbacks(self):
         self.assertEqual(self.register(["https://evil.example/cb"])[0], 400)
         self.assertEqual(self.register(["http://192.168.1.5:3000/callback"])[0], 400)
@@ -211,6 +255,9 @@ class SignIn(Base):
         self.assertEqual(s, 200)
         self.assertIn(b"claude.ai", b)
         self.assertEqual(h["X-Frame-Options"], "DENY")
+        # the page's form-action has to let the browser follow the redirect back to Claude
+        fa = [d.strip() for d in h["Content-Security-Policy"].split(";") if d.strip().startswith("form-action")][0]
+        self.assertIn("https://claude.ai", fa.split())
 
     def test_lockout_after_five_wrong_passcodes(self):
         _, c = self.register()
@@ -273,7 +320,7 @@ class Reading(Base):
         r = self.tool("get_price")
         self.assertEqual([p["symbol"] for p in r["prices"]], ["EURUSD", "XAUUSD", "US100"])
         self.assertIn("error", r["prices"][2])
-        self.assertTrue(self.tool("get_price", symbol="BTC")["isError"])
+        self.assertTrue(self.tool("get_price", symbol="NOPE")["isError"])
 
     def test_candles(self):
         r = self.tool("get_candles", symbol="XAUUSD", timeframe="15m", count=4)
@@ -341,6 +388,86 @@ class Reading(Base):
         r = self.tool("get_news", when="week", symbol="oil", impact="medium")
         self.assertIn("Crude Oil Inventories", [e["event"] for e in r["events"]])
         self.assertIn("only goes up to", self.tool("get_news", when="2026-12-22")["note"])
+
+
+class Perps(Base):
+    """Stocks, crypto and other perps answer the same tools as the cTrader markets."""
+
+    def setUp(self):
+        make_home()
+        self.put({"drawings/dA": {"type": "rect", "sym": "HL:xyz:AMD", "p1": 210.0, "p2": 200.0, "t1": 1, "t2": calendar.timegm((2026, 12, 15, 9, 0, 0)), "text": ""},
+                  "drawings/dT": {"type": "rect", "sym": "HL:xyz:GOLD", "p1": 2650, "p2": 2640, "t1": 1, "t2": calendar.timegm((2026, 12, 15, 9, 0, 0))},
+                  "trades/tA": {"date": "2026-12-14", "asset": "HL:xyz:AMD", "r": "1"}})
+        FakePerps.asked, FakePerps.down = [], False
+
+    def tearDown(self):
+        FakePerps.down = False
+        make_home()
+
+    def put(self, more):
+        w(os.path.join(TMP, "Market Desk", "data", "journal-data.json"), json.dumps(dict(STORE, **more)))
+
+    def test_names(self):
+        st = M.load_store()[0]
+        for s, want in (("AMD", "HL:xyz:AMD"), ("amd perp", "HL:xyz:AMD"), ("HL:XYZ:amd", "HL:xyz:AMD"), ("nvidia", "HL:xyz:NVDA"),
+                        ("BTCUSD", "HL:BTC"), ("bitcoin", "HL:BTC"), ("gold", "XAUUSD"), ("GC", "XAUUSD"), ("HL:xyz:GOLD", "HL:xyz:GOLD")):
+            self.assertEqual(M.pick_sym(st, s), want, s)
+        for s in ("NOPE", "HL:xyz:NOPE"):
+            self.assertTrue(self.tool("get_price", symbol=s)["isError"], s)
+
+    def test_price(self):
+        p = self.tool("get_price", symbol="AMD")["prices"][0]
+        self.assertEqual((p["symbol"], p["mid"], p["running_15m"]["t"]), ("HL:xyz:AMD", 205.5, "2026-12-15 10:00"))
+        r = {p["symbol"]: p for p in self.tool("get_price")["prices"]}
+        self.assertEqual(r["HL:xyz:AMD"]["mid"], 205.0)
+        self.assertEqual(r["HL:xyz:GOLD"]["mid"], 2655.3)              # the chart's price for it: gold on cTrader
+        self.assertEqual(r["XAUUSD"]["mid"], 2655.3)
+
+    def test_candles(self):
+        for tf in M.TF:
+            r = self.tool("get_candles", symbol="AMD", timeframe=tf, count=3)
+            self.assertEqual(len(r["candles"]), 3, tf)
+            self.assertTrue(r["candles"][-1].get("running"), tf)
+            self.assertNotIn("running", r["candles"][-2])
+        g, x = (self.tool("get_candles", symbol=s, timeframe="15m")["candles"] for s in ("HL:xyz:GOLD", "XAUUSD"))
+        self.assertEqual(g, x)
+
+    def test_timeframe_not_loaded_yet(self):
+        real = FakePerps.chart
+        FakePerps.chart = lambda s, c: dict(real(s, c), h1=[])
+        try:
+            r = self.tool("get_candles", symbol="AMD", timeframe="1h")
+        finally:
+            FakePerps.chart = real
+        self.assertIn("ask again in a minute", r["content"][0]["text"])
+
+    def test_zones_and_watch(self):
+        z = {x["symbol"]: x for x in self.tool("list_zones")["zones"]}
+        self.assertEqual((z["HL:xyz:AMD"]["price_now"], z["HL:xyz:AMD"]["price_vs_zone"]["where"]), (205.0, "inside"))
+        self.assertEqual(z["HL:xyz:GOLD"]["price_vs_zone"]["where"], "above")
+        self.assertEqual(sum(1 for a in FakePerps.asked if a[0] == "markets"), 1)
+        r = self.tool("watch_zone", drawing_id="dA", direction="bearish")
+        self.assertIn("HL:xyz:AMD", r["done"])
+
+    def test_source_down(self):
+        FakePerps.down = True
+        z = {x["symbol"]: x for x in self.tool("list_zones")["zones"]}
+        self.assertEqual((z["HL:xyz:AMD"]["price_vs_zone"]["where"], z["XAUUSD"]["price_vs_zone"]["where"]), ("no live price", "above"))
+        r = {p["symbol"]: p for p in self.tool("get_price")["prices"]}
+        self.assertIn("offline", r["HL:xyz:AMD"]["error"])
+        self.assertEqual(r["XAUUSD"]["mid"], 2655.3)
+
+    def test_no_ctrader_feed(self):
+        os.remove(os.path.join(TMP, "TradingCharts", "live", "live.json"))
+        self.assertEqual(self.tool("get_price", symbol="AMD")["prices"][0]["mid"], 205.5)
+
+    def test_journal_status_and_news(self):
+        self.assertEqual([t["id"] for t in self.tool("get_journal", symbol="AMD")["trades"]], ["tA"])
+        self.assertEqual(self.tool("market_status")["perps_in_use"], ["HL:xyz:AMD", "HL:xyz:GOLD"])
+        ev = lambda s: [e["event"] for e in self.tool("get_news", when="week", symbol=s, impact="medium")["events"]]
+        self.assertIn("Crude Oil Inventories", ev("HL:xyz:BRENTOIL"))
+        self.assertEqual(ev("HL:xyz:BRENTOIL"), ev("oil"))
+        self.assertNotIn("German ZEW", ev("AMD"))
 
 
 class Watching(Base):

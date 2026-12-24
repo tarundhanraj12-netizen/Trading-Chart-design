@@ -84,6 +84,8 @@ class World:
         self.M.send_mac = lambda a, c: self.sent.append(("mac", a["key"])) or "ok"
         self.M.send_telegram = lambda a, c, text=None: self.sent.append(("telegram", self.M.alert_text(a))) or "ok"
         self.M.send_github = lambda a, c, body: self.sent.append(("claude", body)) or "ok"
+        self.notes = getattr(self, "notes", [])
+        self.M.send_note = lambda name, n, c: self.notes.append((name, n["key"], n["text"])) or "ok"
         self.mon = self.M.Monitor()
 
     def zones(self, zs):
@@ -328,6 +330,213 @@ class Rules(unittest.TestCase):
         self.assertEqual(E.S(E.ny(utc(datetime(2026, 12, 14, 9, 30)))), "2026-12-14 09:30")
         self.assertEqual(E.S(E.ny(datetime(2026, 7, 1, 13, 30, tzinfo=timezone.utc).timestamp())), "2026-07-01 09:30")
         self.assertFalse(E.favourable(z, 100, 100), "a doji is not favourable")
+
+
+class FakeSource:
+    """A price source with marketdata's own cache and re-read code, fed from simulated 1m candles."""
+    def __new__(cls, m1, clock, fail):
+        sys.path.append(os.path.join(HERE, "..", ".."))
+        from marketdata import hyperliquid as hl
+        def post(body):
+            if fail[0]: raise OSError("offline")
+            q = body["req"]; mins = {"1m": 1, "5m": 5, "15m": 15}[q["interval"]]
+            rs = agg([r for r in m1 if utc(r[0]) < clock[0]], mins)
+            return [{"t": int(utc(r[0]) * 1000), "o": str(r[1]), "h": str(r[2]), "l": str(r[3]), "c": str(r[4])}
+                    for r in rs if q["startTime"] <= utc(r[0]) * 1000 + mins * 60000 - 1 and utc(r[0]) * 1000 <= q["endTime"]]
+        return hl.Hyperliquid(post=post, clock=lambda: clock[0], budget=250)
+
+
+class NoBinance:
+    def down(self): return False
+    def has(self, coin): return ""
+
+
+class Perps(unittest.TestCase):
+    SYM = "HL:xyz:AMD"
+
+    def world(self, m1, **k):
+        w = World(); w.zones([zone(sym=self.SYM, **k)])
+        w.clock, w.fail = [utc(T0)], [False]
+        self.feed(w, m1)
+        return w
+
+    def feed(self, w, m1):
+        import perp_bars as PB
+        w.src = FakeSource(m1, w.clock, w.fail)
+        w.mon.perps = PB.PerpFeed(make=lambda: (w.src, NoBinance()), clock=lambda: w.clock[0])
+
+    def go(self, w, a, b, every=30, live=True):
+        t = a * 60
+        while t <= b * 60:
+            now = T0 + timedelta(seconds=t); w.clock[0] = utc(now)
+            if live:
+                with open(os.environ["SFP_LIVE_BARS"], "w") as f: json.dump({"_utc": int(utc(now) * 1000), "NQ": {}}, f)
+            w.mon.tick(utc(now)); w.mon.perps.poll(); w.mon.tick(utc(now))
+            t += every
+        return w.mon.st.get("z1")
+
+    def test_confirms_once_at_the_close(self):
+        w = self.world(BEAR, hi=110, lo=108, dir="bear")
+        self.assertEqual(self.go(w, 5, 18)["status"], E.WATCHING)
+        self.assertEqual(self.go(w, 20, 30)["status"], E.ENTERED)
+        self.assertEqual(self.go(w, 30, 120)["status"], E.WAITING)
+        self.assertEqual(w.alerts(), [])
+        self.assertEqual(self.go(w, 120, 122)["status"], E.SENT)
+        a, = w.alerts()
+        self.assertEqual((a["start"], a["sym"], a["late"]), ("2026-12-14 10:00", self.SYM, False))
+        self.go(w, 122, 170)
+        self.assertEqual(len(w.alerts()), 1)
+        self.assertEqual(w.mon.perps.wanted, {}, "no more requests once the zone has alerted")
+
+    def test_works_without_the_ctrader_feed(self):
+        w = self.world(BEAR, hi=110, lo=108, dir="bear")
+        self.assertEqual(self.go(w, 5, 122, live=False)["status"], E.SENT)
+
+    def test_5m(self):
+        w = self.world(BEAR, hi=110, lo=108, dir="bear", ctf="5m")
+        self.assertEqual(self.go(w, 5, 50)["status"], E.SENT)
+
+    def test_outage_never_confirms_then_catches_up(self):
+        w = self.world(BEAR, hi=110, lo=108, dir="bear")
+        self.go(w, 5, 70)
+        w.fail[0] = True
+        st = self.go(w, 71, 130)
+        self.assertEqual((st["status"], w.alerts()), (E.UNAVAILABLE, []))
+        self.assertIn("stale", st["detail"])
+        w.fail[0] = False
+        self.assertEqual(self.go(w, 131, 133)["status"], E.SENT)
+        self.assertTrue(w.alerts()[0]["late"])
+
+    def test_no_prices_at_all(self):
+        w = self.world(BEAR); w.fail[0] = True
+        st = self.go(w, 5, 8)
+        self.assertEqual(st["status"], E.UNAVAILABLE)
+        self.assertIn("offline", st["detail"])
+
+    def test_paused_perp_is_not_read_and_ctrader_zones_go_on(self):
+        w = self.world(BEAR)
+        w.zones([zone(sym=self.SYM, on=False), zone(id="z2", did="d2")])
+        w.clock[0] = utc(T0 + timedelta(minutes=25))
+        w.at(BULL, T0 + timedelta(minutes=5))
+        st = w.at(BULL, T0 + timedelta(minutes=25)); w.mon.perps.poll()
+        self.assertEqual((st["z1"]["status"], st["z2"]["status"]), (E.PAUSED, E.ENTERED))
+        self.assertEqual(w.src.spent, [])
+
+    def test_budget_with_five_perps(self):
+        w = self.world(BEAR)
+        w.zones([zone(id="z%d" % i, did="d%d" % i, sym="HL:xyz:S%d" % i, hi=300, lo=299) for i in range(1, 6)])
+        spent = []
+        real = w.src._spend
+        w.src._spend = lambda n: (real(n), spent.append((w.clock[0], n)))
+        self.go(w, 0, 20)
+        for t, _ in spent: self.assertLessEqual(sum(n for u, n in spent if t - 60 < u <= t), 250)
+        self.assertEqual({z["status"] for z in w.mon.st.values()}, {E.WATCHING}, "all five stay fresh")
+
+    def test_gold_perp_uses_the_charts_ctrader_candles(self):
+        w = self.world(BEAR); w.zones([zone(sym="HL:xyz:XYZ100")])      # the source would give BEAR; the live feed holds BULL for NQ
+        w.run(BULL, T0 + timedelta(minutes=5), T0 + timedelta(minutes=125))
+        a, = w.alerts()
+        self.assertEqual((a["code"], a["sym"], a["c"]), ("NQ", "HL:xyz:XYZ100", 106.0))
+        self.assertEqual((w.mon.perps.wanted, w.src.spent), ({}, []))
+
+    def test_twin_with_old_ctrader_candles_uses_the_perp(self):
+        w = self.world(BEAR); w.zones([zone(sym="HL:xyz:XYZ100", hi=110, lo=108, dir="bear")])
+        self.assertEqual(self.go(w, 5, 122)["status"], E.SENT)          # go() writes a feed without NQ candles
+        self.assertEqual(w.alerts()[0]["code"], "HL:xyz:XYZ100")
+
+    def test_perp_follows_its_markets_news(self):
+        w = self.world(BEAR); w.clock[0] = utc(T0)
+        w.zones([zone(sym="HL:xyz:EUR"), zone(id="z2", did="d2", sym="HL:xyz:AMD")])
+        self.go(w, 5, 6)
+        ev = {k: [e["ccy"] for e in z["news"]["events"]] for k, z in w.mon.st.items()}
+        self.assertEqual(ev, {"z1": ["USD", "EUR"], "z2": ["USD"]})
+
+
+class WakeClaude(unittest.TestCase):
+    URL = "https://api.anthropic.com/v1/claude_code/routines/trig_01ABC/fire"
+
+    def monitor(self):
+        import zone_monitor
+        World()
+        M = importlib.reload(zone_monitor); M.log = lambda *a: None
+        self.posts = []
+        M.post = lambda url, data, headers=None, timeout=15: self.posts.append((url, data, headers)) or {"claude_code_session_url": "https://claude.ai/code/session_1"}
+        return M
+
+    def test_fires_the_task_with_the_alert(self):
+        M = self.monitor()
+        r = M.send_claude({}, {"claude_url": self.URL, "claude_token": "sk-ant-x"}, "the alert")
+        (url, data, h), = self.posts
+        self.assertEqual((url, data, h["Authorization"]), (self.URL, {"text": "the alert"}, "Bearer sk-ant-x"))
+        self.assertEqual((h["anthropic-beta"], h["anthropic-version"]), ("experimental-cc-routine-2026-04-01", "2023-06-01"))
+        self.assertIn("session_1", r)
+
+    def test_token_only_goes_to_anthropic(self):
+        M = self.monitor()
+        for u in ("https://evil.example/fire", self.URL + "@evil.example", self.URL.replace("https", "http"), ""):
+            self.assertIn("skipped", M.send_claude({}, {"claude_url": u, "claude_token": "sk-ant-x"}, "x"), u)
+        self.assertEqual(self.posts, [])
+
+
+class Notices(unittest.TestCase):
+    def test_entry_once_even_after_a_restart(self):
+        w = World(); w.zones([zone()])
+        w.at(BULL, T0 + timedelta(minutes=5)); self.assertEqual([n for n in w.notes if "entry" in n[1]], [])
+        w.at(BULL, T0 + timedelta(minutes=25)); w.boot(); w.at(BULL, T0 + timedelta(minutes=26))
+        e = [n for n in w.notes if n[1].startswith("entry")]
+        self.assertEqual([n[0] for n in e], ["mac", "telegram", "claude"])
+        self.assertIn("closes at 10:00 ET", e[0][2]); self.assertIn("not confirmed", e[0][2])
+        w.zones([zone(cycle=1)])
+        w.at(BULL, T0 + timedelta(minutes=27)); w.at(BULL, T0 + timedelta(minutes=29))
+        self.assertEqual(len([n for n in w.notes if n[1] == "entry:z1:0:1"]), 3)
+
+    def test_old_entry_found_after_sleep_is_not_announced(self):
+        w = World(); w.zones([zone()])
+        w.at(BULL, T0 + timedelta(minutes=5)); st = w.at(BULL, T0 + timedelta(minutes=55))["z1"]
+        self.assertEqual(st["status"], E.ENTERED)
+        self.assertEqual([n for n in w.notes if n[1].startswith("entry")], [])
+
+    def test_news_30_minutes_ahead_for_watched_markets_only(self):
+        w = World(); w.zones([zone(), zone(id="z2", did="d2", sym="EURUSD", hi=3, lo=2, code="EURUSD")])
+        news = lambda: [n for n in w.notes if n[0] == "mac" and n[1].startswith("news")]
+        w.at(BULL, T0 + timedelta(minutes=25)); self.assertEqual(news(), [])          # 10:00 is 35 minutes away
+        w.at(BULL, T0 + timedelta(minutes=31)); w.at(BULL, T0 + timedelta(minutes=40))
+        n, = news()
+        self.assertEqual(n[1], "news:2026-12-14 10:00")
+        self.assertIn("EUR ECB thing", n[2]); self.assertIn("concerns: EURUSD", n[2])
+        w2 = World(); w2.zones([zone(on=False)]); w2.at(BULL, T0 - timedelta(minutes=45))
+        self.assertEqual(w2.notes, [])
+
+    def test_failed_channel_is_retried_then_dropped(self):
+        w = World(); w.zones([zone()]); tries = []
+        def send(name, n, c):
+            tries.append(name)
+            if name == "claude": raise OSError("offline")
+        w.M.send_note = send
+        w.at(BULL, T0 + timedelta(minutes=5))
+        for m in range(20, 40): w.at(BULL, T0 + timedelta(minutes=m))
+        self.assertEqual((tries.count("mac"), tries.count("telegram")), (1, 1))
+        self.assertTrue(5 <= tries.count("claude") <= 11, tries.count("claude"))
+        self.assertEqual(w.mon.notes, [])
+
+    def test_slow_service_does_not_hold_up_the_checks(self):
+        import threading, time
+        w = World(); w.zones([zone()]); go = threading.Event(); w.M.send_note = lambda *a: go.wait(5) and "ok"
+        w.mon.bg = True
+        w.at(BULL, T0 + timedelta(minutes=5)); t = time.time()
+        st = w.at(BULL, T0 + timedelta(minutes=25))["z1"]
+        th = threading.Thread(target=w.mon.send_notes, args=({}, utc(T0 + timedelta(minutes=25)))); th.start()
+        w.at(BULL, T0 + timedelta(minutes=26))
+        self.assertLess(time.time() - t, 1); self.assertEqual(st["status"], E.ENTERED)
+        go.set(); th.join(5); self.assertEqual(w.mon.notes, [])
+
+    def test_damaged_price_file_is_like_a_missing_one(self):
+        w = World(); w.zones([zone()]); w.at(BULL, T0 + timedelta(minutes=5))
+        for txt in ('{"_utc":"x"}', "[]", "null", "{", '{"_utc":null}'):
+            with open(os.environ["SFP_LIVE_BARS"], "w") as f: f.write(txt)
+            w.mon.tick(utc(T0 + timedelta(minutes=6)))
+            self.assertEqual(w.mon.st["z1"]["status"], E.UNAVAILABLE, txt)
+        self.assertEqual(w.at(BULL, T0 + timedelta(minutes=25))["z1"]["status"], E.ENTERED)
 
 
 if __name__ == "__main__":
