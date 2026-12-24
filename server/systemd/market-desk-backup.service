@@ -1,0 +1,7 @@
+# Market Desk server kit. Installed by `mdesk deploy` from server/systemd/; edit it in the repository, not here.
+[Unit]
+Description=Market Desk daily backup (journal, zones, studies) kept 14 days on the server
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mdesk backup

@@ -1,0 +1,335 @@
+#!/bin/bash
+# mdesk: runs Market Desk on the cloud server (server kit, 24 Dec 2026). Installed as /usr/local/bin/mdesk.
+#
+#   mdesk status                  services, the version running, and the health check
+#   mdesk health                  the health check on its own (what the every-minute check sees)
+#   mdesk deploy [REF]            update: fetch from GitHub, build, test, switch, restart, check; rolls back by itself if unhealthy
+#                                 REF is a branch, tag or commit (default: origin/main). --skip-tests skips the quick tests.
+#   mdesk rollback                go back to the version before the current one
+#   mdesk logs NAME [-f]          last lines of a log: app, login, feed, monitor, connector, health, caddy
+#   mdesk restart|stop|start [NAME]   all Market Desk services, or one
+#   mdesk password                choose the password for the app's web address
+#   mdesk sign-out                sign every browser out of the app
+#   mdesk keys feed|alerts|claude|connector
+#                                 type keys in once: cTrader (feed), Telegram (alerts), the Claude alert task (claude),
+#                                 the connector's passcode and address (connector). Saved only on this server.
+#   mdesk doctor                  can this server reach cTrader, Hyperliquid, Binance, Telegram and the rest? do the names point here?
+#   mdesk crash-test              stops each service hard and checks that it comes back by itself
+#   mdesk backup                  a dated backup of the journal, zones and studies now (one runs every day by itself)
+#   mdesk install-copy DIR MANIFEST MAC_HOME   used by copy-from-mac.sh: checks and puts the Mac's files in place
+set -euo pipefail
+
+ROOT=/opt/market-desk
+REPO=$ROOT/repo
+RELS=$ROOT/releases
+CUR=$ROOT/current
+SHARED=$ROOT/shared
+ETC=/etc/market-desk
+ENVF=$ETC/market-desk.env
+RUNTIME=$ETC/runtime.env
+U=marketdesk
+UH=/home/$U
+DESK="$UH/Market Desk"
+UNITS=(market-desk-app market-desk-login market-desk-feed market-desk-monitor market-desk-connector)
+TIMERS=(market-desk-health.timer market-desk-backup.timer)
+KEEP=4
+LWC_URL="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"   # server/ of the release this script came from
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'mdesk: %s\n' "$*" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+
+envget() { python3 -I "$HERE/lib/render.py" get "$ENVF" "$1"; }
+as_md() { runuser -u "$U" -- env HOME="$UH" PATH=/usr/local/bin:/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 "$@"; }
+as_md_env() {   # as the marketdesk account, with market-desk.env and runtime.env (like the services)
+  local -a E=()
+  [ -f "$ENVF" ] && mapfile -d '' E < <(python3 -I "$HERE/lib/render.py" envargs "$ENVF")
+  [ -f "$RUNTIME" ] && mapfile -d '' -O "${#E[@]}" E < <(python3 -I "$HERE/lib/render.py" envargs "$RUNTIME")
+  runuser -u "$U" -- env -i HOME="$UH" PATH=/usr/local/bin:/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 "${E[@]}" "$@"
+}
+tell() { as_md_env python3 -I "$HERE/lib/health.py" --say "$1" >/dev/null 2>&1 || true; }
+unit_of() {
+  case "${1:-}" in
+    app|login|feed|monitor|connector) echo "market-desk-$1" ;;
+    health) echo market-desk-health ;;
+    caddy) echo caddy ;;
+    *) die "unknown name '${1:-}' (app, login, feed, monitor, connector, health, caddy)" ;;
+  esac
+}
+
+# ---------------------------------------------------------------- building and switching versions
+fetch_lwc() {   # Lightweight Charts 4.1.3, as the Mac install gets it; downloaded once, then checked against its first SHA-256
+  mkdir -p "$SHARED"
+  if [ ! -s "$SHARED/lwc.js" ]; then
+    curl -fsSL "$LWC_URL" -o "$SHARED/lwc.js.new" || die "couldn't download Lightweight Charts from unpkg.com"
+    grep -q "LightweightCharts" "$SHARED/lwc.js.new" || die "the Lightweight Charts download doesn't look right"
+    mv "$SHARED/lwc.js.new" "$SHARED/lwc.js"
+    sha256sum "$SHARED/lwc.js" | cut -d' ' -f1 > "$SHARED/lwc.js.sha256"
+  fi
+  [ "$(sha256sum "$SHARED/lwc.js" | cut -d' ' -f1)" = "$(cat "$SHARED/lwc.js.sha256")" ] || die "$SHARED/lwc.js changed since it was downloaded"
+}
+
+build_release() {   # $1 release folder: the app page, as install.sh builds it on the Mac
+  local r=$1
+  mkdir -p "$r/.build/app"
+  python3 -I "$r/local-app/build_local.py" "$r/app/market-desk.html" "$r/local-app/shim.js" "$r/.build/app/index.html" >/dev/null
+  grep -qi "<html" "$r/.build/app/index.html" || die "the app page didn't build"
+  fetch_lwc
+  cp "$SHARED/lwc.js" "$r/.build/app/lwc.js"
+}
+
+check_release() {   # $1 release folder, $2 1 to skip tests: Python syntax, then the quick unit tests in a scratch home
+  local r=$1 skip=${2:-0} t rc=0
+  ( cd "$r" && python3 -I -c 'import ast,sys
+for f in sys.argv[1:]: ast.parse(open(f, encoding="utf-8").read(), f)' mac-app/server.py live-feed/live_feed.py monitor/*.py connector/market_desk_mcp.py marketdata/*.py server/lib/*.py server/login/*.py ) \
+    || { say "A Python file doesn't parse."; return 1; }
+  [ "$skip" = 1 ] && { say "Tests skipped (--skip-tests)."; return 0; }
+  t=$(mktemp -d /tmp/mdesk-test.XXXXXX)
+  cp -a "$r" "$t/src"; mkdir -p "$t/home"; chown -R "$U:$U" "$t"
+  for d in tests/monitor tests/connector tests/marketdata tests/mac_app tests/server; do
+    [ -d "$r/$d" ] || continue
+    if ! runuser -u "$U" -- env -i HOME="$t/home" PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 \
+         timeout 300 bash -c 'cd "$1" && python3 -m unittest discover -s "$2" -p "test_*.py" >"$3" 2>&1' _ "$t/src" "$d" "$t/out.txt"; then
+      say "Tests failed in $d:"; tail -n 25 "$t/out.txt"; rc=1; break
+    fi
+    say "Tests passed: $d ($(grep -Eo 'Ran [0-9]+ tests?' "$t/out.txt" | head -1))"
+  done
+  rm -rf "$t"
+  return $rc
+}
+
+switch_to() { ln -sfn "$1" "$CUR.new" && mv -Tf "$CUR.new" "$CUR"; }
+
+link_desk() {   # ~/Market Desk on the server mirrors the Mac's: server.py, app/ and marketdata/ come from the current version, data/ stays
+  install -d -o "$U" -g "$U" "$DESK" "$DESK/data" "$UH/TradingCharts" "$UH/TradingCharts/live" "$UH/TradingCharts/monitor"
+  local n
+  for n in server.py marketdata app; do
+    if [ -e "$DESK/$n" ] && [ ! -L "$DESK/$n" ]; then mv "$DESK/$n" "$DESK/$n.old-$(date +%s)"; fi
+  done
+  ln -sfn "$CUR/mac-app/server.py" "$DESK/server.py"
+  ln -sfn "$CUR/marketdata" "$DESK/marketdata"
+  ln -sfn "$CUR/.build/app" "$DESK/app"
+  ln -sfn "$CUR/server/mdesk" /usr/local/bin/mdesk
+}
+
+install_units() {   # $1 release folder
+  local f changed=0
+  for f in "$1"/server/systemd/*.service "$1"/server/systemd/*.timer; do
+    cmp -s "$f" "/etc/systemd/system/$(basename "$f")" || { install -m 644 "$f" /etc/systemd/system/; changed=1; }
+  done
+  if [ $changed = 1 ]; then systemctl daemon-reload; fi
+  systemctl enable --quiet "${UNITS[@]}" "${TIMERS[@]}"
+}
+
+render() {   # $1 release folder: runtime.env and the Caddyfile from market-desk.env
+  local r=$1 out
+  install -d -m 755 "$ETC"
+  python3 -I "$r/server/lib/render.py" runtime "$ENVF" "$RUNTIME" >/dev/null
+  if out=$(python3 -I "$r/server/lib/render.py" caddy "$ENVF" "$r/server/Caddyfile.template" /etc/caddy/Caddyfile.mdesk 2>&1); then
+    if ! cmp -s /etc/caddy/Caddyfile.mdesk /etc/caddy/Caddyfile; then
+      if caddy validate --config /etc/caddy/Caddyfile.mdesk --adapter caddyfile >/tmp/mdesk-caddy.txt 2>&1; then
+        cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-mdesk 2>/dev/null || true
+        mv /etc/caddy/Caddyfile.mdesk /etc/caddy/Caddyfile
+        systemctl reload caddy 2>/dev/null || systemctl restart caddy
+        say "Caddy: addresses updated."
+      else
+        say "Caddy: the new Caddyfile isn't valid, so the old one stays:"; tail -n 5 /tmp/mdesk-caddy.txt
+      fi
+    fi
+    rm -f /etc/caddy/Caddyfile.mdesk
+  else
+    say "$out"
+  fi
+}
+
+restart_all() { systemctl restart "${UNITS[@]}"; }
+
+run_extras() {   # $1 release folder: optional install steps named in MD_EXTRAS (space-separated), off by default.
+  # Each name runs server/extras/<name>.sh from that release as root (for example to install a headless browser).
+  # A failed step stops the deploy before anything is switched.
+  local r=$1 x
+  for x in $(envget MD_EXTRAS); do
+    [[ "$x" =~ ^[a-z0-9-]+$ ]] || { say "MD_EXTRAS: '$x' isn't a valid step name"; return 1; }
+    [ -f "$r/server/extras/$x.sh" ] || { say "MD_EXTRAS: this version has no server/extras/$x.sh"; return 1; }
+    say "Extra install step: $x"
+    MD_RELEASE="$r" bash "$r/server/extras/$x.sh" || { say "Extra install step $x failed."; return 1; }
+  done
+  return 0
+}
+
+gate() { as_md_env python3 -I "$1/server/lib/health.py" --gate --wait "${2:-90}"; }
+
+releases_newest_first() { ls -1d "$RELS"/*/ 2>/dev/null | sed 's#/$##' | sort -r; }
+
+prune() {
+  local keep_cur keep_prev n=0 r
+  keep_cur=$(readlink -f "$CUR" || true); keep_prev=${1:-}
+  for r in $(releases_newest_first); do
+    n=$((n + 1))
+    [ "$r" = "$keep_cur" ] || [ "$r" = "$keep_prev" ] || [ $n -le $KEEP ] || rm -rf "$r"
+  done
+  return 0
+}
+
+activate() {   # $1 release folder: switch to it, put its services in place and restart them
+  switch_to "$1"; link_desk; install_units "$1"; render "$1"; restart_all
+}
+
+cmd_deploy() {
+  local ref="" skip=0 force=0 sha rel prev subj
+  while [ $# -gt 0 ]; do
+    case "$1" in --skip-tests) skip=1 ;; --force) force=1 ;; -*) die "unknown option $1" ;; *) ref=$1 ;; esac; shift
+  done
+  exec 9>/run/mdesk.lock; flock -n 9 || die "another mdesk deploy is running"
+  [ -f "$ENVF" ] || die "$ENVF is missing: run setup.sh first"
+  local branch repo_url; branch=$(envget MD_BRANCH); branch=${branch:-main}; repo_url=$(envget MD_REPO)
+  if [ ! -d "$REPO/.git" ]; then git clone --quiet "${repo_url:-https://github.com/tarundhanraj12-netizen/Trading-Chart-design.git}" "$REPO"; fi
+  git -C "$REPO" fetch --quiet --prune --tags origin
+  ref=${ref:-origin/$branch}
+  sha=$(git -C "$REPO" rev-parse --verify --quiet "$ref^{commit}" || git -C "$REPO" rev-parse --verify --quiet "origin/$ref^{commit}") || die "no such branch, tag or commit: $ref"
+  subj=$(git -C "$REPO" log -1 --format=%s "$sha")
+  prev=$(readlink -f "$CUR" 2>/dev/null || true)
+  if [ -n "$prev" ] && [ "$(cat "$prev/.release-sha" 2>/dev/null)" = "$sha" ] && [ $force = 0 ]; then
+    say "Already running ${sha:0:7} ($subj). Nothing to do (--force deploys it again)."; return 0
+  fi
+  say "Deploying ${sha:0:7}: $subj"
+  rel="$RELS/$(date -u +%Y%m%d-%H%M%S)-${sha:0:7}"
+  mkdir -p "$rel"; git -C "$REPO" archive "$sha" | tar -x -C "$rel"; echo "$sha" > "$rel/.release-sha"
+  build_release "$rel"
+  if ! check_release "$rel" "$skip" || ! run_extras "$rel"; then
+    rm -rf "$rel"; say "Not deployed: the checks failed. The running version is unchanged."
+    tell "Market Desk server: update to ${sha:0:7} was not installed (its checks failed). Nothing changed."; return 1
+  fi
+  activate "$rel"
+  say "Waiting for the services to settle..."
+  if gate "$rel" 90; then
+    prune "$prev"
+    say "Deployed ${sha:0:7}. Market Desk is running the new version."
+    tell "Market Desk server updated to ${sha:0:7}: $subj"
+    return 0
+  fi
+  if [ -n "$prev" ] && [ -d "$prev" ]; then
+    say "The new version isn't healthy. Rolling back to $(basename "$prev")..."
+    activate "$prev"
+    if gate "$prev" 90; then say "Rolled back. The previous version is running."; else say "Rolled back, but the previous version isn't healthy either. Run: mdesk status"; fi
+    tell "Market Desk server: update to ${sha:0:7} failed its health check and was rolled back to $(basename "$prev")."
+  else
+    say "The new version isn't healthy and there is no earlier version to go back to. Run: mdesk status"
+  fi
+  return 1
+}
+
+cmd_rollback() {
+  exec 9>/run/mdesk.lock; flock -n 9 || die "a deploy is running"
+  local cur r target=""
+  cur=$(readlink -f "$CUR" 2>/dev/null || true)
+  for r in $(releases_newest_first); do
+    [ "$r" = "$cur" ] && continue
+    if [ "$r" \< "$cur" ]; then target=$r; break; fi
+  done
+  [ -n "$target" ] || die "there is no earlier version kept on this server"
+  say "Going back to $(basename "$target")..."
+  activate "$target"
+  gate "$target" 90 && say "Done: $(basename "$target") is running." || say "Switched, but the health check isn't clean. Run: mdesk status"
+}
+
+cmd_status() {
+  local r u
+  r=$(readlink -f "$CUR" 2>/dev/null || true)
+  if [ -n "$r" ]; then
+    say "Version: $(basename "$r")  $(git -C "$REPO" log -1 --format='%s (%cr)' "$(cat "$r/.release-sha")" 2>/dev/null || true)"
+  else
+    say "Version: none yet (run: mdesk deploy)"
+  fi
+  for u in "${UNITS[@]}" caddy market-desk-health.timer; do printf '  %-26s %s\n' "$u" "$(systemctl is-active "$u" 2>/dev/null || true)"; done
+  say ""; say "Health:"
+  as_md_env python3 -I "$HERE/lib/health.py" || true
+}
+
+cmd_keys() {
+  local mcp
+  case "${1:-}" in
+    feed) systemctl stop market-desk-feed; as_md python3 -I "$CUR/live-feed/live_feed.py" --setup || true; systemctl start market-desk-feed ;;
+    alerts) as_md_env python3 -I "$CUR/monitor/zone_monitor.py" --setup || true; systemctl restart market-desk-monitor ;;
+    claude) as_md_env python3 -I "$CUR/monitor/zone_monitor.py" --setup-claude || true; systemctl restart market-desk-monitor ;;
+    connector)
+      mcp=$(envget MD_CONNECTOR_HOST); [ -n "$mcp" ] || die "set MD_CONNECTOR_HOST in $ENVF first"
+      as_md env MDC_PUBLIC_URL="https://$mcp" python3 -I "$CUR/connector/market_desk_mcp.py" --setup || true
+      systemctl restart market-desk-connector ;;
+    *) die "mdesk keys feed|alerts|claude|connector" ;;
+  esac
+}
+
+cmd_crash_test() {
+  local u pid1 pid2 bad=0 wait
+  for u in "${UNITS[@]}"; do
+    [ "$(systemctl is-active "$u")" = active ] || { printf '  %-24s not running (keys not set up?), skipped\n' "$u"; continue; }
+    pid1=$(systemctl show -p MainPID --value "$u")
+    systemctl kill -s KILL "$u"
+    wait=$(( $(systemctl show -p RestartUSec --value "$u" | sed 's/[^0-9].*//') + 8 ))
+    sleep "$wait"
+    pid2=$(systemctl show -p MainPID --value "$u")
+    if [ "$(systemctl is-active "$u")" = active ] && [ "$pid2" != "$pid1" ] && [ "$pid2" != 0 ]; then
+      printf '  %-24s came back by itself in under %ss\n' "$u" "$wait"
+    else
+      printf '  %-24s DID NOT come back\n' "$u"; bad=1
+    fi
+  done
+  [ $bad = 0 ] && say "Every service restarted by itself." || return 1
+}
+
+cmd_backup() {
+  local d="$UH/backups" f
+  install -d -o "$U" -g "$U" -m 700 "$d"
+  f="$d/market-desk-$(date -u +%Y-%m-%d).tar.gz"
+  local -a parts=()
+  for p in "Market Desk/data" "TradingCharts/monitor" "SFP Journal" "TradingCharts/forexfactory_calendar_ET.csv" "TradingCharts/earnings_calendar_ET.csv"; do
+    [ -e "$UH/$p" ] && parts+=("$p")
+  done
+  [ ${#parts[@]} -gt 0 ] || { say "Nothing to back up yet."; return 0; }
+  tar -czf "$f.tmp" -C "$UH" --exclude="Market Desk/data/backups" --exclude="SFP Journal/backups" "${parts[@]}"
+  mv "$f.tmp" "$f"; chown "$U:$U" "$f"; chmod 600 "$f"
+  ls -1t "$d"/market-desk-*.tar.gz | tail -n +15 | xargs -r rm -f
+  say "Backup: $f ($(du -h "$f" | cut -f1))"
+}
+
+cmd_install_copy() {   # DIR MANIFEST MAC_HOME: the Mac's files, uploaded by copy-from-mac.sh
+  local src=$1 man=$2 mac=$3 ts before
+  [ -d "$src" ] && [ -f "$man" ] || die "install-copy DIR MANIFEST MAC_HOME"
+  say "Checking the upload against the Mac's list..."
+  python3 -I "$HERE/lib/verify_copy.py" check "$src" "$man" || die "the upload doesn't match the Mac's files, so nothing was put in place"
+  ts=$(date -u +%Y%m%d-%H%M%S); before="$UH/.before-copy/$ts"
+  systemctl stop market-desk-app market-desk-feed market-desk-monitor market-desk-connector
+  ( cd "$src" && find . -type f -print0 ) | ( cd "$UH" && while IFS= read -r -d '' f; do
+      [ -e "$f" ] && { mkdir -p "$before/$(dirname "$f")"; cp -a "$f" "$before/$f"; }; done ) || true
+  local top
+  for top in "$src"/* "$src"/.[!.]*; do   # each top folder on its own, so the home folder itself keeps its owner and mode
+    [ -e "$top" ] || continue
+    rsync -a "$top" "$UH/"
+    chown -R -h "$U:$U" "$UH/$(basename "$top")"   # -h: the app/ and server.py links stay as they are
+  done
+  [ -d "$before" ] && say "The server's earlier copies of these files are kept in $before"
+  [ -f "$UH/Market Desk/data/journal-data.json" ] && as_md python3 -I "$HERE/lib/verify_copy.py" fix-paths "$UH/Market Desk/data/journal-data.json" "$mac"
+  systemctl start "${UNITS[@]}"
+  rm -rf "$src" "$man"
+  say "The Mac's files are in place and the services are running again."
+}
+
+case "${1:-}" in
+  status|"") cmd_status ;;
+  health) as_md_env python3 -I "$HERE/lib/health.py" ;;
+  deploy) shift; cmd_deploy "$@" ;;
+  rollback) cmd_rollback ;;
+  logs) u=$(unit_of "${2:-}"); if [ "${3:-}" = "-f" ]; then journalctl -u "$u" -n 50 -f; else journalctl -u "$u" -n 200 --no-pager; fi ;;
+  restart|stop|start) if [ -n "${2:-}" ]; then systemctl "$1" "$(unit_of "$2")"; else systemctl "$1" "${UNITS[@]}"; fi; say "$1: done" ;;
+  password) as_md python3 -I "$CUR/server/login/md_login.py" --setup ;;
+  sign-out) as_md python3 -I "$CUR/server/login/md_login.py" --sign-out ;;
+  keys) cmd_keys "${2:-}" ;;
+  doctor) as_md_env python3 -I "$HERE/lib/doctor.py" ;;
+  crash-test) cmd_crash_test ;;
+  backup) cmd_backup ;;
+  install-copy) cmd_install_copy "${2:-}" "${3:-}" "${4:-}" ;;
+  help|-h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command '$1' (mdesk help)" ;;
+esac

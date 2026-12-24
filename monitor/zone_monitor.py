@@ -41,7 +41,9 @@ RETRY = 60                # seconds between retries of a failed channel
 TRIES = 20                # attempts per channel before giving up (the alert stays in alerts.jsonl and the app)
 NEWS_AHEAD = 30           # minutes before a high-impact event that a watched market's notice goes out
 NOTE_FOR = 600            # a notice is dropped when it is this many seconds old: an entry or a news warning is no use late
-CHART = "http://127.0.0.1:8765/#watch="     # Market Desk on this Mac opens the zone's chart
+# Market Desk opens the zone's chart: on this Mac by default; on the cloud server MD_APP_URL is its https address (server kit)
+CHART = (os.environ.get("MD_APP_URL") or "http://127.0.0.1:8765/").rstrip("/") + "/#watch="
+OPEN_AT = "Open chart" if os.environ.get("MD_APP_URL") else "Open chart on your Mac"
 VERSION = "1"
 
 
@@ -91,7 +93,7 @@ def alert_text(a):
             "Status: Confirmation received\n" +
             "News: %s\n" % news_line(a.get("news")) +
             "Entered the zone: %s ET%s\n" % (a["entry"], ", gapped across it" if a["gap"] else "") +
-            "Open chart on your Mac: %s%s" % (CHART, a["id"]))
+            "%s: %s%s" % (OPEN_AT, CHART, a["id"]))
 
 
 def brief_md(a, bars, week, cal_lines):
@@ -202,11 +204,11 @@ def entry_note(z, st, now):
     return {"key": "entry:%s:%d:%d" % (z["id"], z["rev"], z["cycle"]), "title": "%s entered %s" % (z["code"], z["label"]),
             "line": "%s zone %s to %s, not confirmed yet" % ("Bullish" if z["dir"] == "bull" else "Bearish", money(z["lo"]), money(z["hi"])),
             "text": "MARKET DESK \u2014 PRICE ENTERED YOUR ZONE (not confirmed)\nInstrument: %s%s\nZone: %s (%s to %s)\nDirection: %s\nEntered: %s ET%s\n"
-                    "Confirmation needed: a %s candle closing %s; the running one closes at %s ET\nNews: %s\nOpen chart on your Mac: %s%s" % (
+                    "Confirmation needed: a %s candle closing %s; the running one closes at %s ET\nNews: %s\n%s: %s%s" % (
                         z["code"], "" if z["code"] == z["sym"] else " (%s)" % z["sym"], z["label"], money(z["lo"]), money(z["hi"]),
                         "Bullish" if z["dir"] == "bull" else "Bearish", st["entry"], ", gapped across it" if st.get("gap") else "",
                         E.CTF_NAME[z["ctf"]], "above its open" if z["dir"] == "bull" else "below its open",
-                        E.S(start + timedelta(minutes=mins))[11:], news_line(st.get("news")), CHART, z["id"])}
+                        E.S(start + timedelta(minutes=mins))[11:], news_line(st.get("news")), OPEN_AT, CHART, z["id"])}
 
 
 def news_notes(active, cal, now):
