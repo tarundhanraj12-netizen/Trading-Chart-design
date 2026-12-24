@@ -14,7 +14,7 @@ Run from the repo root after CI1 (siblings CI2 / CI4 may already be applied with
 import hashlib, sys
 
 P = 'app/market-desk.html'
-BASE = '1be6129eede7f4c4076c1624fbe4468190e1fad441084d07f7d4ac88b2eea4b1'
+BASE = '1be6129ed356ecf68af20fa21b5af96356813119ecd191bed25d9de11748ab6c'
 raw = open(P, 'rb').read(); s = raw.decode('utf-8')
 if 'MARKET DESK CI3' in s: sys.exit('CI3 already applied')
 h = hashlib.sha256(raw).hexdigest()

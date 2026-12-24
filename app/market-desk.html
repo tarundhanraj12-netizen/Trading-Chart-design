@@ -2002,7 +2002,7 @@ function exBpPos(L){
   if(!L.length)return exBpEmpty('<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 6.5h11M5.5 9.5h2"/>',"No open positions");
   return '<table class="ebtb"><thead><tr><th>Symbol</th><th>Side</th><th class="r">Size</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Target</th><th class="r">Open R</th><th>Status</th></tr></thead><tbody>'+
     L.map(({p,o})=>{const s=p.sym,k=DK_KIND[o.kind]||DK_KIND.nodata,lg=p.dir>0;
-      return '<tr><td class="sy">'+esc(s)+'</td><td class="'+(lg?"up":"dn")+'">'+(lg?"Long":"Short")+'</td><td class="r">'+dkLots(p).toFixed(2)+' lots</td><td class="r">'+dkP(s,p.entry)+'</td><td class="r">'+dkP(s,p.sl)+'</td><td class="r">'+dkP(s,p.tp)+'</td>'+
+      return '<tr><td class="sy">'+esc(mkName(s))+'</td><td class="'+(lg?"up":"dn")+'">'+(lg?"Long":"Short")+'</td><td class="r">'+dkLots(p).toFixed(2)+' lots</td><td class="r">'+dkP(s,p.entry)+'</td><td class="r">'+dkP(s,p.sl)+'</td><td class="r">'+dkP(s,p.tp)+'</td>'+
         '<td class="r '+(o.kind==="open"?(o.R>0?"up":o.R<0?"dn":""):"mu")+'">'+(o.kind==="open"?dkR(o.R):"—")+'</td><td>'+esc(k[0])+'</td></tr>'}).join("")+'</tbody></table>'}
 function exBpWk(){const wk=weekOf(nyToday());return{wk,T:S.trades.filter(t=>t.week===wk).sort((x,y)=>((x.date||"")+(x.time||"")<(y.date||"")+(y.time||"")?1:-1))}}
 function exBpSum(T){const rv=T.map(t=>num(t.r)),ru=dkAcct().bal*(+dkAcct().rp||0)/100;let r=null,u=null;

@@ -36,8 +36,9 @@ const near=(a,b,t)=>Math.abs(a-b)<=(t||1e-9);
   /* ---------- S source ---------- */
   {const cs=HTML.indexOf("/* MARKET DESK CI2 (T-58): chart menu forms"),ce=HTML.indexOf("/* MD SLOT CI2 CSS */"),js=HTML.indexOf("/* MARKET DESK CI2 (T-58): the Chart tab's right-click menu"),je=HTML.indexOf("/* MD SLOT CI2 JS */");
     ok(cs>0&&ce>cs&&js>0&&je>js,"S1 one CI2 CSS chunk and one CI2 JS chunk, each just above its slot comment",[cs,ce,js,je]);
-    const css=HTML.slice(cs,ce),code=HTML.slice(js,je);const u=HTML.slice(0,cs)+HTML.slice(ce,js)+HTML.slice(je);
-    ok(u===BHTML,"S2 the build minus the two CI2 chunks is the base (CI1) byte for byte: no edit outside the slots",[u.length,BHTML.length]);
+    const css=HTML.slice(cs,ce),code=HTML.slice(js,je);let u=HTML.slice(0,cs)+HTML.slice(ce,js)+HTML.slice(je);
+    const PX1='<td class="sy">\'+esc(mkName(s))+\'</td><td class="\'+(lg?"up":"dn")',PX0=PX1.replace("esc(mkName(s))","esc(s)");ok(u.split(PX1).length===2,"S1b the one edit outside the slots: the bottom panel Positions table's symbol cell goes through mkName (T-53)");u=u.replace(PX1,PX0);
+    ok(u===BHTML,"S2 the build minus the two CI2 chunks, and that one cell edit, is the base (CI1) byte for byte",[u.length,BHTML.length]);
     const rules=css.replace(/\/\*[\s\S]*?\*\//g,"").split("}").map(x=>x.trim()).filter(Boolean).map(x=>x.split("{")[0].trim());
     ok(rules.length>10&&rules.every(sel=>sel.split(",").every(x=>/^\.mddlg(?![\w-])/.test(x.trim()))),"S3 every CI2 CSS rule is rooted at .mddlg ("+rules.length+")",rules.filter(sel=>!sel.split(",").every(x=>/^\.mddlg(?![\w-])/.test(x.trim()))));
     ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css.replace(/\/\*[\s\S]*?\*\//g,"")),"S4 no colour literal in the CI2 CSS");
@@ -66,8 +67,8 @@ const near=(a,b,t)=>Math.abs(a-b)<=(t||1e-9);
     ok(P.errs.length===0,"L7 0 page errors",P.errs);P.close()}
   /* ---------- Z no raw market code on screen (T-53, main's m39_no_codes.js scans the page; it cannot open these) ---------- */
   {const P=await page();P.ev("PV.by['HL:xyz:XYZ100']={id:'HL:xyz:XYZ100',coin:'xyz:XYZ100',name:'Nasdaq 100',short:'NQ',group:'Indices',dex:'xyz'};PV.by['HL:BTC']={id:'HL:BTC',coin:'BTC',name:'BTC',group:'Crypto'}");
-    const bad=[],info=new Set();const scan=tag=>{for(const el of P.$$("body *")){if(el.tagName==="SCRIPT"||el.tagName==="STYLE")continue;for(const at of ["title","aria-label","placeholder","value"]){const v=el.getAttribute&&el.getAttribute(at);if(v&&/HL:/.test(v))bad.push(tag+" ["+at+"] "+v.slice(0,80))}
-      for(const n of el.childNodes)if(n.nodeType===3&&/HL:/.test(n.textContent)){if(el.matches("td.sy")&&el.closest("table")){info.add("the bottom panel's Positions table prints a perp position's raw code (main's code, line `<td class=\"sy\">'+esc(s)`; not ours)");continue}bad.push(tag+" text <"+el.tagName+"."+el.className+"> "+n.textContent.trim().slice(0,80))};if(el.value&&/HL:/.test(el.value))bad.push(tag+" value "+el.value.slice(0,60))}};
+    const bad=[];const scan=tag=>{for(const el of P.$$("body *")){if(el.tagName==="SCRIPT"||el.tagName==="STYLE")continue;for(const at of ["title","aria-label","placeholder","value"]){const v=el.getAttribute&&el.getAttribute(at);if(v&&/HL:/.test(v))bad.push(tag+" ["+at+"] "+v.slice(0,80))}
+      for(const n of el.childNodes)if(n.nodeType===3&&/HL:/.test(n.textContent)){bad.push(tag+" text <"+el.tagName+"."+el.className+"> "+n.textContent.trim().slice(0,80))};if(el.value&&/HL:/.test(el.value))bad.push(tag+" value "+el.value.slice(0,60))}};
     for(const sym of ["HL:xyz:XYZ100","HL:BTC"]){bad.length=0;P.ev("EX.sym="+JSON.stringify(sym));P.ev("DRW.hosts.ex.key=''");
       P.cm(500,150);scan(sym+" menu");await P.pick("Add alert");scan(sym+" alert dialog");P.ev("mdDlg.close()");
       P.ev("MDX.addAlert({sym:EX.sym,price:1.1,label:''})");scan(sym+" alert + toast");
@@ -75,8 +76,10 @@ const near=(a,b,t)=>Math.abs(a-b)<=(t||1e-9);
       P.cm(500,150);await P.pick("Add order");scan(sym+" add order dialog");P.ev("mdDlg.close()");
       P.ev("MDX.tableView()");scan(sym+" table view");P.ev("mdDlg.close()");
       P.ev("MDX.objectTree()");await sleep(30);scan(sym+" object tree");P.ev("mdMenu.close()");
+      {const bp=P.$(".exbp"),nm=P.ev("mkName(EX.sym)"),n=P.ev("Object.values(DK.pos).filter(p=>p.sym===EX.sym).length"),cells=bp?[...bp.querySelectorAll("td.sy")].map(t=>t.textContent):[];
+        ok(n===1&&nm!==sym&&cells.includes(nm)&&!/HL:/.test(bp.textContent),"Z3 "+sym+": the planned order placed on it is in the bottom panel's Positions table as "+nm+" ("+cells.join(",")+"), and the panel has no HL:...",[n,nm,cells])}
       ok(bad.length===0,"Z1 "+sym+": no HL:... code in any text, title, aria-label, placeholder or value with the menu, the alert and order dialogs, the table view and the object tree open",bad.slice(0,4))}
-    for(const m of info)console.log("  info "+m);ok(P.errs.length===0,"Z2 0 page errors",P.errs);P.close()}
+    ok(P.errs.length===0,"Z2 0 page errors",P.errs);P.close()}
   /* ---------- O orders ---------- */
   {const P=await page();const w=P.w,wr0=P.claude.writes.length;
     P.cm(500,150);let it=P.items();ok(it.includes("Sell 1 EURUSD @ 1.10500 limit")&&it.includes("Buy 1 EURUSD @ 1.10500 stop"),"O1 above the last price (1.1001): Sell limit, Buy stop");P.ev("mdMenu.close()");

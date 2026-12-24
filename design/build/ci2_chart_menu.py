@@ -6,6 +6,7 @@ Adds (all in the slots, CSS rooted at .mddlg):
 - MDX.addAlert / alerts (settings/chart "alerts", drawn as a dashed line with a bell label from the existing drawing render loop), MDX.objectTree,
   MDX.chartSettings, keys Option+A, Option+Shift+S, Option+Shift+B, Shift+T (mdKeys). "Orders" are planned long / short positions with the risk reward tool's own
   defaults; nothing is sent anywhere.
+- Edits one existing line: the bottom panel Positions table's symbol cell goes through mkName (T-53).
 - Wraps three function bindings (assigned in the slot): drwRender (also draws the alert / vertical-line overlay), exDrwHtml (Drawings tab rows with show / hide,
   lock, delete + the Alerts group) and dkUndo (one entry type for alerts / Remove indicators).
 Does not change: trading logic, sessions, ICT / Zones, LWC workarounds, stored geometry, drawings, positions, any existing key.
@@ -15,7 +16,7 @@ Run from the repo root after CI1:  python3 design/build/ci2_chart_menu.py [--sta
 import hashlib, sys
 
 P = 'app/market-desk.html'
-BASE = '1be6129eede7f4c4076c1624fbe4468190e1fad441084d07f7d4ac88b2eea4b1'
+BASE = '1be6129ed356ecf68af20fa21b5af96356813119ecd191bed25d9de11748ab6c'
 raw = open(P, 'rb').read(); s = raw.decode('utf-8')
 if 'MARKET DESK CI2' in s: sys.exit('CI2 already applied')
 if '--stack' in sys.argv:
@@ -32,6 +33,8 @@ def R(a, b, n=1):
 
 CSS = open(__file__.replace('.py', '.css')).read()
 JS = open(__file__.replace('.py', '.js')).read()
+# the bottom panel's Positions table prints the symbol raw (esc(s)); a planned order on a perp would show HL:xyz:XYZ100 there (T-53: every market printed as text goes through mkName; mkName(x) is x for his own markets)
+R('<tr><td class="sy">\'+esc(s)+\'</td><td class="\'+(lg?"up":"dn")', '<tr><td class="sy">\'+esc(mkName(s))+\'</td><td class="\'+(lg?"up":"dn")')
 # the slot comments stay (the CI1 tests count them); the code goes just above them
 R('/* MD SLOT CI2 CSS */', CSS + '/* MD SLOT CI2 CSS */')
 R('/* MD SLOT CI2 JS */', JS + '/* MD SLOT CI2 JS */')

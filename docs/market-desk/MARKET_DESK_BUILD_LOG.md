@@ -1061,9 +1061,9 @@ CI = chart interactions. The four milestones are **named, not numbered**: main k
 |---|---|---|
 | main `81b89a8` (M43) | | `77e941c59b5223c7b6f22ca2ac1858e4d45889356118179bb8e354d58d58781a` |
 | CI1 shared pieces | `design/build/ci1_shared.py` | `1be6129ed356ecf68af20fa21b5af96356813119ecd191bed25d9de11748ab6c` |
-| CI2 chart menu | `design/build/ci2_chart_menu.py` | `2e4c065f9c591d4c2c4058f264b316cdba25320cbd00c2f140b3f79979b387a9` |
-| CI3 symbol search | `design/build/ci3_symbol_search.py --stack` | `8d81b101f8de96e0d5d8d5a5c449859c9f53a87119b0372d38f1eafe1d435b5e` |
-| **CI4 drawing selection (final)** | `design/build/ci4_select.py --stack` | `508edd44fa9b4e739013d9b798be55409e2ee085024d2588b4f34ae24b10b289` |
+| CI2 chart menu | `design/build/ci2_chart_menu.py` | `08c4a249028cb79512279dcdb3820e4cd319ff3bbe2a865475f95bc74a747fca` |
+| CI3 symbol search | `design/build/ci3_symbol_search.py --stack` | `9c27a72777d307afb4e7ea955e1ebb85fb5cc41643ad1679a21465c387331504` |
+| **CI4 drawing selection (final)** | `design/build/ci4_select.py --stack` | `a5325364929264bd11d52bc215aae496f53aff37028cae0c3e70db745e1e8bd6` |
 
 Each script refuses a second run; every exact-count replacement matched on main's file on the first try (no anchor of ours was touched by M38 to M43 of main). Frozen files unchanged before and after: `journal.html` `e371b8db…`, baselines `890332de…`, `304eec7d…`. Live feed, `mac-app/`, `marketdata/`, `local-app/`, Studies and Journal code: not touched.
 
@@ -1084,7 +1084,7 @@ Each script refuses a second run; every exact-count replacement matched on main'
    - The failed runs were made on the earlier base (bd4ebe3) and are not carried over to this one; they are on the local backup branch `backup/chart-interactions-m38-41` (`docs/market-desk/m41/final/obsolete-run1` to `obsolete-run6`).
 7. `tests/perf/chart_bench.js` gains `--extra alerts` (5 stored alerts and a locked vertical line) and picks the biggest free rectangle by geometry.
 
-**Finding (main's code, not changed here):** the bottom panel's Positions table prints a perp position's raw code (`<td class="sy">` + `esc(s)`), so a planned position placed on a perp shows `HL:xyz:XYZ100` there. Main's `m39_no_codes.js` does not create a position, so it does not see it. Our Z1 scan skips that one cell and prints an `info` line. `mkName(s)` there is the one-word fix; it is for main's owner (it is outside the chart-interaction files).
+**Fixed after integration (CI2, T-53):** the bottom panel's Positions table (main's code) printed a perp position's raw code (`<td class="sy">` + `esc(s)`), so a planned order placed on a perp showed `HL:xyz:XYZ100` there. `ci2_chart_menu.py` now wraps that one cell's symbol in `mkName` (one exact-count replacement; `mkName(x)` is `x` for his own markets, so forex is unchanged). This is the only change to the app since `508edd44…`; it is in the panel's HTML builder, not in any per-frame code. ci2 Z1 no longer skips the cell (the `info` line is gone), new S1b checks the edit, and new Z3 (twice) places a planned order on a perp and checks the bottom panel shows "Nasdaq 100" / "BTC-PERP" and no `HL:`. Negative control: with the cell put back to `esc(s)`, ci2 fails S1b, Z1 ×2 and Z3 ×2 (145/150). The `BASE` pins in the CI2, CI3 and CI4 scripts held a mistyped CI1 SHA (a run without `--stack` would have refused); they now hold `1be6129ed356…` and each script applies to the CI1-only build.
 
 **Obsolete checks (intended change), each with its replacement** (nothing else in the existing tests was touched)
 
@@ -1107,7 +1107,7 @@ Each script refuses a second run; every exact-count replacement matched on main'
 | `ci3_symbol_search` N1–N7; `ci3_browser` B4d, B4f | T-55: the Nasdaq 100, gold and euro perps are his markets and are not listed twice | the block now uses Brent (no twin), Japan 225, Tesla, BTC; new N2b / N2c (twin hidden, the one on the chart stays), B4h (NQ finds nothing) |
 | new | T-53 | ci2 Z1 / Z2, ci4 Z1 / Z2 (no `HL:` on screen with our menus, dialogs, toolbar and toasts open), ci3 N8 (no company name) |
 
-**Results, final build `508edd44fa9b4e739013d9b798be55409e2ee085024d2588b4f34ae24b10b289` vs main `81b89a8` (`77e941c59b5223c7b6f22ca2ac1858e4d45889356118179bb8e354d58d58781a`)**: jsdom test data, the same fake world; the main column is the reference run of the same scripts on main's file.
+**Results, final build `a5325364929264bd11d52bc215aae496f53aff37028cae0c3e70db745e1e8bd6` (re-run on it: the four ci jsdom suites, the four `*_browser.js`, m14_bottom_panel, m28_rr, m35_perps, m38_watchlist, m39_no_codes, csslint; the other rows, the lag benchmark and the screenshots are from `508edd44…`, which differs only in that one cell) vs main `81b89a8` (`77e941c59b5223c7b6f22ca2ac1858e4d45889356118179bb8e354d58d58781a`)**: jsdom test data, the same fake world; the main column is the reference run of the same scripts on main's file.
 
 | Script | main 81b89a8 | final | Same failing checks as main |
 |---|---|---|---|
@@ -1130,7 +1130,7 @@ Each script refuses a second run; every exact-count replacement matched on main'
 | shim_pull, mac_cal_feed, mac_ct_import, marketdata (`test_hyperliquid.py`, `test_candle_store.py`), `tests/live_feed` | ok | ok | |
 | csslint (vs main) | PASS | PASS (CI1 block: all rooted at the shared shells) | |
 | **ci1_shared** | n/a | **157/157** (stacked, 4th argument = the CI1-only build) | |
-| **ci2_chart_menu** | n/a | **147/147** (base = build without CI2) | |
+| **ci2_chart_menu** | n/a | **150/150** (base = build without CI2) | |
 | **ci3_symbol_search** | n/a | **98/98** | |
 | **ci4_drawing_select** | n/a | **250/250** (base = build without CI4) | |
 | **tests/perf/ci1_browser** (Chrome 1440 × 900) | n/a | **16/16** | |
