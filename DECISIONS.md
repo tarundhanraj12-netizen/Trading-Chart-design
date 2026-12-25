@@ -390,3 +390,14 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - His last own market can't be removed: an empty list would bring back the default twelve.
 - **Named WD1, not numbered:** parallel sessions take M numbers.
 - **Tested** with jsdom on test data (wd1_remove 33/33; csslint pass; m35 34/34, m36 15/15, m38 29/29, m42 36/36, week_timeline 97/97, ci3 98/98). wl1_resize (3 lines) and m37_every_tab (2 lines) check that a tab's HTML is the same as before their own milestone; those lines now differ only by the bins, which a strip-and-compare of all 7 tabs confirmed. **Not tested in a real browser** (the hover look): the cloud sandbox can't download a browser. Not tested on the actual Mac. Tarun asked for the merge after testing.
+
+## WF1 · A flag on every Markets row, the same on every tab (25 Dec 2026)
+- **Asked by Tarun:** "Can you also add a flag button like in screenshot , i want same changes to be then reflected accross all the tabs" (25 Dec), after WD1, with the same picture: a red flag at the left edge of a watchlist row.
+- **Decision:**
+  - Every row in the Markets column of the Chart, Week and Calendar tabs has a flag at its left edge. Unflagged, a grey outline shows on hover or keyboard focus; a click flags the market (filled red) and a second click removes the flag. Calendar's "All markets" row has none.
+  - Flags live in `localStorage` `sfpFlags` (a list of market ids), the same kind of store as the perps list, so every tab shows the same flags at once. A flag marks a row only: no plan, bias, star, order or journal data changes. A removed market keeps its flag for when it comes back.
+  - The Chart rows get an 11 px left gutter for the flag; Week and Calendar rows already had room in their padding.
+  - One colour (red), as in his picture; no flag colours or flagged-first sorting, which he didn't ask for.
+- **Limit:** flags are per browser, like the perps list: the cloud server's address starts with no flags.
+- **Named WF1, not numbered:** parallel sessions take M numbers.
+- **Tested** with jsdom on test data (wf1_flags 24/24; csslint pass; wd1_remove 33/33, m35 34/34, m38 29/29, m42 36/36, week_timeline 97/97, ci3 98/98; all 7 tabs identical to WD1 with the flags stripped). Not tested in a real browser or on the actual Mac. Tarun asked for the merge after testing.
