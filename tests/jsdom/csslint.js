@@ -142,6 +142,12 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(",").map(x=>x.trim());
       if(!r.stmt&&!r.bad&&sels.every(x=>/^\.toast(\.wdt| \.wdu)(?![\w-])/.test(x))){m11Keys.add(key(r));n++}}
     console.log("WD1 block: "+L.length+" rules, "+n+" at the Undo note (.toast.wdt / .toast .wdu)")}}
+// PN1 (resizable side and bottom panels): the "MARKET DESK PN1" block; each rule rooted at the dividers (#pn1r, #pn1b) or the <html> state classes (html.pnr* / html.pnb* / html.pn1d*)
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK PN1 ("),j=NH.indexOf("/* END MARKET DESK PN1 */",i);
+  if(i>=0&&j>i){const L=rules("<style>"+NH.slice(i,j)+"</style>");let bad=0;
+    for(const r of L){const sels=r.sel.split(/,(?![^(]*\))/).map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&sels.every(x=>/^(#pn1[rb](?![\w-])|html\.(pnrs|pnrh|pnbs|pnbh|pn1dr|pn1db)(?![\w-]))/.test(x)))m11Keys.add(key(r));else{bad++;F("PN1 rule not rooted at #pn1r / #pn1b / html.pn*: "+short(r.ctx+" "+r.sel))}}
+    console.log("PN1 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the dividers or the <html> state classes")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)

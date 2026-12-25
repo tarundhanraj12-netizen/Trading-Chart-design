@@ -1305,3 +1305,24 @@ Base main `3bfdb01` (`0c40d983…`), script `design/build/wd1_remove.py` (+ `.js
 | All 7 tabs, bins stripped, vs base | identical | jsdom |
 
 **Not tested:** the hover look in a real browser (no browser could be downloaded in the cloud sandbox); the actual Mac.
+
+## PN1: the side and bottom panels resize and hide by drag (25 Dec)
+
+`design/build/pn1_panels.{py,js,css}` rebased onto main `a5f3601` (app `c48a6a0f…`, with WD1) (marker `MARKET DESK PN1`, refuses twice, base-SHA check). New SHA-256 `44ba7d91fff9efd5a75a33dfa4ff18f61311ef31d4ceae34a98ff4bb7136ebe6`.
+
+**Changed:** the WL1 divider pattern on the right panel's left edge (Chart, Week, Calendar) and on the Chart bottom panel's top edge. One right width (`sfpRpW`; unset = 290 px Chart, 256 / 300 px Week and Calendar), one bottom height (`sfpBpH`; unset = 190 px). No minimum; below 60 px the panel hides and only the grab edge stays. Double-click: hidden restores the last size, shown resets to the default. Dragging a collapsed panel's edge opens it with its own button. Limits: chart at least 480 px wide and about 240 px high, Week centre 480 px, Calendar list 560 px (CSS clamps; nothing is measured in `render()`). While the bottom panel is hidden, Today's Focus moves into the right panel, as when it is collapsed. With nothing stored the render is unchanged.
+
+| Check | Result | Level |
+|---|---|---|
+| `pn1_panels.js` | 48/48 | browser test (test data), jsdom |
+| `pn1_browser.js` (real mouse, Chrome 1440×900; screenshots in `docs/market-desk/pn1/`) | 21/21 | browser test (test data) |
+| `wl1_resize.js`, `wl1_browser.js` | 46/46, 19/19 | jsdom, browser test (test data) |
+| `week_match`, `week_timeline`, `m38_watchlist`, `calendar_list` | 64/64, 97/97, 29/29, 248/248 | jsdom |
+| `m11_right_panel` | 60 passed, 14 failed on main and on PN1; the failing check names are identical | jsdom |
+| `csslint.js` against main (with the new PN1 block allow-list) | PASS | static |
+| `chart_bench.js --vs` main, 5 runs, first run | FAIL (drag script +47.7 ms, seldrag +25.7 ms; per-run values spread 175 to 334 ms in both builds) | browser test (test data) |
+| `chart_bench.js --vs` main, 5 runs, second run, same build | PASS (drag +15.6 ms, seldrag +6.1 ms) | browser test (test data) |
+
+**Known limits:** not used on narrow windows (Chart and Week up to 860 px, Calendar up to 900 px). The Calendar at 1440 px with the side panels open can only widen the right column to about 298 px (the list keeps 560 px; the left column folds by itself, as before). Today's Focus beside the bottom panel follows its height and is hidden with the right panel. The chart's 240 px minimum assumes a one-line toolbar when the stored height is applied. Not tested: actual Mac, Safari, touch.
+
+**Rebase:** the table above was run on the pre-rebase build `5ba5980f…` (base `0c40d983…`). The reruns on the rebased build are listed under KS1 below. Only the CSS insertion anchor changed (WD1's CSS now follows WL1's).
