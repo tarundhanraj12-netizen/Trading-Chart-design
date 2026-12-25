@@ -394,3 +394,18 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 ## WF1 undone · No flags on the Markets rows (25 Dec 2026)
 - **Asked by Tarun:** "undo the flag" (25 Dec), after WF1 (PR 43, merge `6f9c982`) went into main.
 - **Decision:** PR 43 is reverted; `app/market-desk.html` is back to the WD1 build (`c48a6a0f…`), so the delete button stays. A `sfpFlags` key left in a browser by the flag build is no longer read by anything and is harmless.
+
+## T-61 · Side and bottom panels resize by drag; plain L and S open symbol search (PN1 + KS1, 25 Dec 2026)
+- **Asked by Tarun:** "can you do the same for all panels", with width adjustable "just like trading view". Then, about L and S: "pressing any key on keyboard allows me to search open that market on charts tab, this is the feature we build previously". Approval: "test and merge it yourself and give me the install command" (25 Dec).
+- **PN1:**
+  - The Chart right panel and bottom panel (vertical), the Week right column and the Calendar right column resize by dragging their edge.
+  - Each panel has one size shared across tabs (`sfpRpW`, `sfpBpH`, new keys).
+  - There is no minimum: a panel hides completely below about 60 px, and double-click restores it. The chart keeps at least 480 px of width and 240 px of height, and the Calendar list keeps at least 560 px.
+- **KS1:**
+  - Plain `l` and `s` no longer pick the long and short risk-reward tools; they open symbol search like every other letter.
+  - `f` is still page-owned. The toolbar buttons and Option+Shift B/S are unchanged.
+  - This changes T-58's "f, l, s are page-owned" to "f is page-owned".
+- **Checks (adaptive, layout-level, approved 24 Dec):**
+  - Rebased on main `a5f3601` (WD1). pn1 48/48 and 21/21 browser, ks1 11/11, wd1 33/33, ci3 98/98, wl1 46/46.
+  - **Bench not a clean pass:** two 5-run benches each failed one script-time line, a different line each time (crosshair +14.6 ms, then drag +26.5 ms). p95 frame time and long tasks were unchanged in every run, and the per-run values of both builds overlap. The lead reads this as noise and accepts it.
+  - The lead rebuilt the app from main and the SHA matched (`f957626b…`). Not tested on the actual Mac.
