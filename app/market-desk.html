@@ -1861,6 +1861,44 @@ html.wl1s[data-wl1="cal"] .ec.el .el-lc .el-full{overflow-x:hidden}
 .toast.wdt{display:flex;align-items:center;gap:14px}
 .toast .wdu{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
 /* END MARKET DESK WD1 */
+/* MARKET DESK PN1 (the side and bottom panels resize; nothing here applies until <html> carries pnrs / pnrh / pnbs / pnbh, set by the script) */
+#pn1r,#pn1b{position:fixed;display:none;z-index:30;touch-action:none}
+#pn1r{width:6px;cursor:col-resize}
+#pn1b{height:6px;cursor:row-resize}
+#pn1r.on,#pn1b.on{display:block}
+#pn1r::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px}
+#pn1b::after{content:"";position:absolute;top:2px;left:0;right:0;height:2px}
+#pn1r.hid::after,#pn1b.hid::after{background:var(--line2)}
+#pn1r.on:hover::after,#pn1r.on.drag::after,#pn1b.on:hover::after,#pn1b.on.drag::after{background:var(--acc)}
+html.pn1dr,html.pn1dr *{cursor:col-resize!important;user-select:none!important}
+html.pn1db,html.pn1db *{cursor:row-resize!important;user-select:none!important}
+@media (min-width:861px){
+html.pnrs[data-pnr="exec"] .exw2.exsb:not(.focus){grid-template-columns:minmax(0,1fr) min(var(--pnrw),max(290px,calc(100% - 536px)))}
+html.pnrs[data-pnr="exec"] .exw2.exsb:not(.focus) .exside{min-width:0;overflow-x:hidden}
+html.pnrh[data-pnr="exec"] .exw2.exsb:not(.focus){grid-template-columns:minmax(0,1fr) 0px}
+html.pnrh[data-pnr="exec"] .exw2.exsb:not(.focus) .exside{visibility:hidden;width:0;min-width:0;padding:0;border:0;overflow:hidden}
+html.pnbs[data-pnr="exec"] .exw2:not(.focus):not(.exbc){grid-template-rows:minmax(48px,auto) minmax(0,1fr) min(var(--pnbh),max(190px,calc(100% - 300px)))}
+html.pnbh[data-pnr="exec"] .exw2:not(.focus):not(.exbc){grid-template-rows:minmax(48px,auto) minmax(0,1fr) 0px}
+html.pnbh[data-pnr="exec"] .exw2:not(.focus):not(.exbc) .exbp{visibility:hidden;height:0;min-height:0;border:0;overflow:hidden}
+html.pnrh[data-pnr="exec"] .exw2.exsb:not(.focus) .exftf,html.pnbh[data-pnr="exec"] .exw2:not(.focus):not(.exbc) .exftf{visibility:hidden;width:0;height:0;min-width:0;min-height:0;padding:0;border:0;overflow:hidden}
+html.pnrs[data-pnr="exec"] .exw2.exsb:not(.focus) .exftf{min-width:0;overflow-x:hidden}
+html.pnrs[data-pnr="plan"] .wk2.wt:not(.wt-rc-off){--wrcw:min(var(--pnrw),max(var(--wrc),calc(100% - var(--wlcw) - 2 * var(--wgap) - 480px)))}
+html.pnrs[data-pnr="plan"] .wk2.wt:not(.wt-rc-off) .wt-rc{min-width:0}
+html.pnrs[data-pnr="plan"] .wk2.wt:not(.wt-rc-off) .wt-rc .wt-full{overflow-x:hidden}
+html.pnrh[data-pnr="plan"] .wk2.wt{--wrcw:0px}
+html.pnrh[data-pnr="plan"] .wk2.wt .wt-rc{visibility:hidden;width:0;min-width:0;overflow:hidden}
+}
+@media (min-width:901px){
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off){--erc:var(--pnrw)}
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off):not(.el-rc-ovl){--ercw:min(var(--pnrw),max(256px,calc(100% - var(--elcw) - 2 * var(--egap) - 560px)))}
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off) .el-rc{min-width:0;overflow-x:hidden}
+html.pnrh[data-pnr="cal"] .ec.el{--ercw:0px}
+html.pnrh[data-pnr="cal"] .ec.el .el-rc{visibility:hidden;width:0;min-width:0;margin:0;padding:0;border:0;overflow:hidden}
+}
+@media (min-width:1800px){
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off):not(.el-rc-ovl){--ercw:min(var(--pnrw),max(300px,calc(100% - var(--elcw) - 2 * var(--egap) - 560px)))}
+}
+/* END MARKET DESK PN1 */
 </style>
 </head>
 <body>
@@ -2248,8 +2286,8 @@ function execHtml(){const today=nyToday(),wk=weekOf(today),P=plans(wk),wd=dt(tod
   /* sidebar: Session (the Rules panel), Be active this week, Zones (the All zones list) */
   let sd="";EXFTFS="";if(S.exSide){const op=k=>(S.exSec||{})[k]!==false;
     const ba=slActiveHtml(wk);/* MARKET DESK M13: Sessions card (the rules below, same rows), Today's Focus (today's column of this Be active grid), Be active this week (this grid, unchanged) */
-    EXFTFS=S.exB?"":exTfHtml(ba);/* MARKET DESK M16: Today's Focus in the slot beside the bottom panel while it is open */
-    sd=exSsHtml(cur)+(S.exB?exTfHtml(ba):"")+exBaHtml(ba)+
+    EXFTFS=S.exB||pn1BpGone()?"":exTfHtml(ba);/* MARKET DESK M16: Today's Focus in the slot beside the bottom panel while it is open */
+    sd=exSsHtml(cur)+(S.exB||pn1BpGone()?exTfHtml(ba):"")+exBaHtml(ba)+
       '<details data-exsec="zn"'+(op("zn")?" open":"")+'><summary>Zones</summary><div id="exZones" class="exzl">'+(EX.wlH||'<p class="m">'+(EXWL?"No zone list for this asset and timeframe.":"Turn on “All zones” in Layers to list every zone from your rules.")+'</p>')+'</div></details>'+
       (starred?"":'<p class="m" style="font-size:12px">Star assets on the Week page to get quick chips for them.</p>');sd=exRpHtml(sd)/* MARKET DESK M11: that content is the Context tab */}
   else sd=exRsHtml().replace("</aside>",exRsBias()+"</aside>");/* MARKET DESK M12: the strip's weekly bias */
@@ -2456,7 +2494,7 @@ function exCornerHtml(C){const sym=EX.sym,rpT=EX.rp?EX.rp.t:null,day=rpT!=null?e
    TradingView-style tools, saved per asset in your journal ("drawings"; long/short stay in "positions", so Insights counts them).
    Times and prices are stored, so drawings stay put across timeframes and in Replay. */
 const DT={trend:["Trend line",2,"Alt+T"],ray:["Ray",2],ext:["Extended line",2],hline:["Horizontal line",1,"Alt+H"],hray:["Horizontal ray",1,"Alt+J"],vline:["Vertical line",1,"Alt+V"],arrow:["Arrow",2],
-  fib:["Fib retracement",2,"Alt+F"],rect:["Rectangle",2],channel:["Parallel channel",3],long:["Long position",1,"L"],short:["Short position",1,"S"],text:["Text",1],prange:["Price range",2],drange:["Date range",2]};
+  fib:["Fib retracement",2,"Alt+F"],rect:["Rectangle",2],channel:["Parallel channel",3],long:["Long position",1],short:["Short position",1],text:["Text",1],prange:["Price range",2],drange:["Date range",2]};
 const DT_GRP=[["trend","ray","ext","hline","hray","vline","arrow"],["fib"],["rect","channel"],["long","short"],["prange","drange"],["text"]];
 const DT_KEY={KeyF:"fib",KeyH:"hline",KeyT:"trend",KeyJ:"hray",KeyV:"vline"};
 /* MARKET DESK M2: MC(token) = computed colour of a CSS token (light-dark() tokens do not resolve through getPropertyValue). */
@@ -3442,7 +3480,7 @@ function render(){
   $("mdtop").innerHTML=mdTopHtml();side.innerHTML=sideHtml();
   /* MARKET DESK M10d: no Chart desk (#dk stays hidden) and no Charts tab */const stOn=S.view==="study";main.hidden=stOn;$("studyEl").hidden=!stOn;/* MARKET DESK M34: Studies is the freeform board in #studyEl */shell.classList.toggle("dkwide",S.view==="exec"||S.view==="plan"||stOn);shell.classList.toggle("wkw",S.view==="plan");
   main.innerHTML=(S.view==="insights"?insightsHtml():S.view==="review"?reviewHtml():stOn?"":S.view==="cal"?ecHtml():S.view==="exec"?execHtml():S.view==="plan"?wkHtml():weekHtml());
-  if(S.view==="cal"){ecLoad(false);elMount()}if(S.view==="exec")exMount();if(stOn)SB.mount();else SB.leave();/* MARKET DESK M34 */if(S.view==="plan")wtMount();wl1Sync();/* MARKET DESK WL1 */
+  if(S.view==="cal"){ecLoad(false);elMount()}if(S.view==="exec")exMount();if(stOn)SB.mount();else SB.leave();/* MARKET DESK M34 */if(S.view==="plan")wtMount();wl1Sync();/* MARKET DESK WL1 */pn1Sync();/* MARKET DESK PN1 */
   if(!aiEl.dataset.built)buildAi();
   restoreFocus(keep);
   if(S.view==="insights"){dkSubscribe();drawEquity()}
@@ -4088,7 +4126,7 @@ function wl1Apply(max){const v=wl1View(),r=document.documentElement,w=WL1.w,abs=
   if(e>0){const px=e+"px";if(r.style.getPropertyValue("--wl1w")!==px)r.style.setProperty("--wl1w",px)}else r.style.removeProperty("--wl1w");
   if(abs!==wl1Abs()&&$("side").querySelector(".wlb"))wlRefresh()}
 /* the divider: one element on <body>, laid along the column's right edge (at the window's edge when hidden) */
-function wl1Place(){const v=wl1View(),h=WL1.el;if(!h)return;const col=v&&wl1Col(v);
+function wl1Place(){pn1Later();const v=wl1View(),h=WL1.el;if(!h)return;const col=v&&wl1Col(v);
   if(!col||(v==="exec"&&S.exFocus)){h.className="";return}
   const c=col.getBoundingClientRect(),box=(v==="exec"?col:main).getBoundingClientRect(),hid=WL1.eff===0;
   h.className="on"+(hid?" hid":"")+(WL1.drag?" drag":"");h.style.left=Math.max(0,Math.round(hid?c.left-3:c.right-3))+"px";h.style.top=Math.round(box.top)+"px";h.style.height=Math.round(box.height)+"px"}
@@ -4123,6 +4161,71 @@ function wl1Dbl(){const v=wl1View();if(!v)return;if(wl1Folded(v))wl1Unfold(v);
   WL1.w=WL1.w===0&&WL1.last&&WL1.last!==wl1Def(v)?WL1.last:null;wl1Save();wl1Apply();if(v==="cal")elPaint();else wl1Redraw();wl1Place()}
 window.addEventListener("resize",()=>{if(WL1.w===null){wl1Place();return}requestAnimationFrame(()=>{wl1Apply();if(wl1View()==="cal")elPaint();wl1Place()})});
 /* END MARKET DESK WL1 */
+/* ---------- MARKET DESK PN1: the right panel (Chart, Week, Calendar: one width, localStorage sfpRpW) and the Chart tab's bottom panel
+   (height, sfpBpH) resize by dragging their edge, as the Markets column does (WL1), and hide completely below PN1_HIDE (0 = hidden; sfpRpLast /
+   sfpBpLast keep the size before hiding). All CSS on <html> (--pnrw, --pnbh, classes, data-pnr); the chart-width and chart-height limits are in
+   the CSS, so nothing is measured in render(). With no key nothing changes. */
+var PN1_HIDE=60,PN1=(()=>{const n=s=>{try{const v=localStorage.getItem(s);return v!==null&&/^\d+(\.\d+)?$/.test(v)?Math.round(+v):null}catch(e){return null}};
+  const side=(id,axis,key,lk,c)=>{let w=n(key);if(w!==null&&w>0&&w<PN1_HIDE)w=0;return{id,axis,key,lk,c,w,last:n(lk),el:null}};
+  return{r:side("pn1r","x","sfpRpW","sfpRpLast","pnr"),b:side("pn1b","y","sfpBpH","sfpBpLast","pnb"),drag:null,raf:0,pr:0}})();
+function pn1Save(p){try{if(p.w===null)localStorage.removeItem(p.key);else localStorage.setItem(p.key,String(p.w));if(p.last!==null)localStorage.setItem(p.lk,String(p.last))}catch(e){}}
+const pn1View=()=>{const v=S.view==="exec"||S.view==="plan"||S.view==="cal"?S.view:"";return v&&(window.innerWidth||1440)>(v==="cal"?900:860)?v:""};
+const pn1Has=(p,v)=>!!v&&(p===PN1.r||v==="exec")&&!(v==="exec"&&S.exFocus);
+const pn1Def=(p,v)=>p===PN1.b?190:v==="exec"?290:(window.innerWidth||1440)>=1800?300:256;
+const pn1Col=(p,v)=>main.querySelector(p===PN1.b?".exw2 .exbp":v==="exec"?".exw2 .exside":v==="plan"?".wk2.wt .wt-rc":".ec.el .el-rc");
+const pn1Centre=(p,v)=>p===PN1.b?[".exw2 .exslot",240]:v==="exec"?[".exw2 .exbox",480]:v==="plan"?[".wk2.wt .wt-main",480]:[".ec.el .el-main",560];
+const pn1Folded=(p,v)=>p===PN1.b?!!S.exB:v==="exec"?!S.exSide:!!main.querySelector(v==="plan"?".wk2.wt.wt-rc-off":".ec.el.el-rc-off:not(.el-rc-ovl)");
+/* open a panel folded by its own button, with that button (the existing collapse) */
+function pn1Unfold(p,v){const b=main.querySelector(p===PN1.b?'.exw2 [data-act="exb"]':v==="exec"?'.exw2 .exstrip [data-act="exside"]':v==="plan"?'.wt-rx[data-wcol="rc"]':'.el-rx[data-c="rc"]');if(b)b.click()}
+const pn1Size=(p,c)=>p.axis==="x"?c.width:c.height;
+/* the widest / tallest the panel may be now (only asked at the start of a drag) */
+function pn1Max(p,v){const col=pn1Col(p,v),[q,min]=pn1Centre(p,v),c=main.querySelector(q),cs=col?pn1Size(p,col.getBoundingClientRect()):0,ms=c?pn1Size(p,c.getBoundingClientRect()):0;
+  return cs>0&&ms>0?Math.max(pn1Def(p,v),Math.floor(cs+ms-min)):4000}
+/* the Calendar lays itself out from numbers (elLayout): the chosen width, never taking the list under 560 px */
+function pn1CalW(def,avail){const w=PN1.r.w;if(w===null||(window.innerWidth||1440)<=900)return def;return w<=def?w:Math.max(def,Math.min(w,Math.floor(avail)))}
+/* Today's Focus sits beside the bottom panel (M16); with that panel dragged away it goes into the right panel, as when it is collapsed */
+const pn1BpGone=()=>PN1.b.w===0&&pn1View()==="exec";
+function pn1Apply(){const v=pn1View(),r=document.documentElement,on=(c,x)=>r.classList.toggle(c,!!x);if(r.getAttribute("data-pnr")!==v)r.setAttribute("data-pnr",v);
+  for(const p of [PN1.r,PN1.b]){const e=v?p.w:null,name="--"+p.c+(p===PN1.r?"w":"h");on(p.c+"s",e>0);on(p.c+"h",e===0);
+    if(e>0){if(r.style.getPropertyValue(name)!==e+"px")r.style.setProperty(name,e+"px")}else r.style.removeProperty(name)}}
+/* the dividers: two elements on <body>, along the right panel's left edge and the bottom panel's top edge (at the window's edge when hidden) */
+function pn1Place(){const v=pn1View();for(const p of [PN1.r,PN1.b]){const h=p.el;if(!h)continue;const col=pn1Has(p,v)&&pn1Col(p,v);
+    if(!col){h.className="";continue}
+    const c=col.getBoundingClientRect(),hid=p.w===0;h.className="on"+(hid?" hid":"")+(PN1.drag&&PN1.drag.p===p?" drag":"");
+    if(p===PN1.r){const box=v==="exec"?c:main.getBoundingClientRect();h.style.left=Math.round(Math.min(c.left-3,(window.innerWidth||1440)-6))+"px";h.style.top=Math.round(box.top)+"px";h.style.height=Math.round(box.height)+"px"}
+    else{h.style.left=Math.round(c.left)+"px";h.style.width=Math.round(c.width)+"px";h.style.top=Math.round(Math.min(c.top-3,(window.innerHeight||900)-6))+"px"}}}
+function pn1Later(){if(!PN1.pr)PN1.pr=requestAnimationFrame(()=>{PN1.pr=0;pn1Place()})}
+function pn1Sync(){if(!PN1.r.el)for(const p of [PN1.r,PN1.b]){const h=p.el=document.createElement("div"),what=p===PN1.r?"right panel":"bottom panel";h.id=p.id;h.setAttribute("role","separator");h.setAttribute("aria-orientation",p===PN1.r?"vertical":"horizontal");h.setAttribute("aria-label","Resize the "+what);h.title="Drag to resize the "+what+"; double-click to reset";
+    document.body.appendChild(h);h.addEventListener("pointerdown",ev=>pn1Down(ev,p));h.addEventListener("dblclick",()=>pn1Dbl(p))}
+  pn1Apply();pn1Later()}
+/* the Week lanes and the Calendar list draw to their measured width (the chart follows its box by itself) */
+function pn1Redraw(){const v=pn1View();if(v==="plan")wtDraw();else if(v==="cal")elPaint()}
+function pn1Down(ev,p){if(ev.button)return;const v=pn1View(),col=pn1Has(p,v)&&pn1Col(p,v);if(!col)return;ev.preventDefault();
+  const start=p.w===0?0:pn1Size(p,col.getBoundingClientRect())||p.w||pn1Def(p,v),at=p.axis==="x"?ev.clientX:ev.clientY;
+  PN1.drag={p,v,at0:at,at,start,was:p.w,moved:false,max:0};
+  try{p.el.setPointerCapture(ev.pointerId)}catch(e){}
+  addEventListener("pointermove",pn1Move);addEventListener("pointerup",pn1Up);addEventListener("pointercancel",pn1Up)}
+function pn1Move(ev){const d=PN1.drag;if(!d)return;d.at=d.p.axis==="x"?ev.clientX:ev.clientY;
+  if(!d.moved){if(Math.abs(d.at-d.at0)<3)return;d.moved=true;document.documentElement.classList.add(d.p===PN1.r?"pn1dr":"pn1db");
+    if(pn1Folded(d.p,d.v))pn1Unfold(d.p,d.v);
+    if(d.p.w===0){d.p.w=d.p.last||pn1Def(d.p,d.v);pn1Apply();pn1Redraw()}
+    d.max=pn1Max(d.p,d.v)}
+  if(!PN1.raf)PN1.raf=requestAnimationFrame(pn1Frame)}
+/* both panels grow as the pointer moves left / up */
+function pn1Frame(){PN1.raf=0;const d=PN1.drag;if(!d||!d.moved)return;const raw=Math.round(d.start-(d.at-d.at0)),w=raw<PN1_HIDE?0:Math.min(raw,d.max);
+  if(w===d.p.w)return;d.p.w=w;pn1Apply();pn1Redraw();pn1Place();if(typeof wl1Later==="function")wl1Later()}
+function pn1Up(){const d=PN1.drag;if(!d)return;removeEventListener("pointermove",pn1Move);removeEventListener("pointerup",pn1Up);removeEventListener("pointercancel",pn1Up);
+  if(PN1.raf){cancelAnimationFrame(PN1.raf);pn1Frame()}
+  PN1.drag=null;document.documentElement.classList.remove("pn1dr","pn1db");
+  if(d.moved){if(d.p.w===0&&d.was!==0)d.p.last=d.was||(d.start>=PN1_HIDE?Math.round(d.start):pn1Def(d.p,d.v));pn1Save(d.p);if(d.v==="cal")elPaint();if(d.p===PN1.b&&(d.was===0)!==(d.p.w===0))render()}
+  pn1Sync()}
+/* double-click: hidden -> the size it had; otherwise -> the tab's default */
+function pn1Dbl(p){const v=pn1View();if(!pn1Has(p,v))return;if(pn1Folded(p,v))pn1Unfold(p,v);
+  const gone=pn1BpGone();
+  p.w=p.w===0?p.last:null;pn1Save(p);pn1Apply();if(gone!==pn1BpGone())render();pn1Redraw();pn1Place();if(typeof wl1Later==="function")wl1Later()}
+document.addEventListener("click",()=>{if(PN1.r.el)pn1Later()});
+window.addEventListener("resize",()=>requestAnimationFrame(()=>{pn1Apply();if(pn1View()==="cal"&&PN1.r.w!==null)elPaint();pn1Place()}));
+/* END MARKET DESK PN1 */
 /* MARKET DESK M42 (T-56): every market can be added from every tab. Tarun (23 Dec): "why dont we have all these markets on other tabs too ?"
    One "Add markets" panel, opened by the + on the Week and Calendar Markets columns and by "+ Add markets" on the Journal: a search box
    and every market, his own and every perp, in the Markets card's groups (Indices, Commodities, Crypto, Stocks, Forex, More), with icons
@@ -5059,7 +5162,7 @@ async function coachNote(){if(!sample){toast("Open the journal from Claude to as
 
 /* ---------- events ---------- */
 document.addEventListener("keydown",e=>{const typ=/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"");if(S.view==="exec"&&!typ&&(e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==="z"){e.preventDefault();dkUndo();return}
-  if(S.view==="exec"&&!typ&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&(e.key==="l"||e.key==="s")){const H=DRW.hosts.ex;if(H&&H.a.ok())drwTool(H,e.key==="l"?"long":"short");return}if(S.view!=="exec"||!EX.rp||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){e.preventDefault();exRp("fwd")}else if(e.key==="ArrowLeft"){e.preventDefault();exRp("back")}});
+  /* MARKET DESK KS1: plain L and S are letters like any other (symbol search) */if(S.view!=="exec"||!EX.rp||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){e.preventDefault();exRp("fwd")}else if(e.key==="ArrowLeft"){e.preventDefault();exRp("back")}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.rpspeed!=null&&EX.rp){EX.rp.speed=+t.value;if(EX.rp.timer){exRpStop();exRp("play")}return}if(t.dataset.ictk){ICTO[t.dataset.ictk]=t.checked}else if(t.dataset.ictn!=null){ICTO.sdn=+t.value}else return;try{localStorage.setItem("sfpIct",JSON.stringify(ICTO))}catch(x){}ICTV=JSON.stringify(ICTO);exOverlay(true);exIctSync()/* MARKET DESK M12 */});
 document.addEventListener("click",async e=>{
   if(aiEl.contains(e.target))return;
@@ -5744,9 +5847,10 @@ function elSetDay(d,open){const C=EL.C;if(!C)return;const def=C.inWeek&&d<C.toda
    A column opened by hand (EL.ovr, one at a time) stays open and the other one folds for room; if the list would still be under 560 px
    (1440 with the Claude panel shown), the reopened column lays over the list instead of narrowing it. The main area's width is measured;
    before the first layout it comes from the shell's own columns (mdSideW, elAiW), read at run time. The column sizes are this block's CSS. ---- */
-function elLayout(){const vw=window.innerWidth||1440,big=vw>=1800,U=EL.ui,narrow=vw<=900,lc0=big?280:236,rc=big?300:256,lcs=WL1.w===0&&!narrow?0:56,rcs=big?48:40,g=big?8:6;
+function elLayout(){const vw=window.innerWidth||1440,big=vw>=1800,U=EL.ui,narrow=vw<=900,lc0=big?280:236,rc0=big?300:256,lcs=WL1.w===0&&!narrow?0:56,rcs=PN1.r.w===0&&!narrow?0:big?48:40,g=big?8:6;
   let mw=main.clientWidth,pad;if(mw){const cs=getComputedStyle(main);pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)}
   else{mw=vw-(vw<=860?0:mdSideW())-(vw>=1281&&!elAiHidden()?elAiW():0);pad=2*Math.max(16,Math.min(28,vw*.02))}
+  const rc=pn1CalW(rc0,mw-pad-(U.lc&&mw-pad-lc0-rc0-2*g>=560?lc0:lcs)-2*g-560);
   const lc=wl1CalW(lc0,mw-pad-(U.rc?rc:rcs)-2*g-560);
   const cw=(l,r)=>mw-pad-(l?lc:lcs)-(r?rc:rcs)-2*g,fit=(l,r)=>cw(l,r)>=560;let L=U.lc,R=U.rc;const auto={},ovl={};
   if(narrow){L=true;R=true}else{
@@ -5886,7 +5990,7 @@ function elFocusQ(){const a=document.activeElement;let q=null;
   return q?{q,cx:a.dataset.cx,c:a.dataset.c}:null}
 function elFocusBack(f){if(!f)return;const b=main.querySelector(f.q)||(f.cx==="col"?main.querySelector('[data-cx="col"][data-c="'+f.c+'"]'):null);if(b)b.focus()}
 function elRender(){const f=elFocusQ();render();elFocusBack(f)}
-function elPaint(){if(S.view!=="cal"||!S.loaded)return;const f=elFocusQ();main.innerHTML=ecHtml();elMount();elFocusBack(f);if(!WL1.drag)wl1Later()}
+function elPaint(){if(S.view!=="cal"||!S.loaded)return;const f=elFocusQ();main.innerHTML=ecHtml();elMount();elFocusBack(f);if(!WL1.drag)wl1Later();pn1Later()}
 /* each minute, only while the Calendar is shown: the now line's words in place; the tab again only when a release passed, the day or the window state changed */
 function elTick(){if(S.view!=="cal"||!S.loaded||document.hidden||!EL.C)return;const now=ecNowNY();if(now===EL.tick)return;
   const C=elCtx();if(elSig(C)!==EL.sig){elPaint();return}
@@ -5996,11 +6100,11 @@ const mdFtb={grip:'<span class="mdgrip" role="separator" aria-label="Move toolba
     addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)})}};
 /* ---- mdKeys: add(id,{code,alt,shift,meta,ctrl,when,run,label}) / remove(id) / glyph(id) / match(e) / onLetter(fn) ----
    Matches e.code (Option+letter gives an odd e.key on a Mac). Skips: typing in INPUT / TEXTAREA / SELECT / contenteditable, an open dialog, e.defaultPrevented
-   (this listener is the last one on document), key repeat, every tab but Chart, and the keys the page owns (f, l, s, Esc, Delete, Backspace, ], \u2318Z, Option+R and
+   (this listener is the last one on document), key repeat, every tab but Chart, and the keys the page owns (f, Esc, Delete, Backspace, ], \u2318Z, Option+R and
    the Option+tool keys: an entry for one of them only shows its glyph).
-   onLetter(fn(e,ch)) is told about a plain letter nothing owns; f, l and s are the page's own keys and never reach it. fn must not preventDefault: the letter
+   onLetter(fn(e,ch)) is told about a plain letter nothing owns; f is the page's own key and never reaches it (KS1: l and s do, like any letter). fn must not preventDefault: the letter
    then lands in whatever input fn focuses. */
-const mdKeys=(()=>{const R=new Map(),LH=[],OWN="fls";
+const mdKeys=(()=>{const R=new Map(),LH=[],OWN="f";
   const lab=c=>/^Key[A-Z]$/.test(c)?c.charAt(3):/^Digit\d$/.test(c)?c.charAt(5):({Backspace:"\u232b",Delete:"\u232b",Escape:"Esc",Enter:"\u21b5",Space:"Space",ArrowLeft:"\u2190",ArrowRight:"\u2192",ArrowUp:"\u2191",ArrowDown:"\u2193",BracketLeft:"[",BracketRight:"]",Comma:",",Period:".",Slash:"/",Minus:"-",Equal:"="})[c]||c;
   const hit=(e,d)=>e.code===d.code&&!!e.altKey===!!d.alt&&!!e.shiftKey===!!d.shift&&!!e.metaKey===!!d.meta&&!!e.ctrlKey===!!d.ctrl;
   const typing=t=>!!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||""));
@@ -6313,7 +6417,7 @@ MDX.openSearch=function(init){if(S.view!=="exec")return false;mdMenu.close("dlg"
   mdSsDraw();/* the perps list joins as soon as the perps code has it (its own fetch and cache, once per open at most) */
   mdSsPerps(0);
   return el};
-mdKeys.onLetter((e,ch)=>{if(mdDlg.isOpen())return;if(MDX.openSearch(ch))e.preventDefault()});/* the letter is the first character of the search; the page's own f, l, s never get here */
+mdKeys.onLetter((e,ch)=>{if(mdDlg.isOpen())return;if(MDX.openSearch(ch))e.preventDefault()});/* the letter is the first character of the search; the page's own f never gets here */
 /* the legend's symbol name: listeners on the legend element itself (bound once, when exLegend first finds it), nothing on document. The name button is re-made on every
    live tick, so a mouse press opens search on pointerdown (a click that straddles a redraw would be lost); the click that follows is swallowed, and a keyboard
    activation (click with detail 0) still works. */

@@ -87,8 +87,8 @@ const PERPS={source:"test",markets:COINS.map((c,i)=>MK2(c,{px:100+i,prev:99+i,vo
     await page.keyboard.type("pep");await B.sleep(200);const pp=await rows();ok(pp.length>=1&&pp[0][0]==="kPEPE-PERP","B4c typing inside the Crypto chip: \"pep\" -> kPEPE-PERP first (k-prefix aside)",pp);
     await page.keyboard.press("Escape");await B.sleep(100);
     /* B5 */
-    await page.keyboard.press("KeyF");await page.keyboard.press("KeyL");await page.keyboard.press("KeyS");await B.sleep(150);
-    ok(!(await page.evaluate(()=>mdDlg.isOpen())),"B5 f, l, s keep the page's own tools (search stays closed)");
+    await page.keyboard.press("KeyF");await B.sleep(150);
+    ok(!(await page.evaluate(()=>mdDlg.isOpen())),"B5 f keeps the page's own tool (search stays closed; KS1: l and s now open it)");
     await page.keyboard.down("Alt");await page.keyboard.press("KeyH");await page.keyboard.up("Alt");await B.sleep(150);
     ok(!(await page.evaluate(()=>mdDlg.isOpen())),"B5b Option+H (a drawing tool) does not open it");
     await page.keyboard.press("Escape");await page.keyboard.press("Escape");

@@ -1305,3 +1305,56 @@ Base main `3bfdb01` (`0c40d983…`), script `design/build/wd1_remove.py` (+ `.js
 | All 7 tabs, bins stripped, vs base | identical | jsdom |
 
 **Not tested:** the hover look in a real browser (no browser could be downloaded in the cloud sandbox); the actual Mac.
+
+## PN1: the side and bottom panels resize and hide by drag (25 Dec)
+
+`design/build/pn1_panels.{py,js,css}` rebased onto main `a5f3601` (app `c48a6a0f…`, with WD1) (marker `MARKET DESK PN1`, refuses twice, base-SHA check). New SHA-256 `44ba7d91fff9efd5a75a33dfa4ff18f61311ef31d4ceae34a98ff4bb7136ebe6`.
+
+**Changed:** the WL1 divider pattern on the right panel's left edge (Chart, Week, Calendar) and on the Chart bottom panel's top edge. One right width (`sfpRpW`; unset = 290 px Chart, 256 / 300 px Week and Calendar), one bottom height (`sfpBpH`; unset = 190 px). No minimum; below 60 px the panel hides and only the grab edge stays. Double-click: hidden restores the last size, shown resets to the default. Dragging a collapsed panel's edge opens it with its own button. Limits: chart at least 480 px wide and about 240 px high, Week centre 480 px, Calendar list 560 px (CSS clamps; nothing is measured in `render()`). While the bottom panel is hidden, Today's Focus moves into the right panel, as when it is collapsed. With nothing stored the render is unchanged.
+
+| Check | Result | Level |
+|---|---|---|
+| `pn1_panels.js` | 48/48 | browser test (test data), jsdom |
+| `pn1_browser.js` (real mouse, Chrome 1440×900; screenshots in `docs/market-desk/pn1/`) | 21/21 | browser test (test data) |
+| `wl1_resize.js`, `wl1_browser.js` | 46/46, 19/19 | jsdom, browser test (test data) |
+| `week_match`, `week_timeline`, `m38_watchlist`, `calendar_list` | 64/64, 97/97, 29/29, 248/248 | jsdom |
+| `m11_right_panel` | 60 passed, 14 failed on main and on PN1; the failing check names are identical | jsdom |
+| `csslint.js` against main (with the new PN1 block allow-list) | PASS | static |
+| `chart_bench.js --vs` main, 5 runs, first run | FAIL (drag script +47.7 ms, seldrag +25.7 ms; per-run values spread 175 to 334 ms in both builds) | browser test (test data) |
+| `chart_bench.js --vs` main, 5 runs, second run, same build | PASS (drag +15.6 ms, seldrag +6.1 ms) | browser test (test data) |
+
+**Known limits:** not used on narrow windows (Chart and Week up to 860 px, Calendar up to 900 px). The Calendar at 1440 px with the side panels open can only widen the right column to about 298 px (the list keeps 560 px; the left column folds by itself, as before). Today's Focus beside the bottom panel follows its height and is hidden with the right panel. The chart's 240 px minimum assumes a one-line toolbar when the stored height is applied. Not tested: actual Mac, Safari, touch.
+
+**Rebase:** the table above was run on the pre-rebase build `5ba5980f…` (base `0c40d983…`). The reruns on the rebased build are listed under KS1 below. Only the CSS insertion anchor changed (WD1's CSS now follows WL1's).
+
+## KS1: plain L and S open symbol search instead of the risk-reward tools (25 Dec)
+
+`design/build/ks1_s_key.py` on the rebased PN1 build `44ba7d91…` (marker `MARKET DESK KS1`). New SHA-256 `f957626bae44ffcd144ebcbf76fbbba81ae303097c546b08b9cdb5e685bd6934`.
+
+**Changed (Tarun's request):** the page's plain `l` / `s` shortcut for the long / short position tools is removed, and `l` and `s` now reach the type-to-search like every other letter. The "L" and "S" hints are gone from those tools' tooltips. `f`, the toolbar buttons and Alt+Shift+B / S are unchanged.
+
+**Replaced checks (obsolete by this change):** `ci1_shared` K7b and K9b and `ci3_symbol_search` O2 and `ci3_browser` B5 asserted that `l` and `s` were the page's own keys; they now assert that only `f` is, and that `l` and `s` open search.
+
+| Check | Result | Level |
+|---|---|---|
+| `ks1_s_key.js` | 11/11 | jsdom |
+| `ci3_browser.js` | 25/25 | browser test (test data) |
+| `csslint.js` against PN1 | 0 fail | static |
+| `ci3_symbol_search.js`, `pn1_panels.js` (its default-render compare now ignores the removed hints) | 98/98, 48/48 | jsdom |
+| `ci1_shared.js` | 156/157; P2 fails on main too (WL1's resize listener). PN1 adds one document click and one window resize listener to the same count, by design | jsdom |
+| `ci2_chart_menu.js` on PN1 and KS1 | 181/182; S2 (CI1-stack byte comparison) fails on both | jsdom |
+
+The table above was run before the rebase.
+
+**Reruns after the rebase onto main `a5f3601` (final build `f957626b…`)**
+
+| Check | Result | Level |
+|---|---|---|
+| `pn1_panels`, `ks1_s_key`, `wd1_remove`, `ci3_symbol_search` | 48/48, 11/11, 33/33, 98/98 | jsdom |
+| `wl1_resize` | first 45/46 (default render differs from base only by the removed L / S hints); compare updated as in `pn1_panels`: 46/46 | jsdom |
+| `pn1_browser` | 21/21 | browser test (test data) |
+| `csslint` against main | PASS, 0 fail | static |
+| `chart_bench --vs` main, 5 runs, first run | FAIL: crosshair script +14.6 ms (drag -33.9 ms) | browser test (test data) |
+| `chart_bench --vs` main, 5 runs, second run, same build | FAIL: drag script +26.5 ms (crosshair +1.5 ms) | browser test (test data) |
+
+The bench is not a clean pass. p95 frame time and long tasks are unchanged in every run; the failing script-time line moves between runs and per-run values of the two builds overlap. Not tested: actual Mac.

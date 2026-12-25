@@ -5,7 +5,7 @@
 //     arrows / Home / End / Enter / Right / Left, Esc closes only the menu, any other key closes and passes, outside pointerdown / wheel / resize / view change,
 //     hover opens a submenu (lazy function), viewport flip (menu and submenu), listeners balanced (none left after close)
 //  D  mdDlg: shell, close button, Esc, backdrop, focus restore, body node or html; mdFtb.drag: one move per frame
-//  K  mdKeys: e.code match with Option, glyphs, typing guard, defaultPrevented, other tab, page-owned keys never run, onLetter (f, l, s, modifiers, typing, tool never reach it)
+//  K  mdKeys: e.code match with Option, glyphs, typing guard, defaultPrevented, other tab, page-owned keys never run, onLetter (f, modifiers, typing, tool never reach it)
 //  X  exAt / exPxFmt / exLastPx; contextmenu with no MDX handlers = as before; chartMenu / drawingMenu called with the right arguments (plot only, not on an axis, not while a tool is on)
 //  W  drawings: every type, selected and not, with the old optional fields, renders byte-identical to the base; hid / tfs / z / lw / ls / txt effects;
 //     drwPatch + dkUndo restores the exact stored object; loading and rendering write nothing; positions as before
@@ -141,13 +141,13 @@ const stub=P=>{/* jsdom has no layout: fixed sizes for the menus, a 1000 x 700 w
     kd(P,{key:"\u00e5",code:"KeyA",altKey:true,repeat:true});ok(R()==="","K6b key repeat is ignored",R());clr();
     /* page-owned keys: display only */
     kd(P,{key:"\u00ae",code:"KeyR",altKey:true});ok(R()==="","K7 Option+R is the page's own (it resets the view): the registry entry never runs",R());clr();
-    kd(P,{key:"\u2020",code:"KeyT",altKey:true});kd(P,{key:"z",code:"KeyZ",metaKey:true});kd(P,{key:"Backspace",code:"Backspace"});kd(P,{key:"Escape",code:"Escape"});kd(P,{key:"f",code:"KeyF"});kd(P,{key:"l",code:"KeyL"});kd(P,{key:"s",code:"KeyS"});kd(P,{key:"]",code:"BracketRight"});
-    ok(R()===""&&L()==="","K7b Option+tool keys, Cmd+Z, Backspace, Esc, f, l, s, ] never reach the registry or the letter hook",[R(),L()]);clr();
+    kd(P,{key:"\u2020",code:"KeyT",altKey:true});kd(P,{key:"z",code:"KeyZ",metaKey:true});kd(P,{key:"Backspace",code:"Backspace"});kd(P,{key:"Escape",code:"Escape"});kd(P,{key:"f",code:"KeyF"});kd(P,{key:"]",code:"BracketRight"});
+    ok(R()===""&&L()==="","K7b Option+tool keys, Cmd+Z, Backspace, Esc, f, ] never reach the registry or the letter hook",[R(),L()]);clr();
     ok(P.ev("mdKeys.glyph('reset')")==="\u2325 R","K7c an entry for an owned key still has its glyph (for the menu)");
     e=kd(P,{key:"x",code:"KeyX"});ok(R()==="plainx"&&L()==="","K8 a registered plain key runs and is not given to the letter hook",[R(),L()]);clr();
     /* letter hook */
     for(const ch of ["a","B","z","Q"])kd(P,{key:ch,code:"Key"+ch.toUpperCase(),shiftKey:ch===ch.toUpperCase()});ok(L()==="a,B,z,Q","K9 plain letters (and shifted ones) reach the hook",L());clr();
-    for(const ch of ["F","L","S"])kd(P,{key:ch,code:"Key"+ch,shiftKey:true});ok(L()==="","K9b shifted f, l, s still never reach it",L());clr();
+    /* KS1: l and s are ordinary letters now (type-to-search), only f stays the page's own */for(const ch of ["F"])kd(P,{key:ch,code:"Key"+ch,shiftKey:true});ok(L()==="","K9b shifted f still never reaches it",L());clr();
     kd(P,{key:"1",code:"Digit1"});kd(P,{key:" ",code:"Space"});kd(P,{key:"ArrowLeft",code:"ArrowLeft"});kd(P,{key:"a",code:"KeyA",metaKey:true});kd(P,{key:"a",code:"KeyA",ctrlKey:true});kd(P,{key:"a",code:"KeyA",altKey:true,shiftKey:true});
     ok(L()==="","K9c digits, space, arrows and Cmd / Ctrl / Option + letter do not reach it",L());clr();
     P.ev('S.view="plan"');kd(P,{key:"\u00e5",code:"KeyA",altKey:true});kd(P,{key:"q",code:"KeyQ"});ok(R()===""&&L()==="","K10 outside the Chart tab nothing runs",[R(),L()]);P.ev('S.view="exec"');clr();

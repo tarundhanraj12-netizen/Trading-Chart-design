@@ -1,0 +1,38 @@
+/* MARKET DESK PN1 (the side and bottom panels resize; nothing here applies until <html> carries pnrs / pnrh / pnbs / pnbh, set by the script) */
+#pn1r,#pn1b{position:fixed;display:none;z-index:30;touch-action:none}
+#pn1r{width:6px;cursor:col-resize}
+#pn1b{height:6px;cursor:row-resize}
+#pn1r.on,#pn1b.on{display:block}
+#pn1r::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px}
+#pn1b::after{content:"";position:absolute;top:2px;left:0;right:0;height:2px}
+#pn1r.hid::after,#pn1b.hid::after{background:var(--line2)}
+#pn1r.on:hover::after,#pn1r.on.drag::after,#pn1b.on:hover::after,#pn1b.on.drag::after{background:var(--acc)}
+html.pn1dr,html.pn1dr *{cursor:col-resize!important;user-select:none!important}
+html.pn1db,html.pn1db *{cursor:row-resize!important;user-select:none!important}
+@media (min-width:861px){
+html.pnrs[data-pnr="exec"] .exw2.exsb:not(.focus){grid-template-columns:minmax(0,1fr) min(var(--pnrw),max(290px,calc(100% - 536px)))}
+html.pnrs[data-pnr="exec"] .exw2.exsb:not(.focus) .exside{min-width:0;overflow-x:hidden}
+html.pnrh[data-pnr="exec"] .exw2.exsb:not(.focus){grid-template-columns:minmax(0,1fr) 0px}
+html.pnrh[data-pnr="exec"] .exw2.exsb:not(.focus) .exside{visibility:hidden;width:0;min-width:0;padding:0;border:0;overflow:hidden}
+html.pnbs[data-pnr="exec"] .exw2:not(.focus):not(.exbc){grid-template-rows:minmax(48px,auto) minmax(0,1fr) min(var(--pnbh),max(190px,calc(100% - 300px)))}
+html.pnbh[data-pnr="exec"] .exw2:not(.focus):not(.exbc){grid-template-rows:minmax(48px,auto) minmax(0,1fr) 0px}
+html.pnbh[data-pnr="exec"] .exw2:not(.focus):not(.exbc) .exbp{visibility:hidden;height:0;min-height:0;border:0;overflow:hidden}
+html.pnrh[data-pnr="exec"] .exw2.exsb:not(.focus) .exftf,html.pnbh[data-pnr="exec"] .exw2:not(.focus):not(.exbc) .exftf{visibility:hidden;width:0;height:0;min-width:0;min-height:0;padding:0;border:0;overflow:hidden}
+html.pnrs[data-pnr="exec"] .exw2.exsb:not(.focus) .exftf{min-width:0;overflow-x:hidden}
+html.pnrs[data-pnr="plan"] .wk2.wt:not(.wt-rc-off){--wrcw:min(var(--pnrw),max(var(--wrc),calc(100% - var(--wlcw) - 2 * var(--wgap) - 480px)))}
+html.pnrs[data-pnr="plan"] .wk2.wt:not(.wt-rc-off) .wt-rc{min-width:0}
+html.pnrs[data-pnr="plan"] .wk2.wt:not(.wt-rc-off) .wt-rc .wt-full{overflow-x:hidden}
+html.pnrh[data-pnr="plan"] .wk2.wt{--wrcw:0px}
+html.pnrh[data-pnr="plan"] .wk2.wt .wt-rc{visibility:hidden;width:0;min-width:0;overflow:hidden}
+}
+@media (min-width:901px){
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off){--erc:var(--pnrw)}
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off):not(.el-rc-ovl){--ercw:min(var(--pnrw),max(256px,calc(100% - var(--elcw) - 2 * var(--egap) - 560px)))}
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off) .el-rc{min-width:0;overflow-x:hidden}
+html.pnrh[data-pnr="cal"] .ec.el{--ercw:0px}
+html.pnrh[data-pnr="cal"] .ec.el .el-rc{visibility:hidden;width:0;min-width:0;margin:0;padding:0;border:0;overflow:hidden}
+}
+@media (min-width:1800px){
+html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off):not(.el-rc-ovl){--ercw:min(var(--pnrw),max(300px,calc(100% - var(--elcw) - 2 * var(--egap) - 560px)))}
+}
+/* END MARKET DESK PN1 */
