@@ -33,7 +33,9 @@ class FakePerps:
 
     def markets(self):
         self._ask("markets")
-        return [{"id": "HL:" + c, "coin": c, "ticker": t, "name": n, "short": t, "px": px, "tradeify": k, "vol": v, "find": n.lower()}
+        from marketdata.hyperliquid import describe
+        return [{"id": "HL:" + c, "coin": c, "ticker": t, "name": n, "short": t, "px": px, "tradeify": k, "vol": v, "find": n.lower(),
+                 "group": describe(c)["group"], "dex": describe(c)["dex"], "venue": describe(c)["dex"] or "Hyperliquid", "chg": 1.5}
                 for c, t, n, px, k, v in self.LIST]
 
     def chart(self, coin):
@@ -287,7 +289,7 @@ class Protocol(Base):
         r = self.rpc("initialize", {"protocolVersion": "1999-01-01"})
         self.assertEqual(r["result"]["protocolVersion"], M.PROTOCOLS[0])
         names = [t["name"] for t in self.rpc("tools/list")["result"]["tools"]]
-        self.assertEqual(names, ["market_status", "get_price", "get_candles", "list_zones", "get_alerts", "get_week_plan",
+        self.assertEqual(names, ["market_status", "get_price", "get_candles", "list_perps", "list_zones", "get_alerts", "get_week_plan",
                                  "get_journal", "get_news", "watch_zone", "change_watch"])
         for t in self.rpc("tools/list")["result"]["tools"]:
             self.assertEqual(t["inputSchema"]["type"], "object")
@@ -505,6 +507,81 @@ class Perps(Base):
         self.assertIn("Crude Oil Inventories", ev("HL:xyz:BRENTOIL"))
         self.assertEqual(ev("HL:xyz:BRENTOIL"), ev("oil"))
         self.assertNotIn("German ZEW", ev("AMD"))
+
+
+class PerpList(Base):
+    """list_perps: every perp the chart can draw, with its id for get_price and get_candles."""
+
+    def setUp(self):
+        make_home()
+        FakePerps.asked, FakePerps.down = [], False
+
+    def tearDown(self):
+        FakePerps.down = False
+
+    def ids(self, **a):
+        r = self.tool("list_perps", **a)
+        return [p["id"] for p in r["perps"]]
+
+    def test_all_busiest_first(self):
+        r = self.tool("list_perps")
+        self.assertEqual((r["total_listed"], r["matching"], r["shown"]), (6, 6, 6))
+        self.assertEqual([p["id"] for p in r["perps"]], ["HL:abc:AMD", "HL:xyz:AMD", "HL:BTC", "HL:xyz:NVDA", "HL:xyz:GOLD", "HL:xyz:BRENTOIL"])
+        self.assertNotIn("more", r)
+        amd = r["perps"][1]
+        self.assertEqual((amd["name"], amd["group"], amd["venue"], amd["price"], amd["volume_24h_usd"], amd["change_24h_pct"], amd["tradeify"]),
+                         ("AMD", "Stocks and more", "xyz", 205.0, 9, 1.5, True))
+        self.assertNotIn("tradeify", r["perps"][0])
+        self.assertEqual(sum(1 for x in FakePerps.asked if x[0] == "markets"), 1)
+
+    def test_filters(self):
+        self.assertEqual(self.ids(group="stocks"), ["HL:abc:AMD", "HL:xyz:AMD", "HL:xyz:NVDA"])
+        self.assertEqual(self.ids(group="crypto"), ["HL:BTC"])
+        self.assertEqual(self.ids(group="commodities"), ["HL:xyz:GOLD", "HL:xyz:BRENTOIL"])
+        self.assertEqual(self.ids(min_volume=10), ["HL:abc:AMD"])
+        self.assertEqual(self.ids(tradeify_only=True), ["HL:xyz:AMD", "HL:BTC", "HL:xyz:NVDA", "HL:xyz:GOLD", "HL:xyz:BRENTOIL"])
+        self.assertEqual(self.ids(search="nvidia"), ["HL:xyz:NVDA"])
+        self.assertEqual(self.ids(search="xyz amd"), ["HL:xyz:AMD"])
+        self.assertEqual(self.ids(search="nothing like this"), [])
+        self.assertEqual(self.ids(sort="name")[:2], ["HL:abc:AMD", "HL:xyz:AMD"])
+        self.assertEqual(self.ids(sort="group")[-1], "HL:BTC")
+        for bad in ({"group": "bonds"}, {"sort": "price"}, {"min_volume": "lots"}):
+            self.assertTrue(self.tool("list_perps", **bad)["isError"], bad)
+
+    def test_charted_from_ctrader(self):
+        r = {p["id"]: p for p in self.tool("list_perps")["perps"]}
+        self.assertEqual(r["HL:xyz:GOLD"]["charted_from"], "XAUUSD")
+        self.assertNotIn("charted_from", r["HL:xyz:AMD"])
+        self.assertNotIn("charted_from", r["HL:xyz:BRENTOIL"])     # Brent has its own prices (it only follows oil's news)
+
+    def test_pages(self):
+        r = self.tool("list_perps", count=4)
+        self.assertEqual((r["shown"], r["more"]), (4, "call again with offset 4 for the rest"))
+        r = self.tool("list_perps", count=4, offset=4)
+        self.assertEqual([p["id"] for p in r["perps"]], ["HL:xyz:GOLD", "HL:xyz:BRENTOIL"])
+        self.assertNotIn("more", r)
+
+    def test_every_listed_id_works_with_get_candles(self):
+        for i in self.ids():
+            self.assertEqual(self.tool("get_candles", symbol=i, timeframe="1d", count=2)["symbol"], i)
+
+    def test_source_down(self):
+        FakePerps.down = True
+        r = self.tool("list_perps")
+        self.assertTrue(r["isError"])
+        self.assertIn("offline", r["content"][0]["text"])
+
+    def test_from_the_open_app(self):
+        real = M._app
+        M._app = lambda path, body=None, timeout=3: {"v": 2, "markets": [
+            {"id": "HL:xyz:TSLA", "coin": "xyz:TSLA", "ticker": "TSLA", "name": "Tesla", "group": "Stocks and more", "dex": "xyz",
+             "venue": "XYZ", "px": 400.0, "chg": -2.0, "vol": 1234567.8, "find": "tsla xyz:tsla xyz tesla"}]} if path == "/api/perps/markets" else real(path, body, timeout)
+        try:
+            r = self.tool("list_perps")
+        finally:
+            M._app = real
+        self.assertEqual([(p["id"], p["venue"], p["volume_24h_usd"]) for p in r["perps"]], [("HL:xyz:TSLA", "XYZ", 1234568)])
+        self.assertFalse(FakePerps.asked)
 
 
 class Watching(Base):
