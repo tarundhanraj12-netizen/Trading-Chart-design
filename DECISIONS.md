@@ -370,3 +370,12 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
 - **Named CP1, not numbered:** parallel sessions take M numbers.
 - **Limits:** one picture at a time, 75 seconds at most; Market Desk must be running on the same machine; the first picture after a restart is slower while Chromium starts.
 - **Tested** with unit tests and a stand-in for the browser (connector 48/48, including 15 new). **Not tested with a real browser**: the cloud sandbox where it was built has no Chromium, so the first real picture is the setup script's test on the server.
+
+## PL1 · The Claude connector lists every perp (list_perps), version 1.3.0 (25 Dec 2026)
+- **Asked by Tarun:** "Add the list tool" (25 Dec), after a weekly high and low scan could only cover the 41 busiest perps because the connector answers only for a market it is named.
+- **Decision:**
+  - New read-only tool `list_perps`: every perp in the market list the app itself reads (Hyperliquid's own crypto market and every builder market), with id, name, ticker, group, venue, price, 24h change, 24h traded volume, whether Tradeify offers it, and `charted_from` when the chart draws it from a cTrader market's files.
+  - Optional filters: group, minimum 24h volume, search words, Tradeify only; sort by volume (default), name or group; 200 at a time with an offset for the next page, so one answer stays a reasonable size.
+  - It uses the same `perp_get("markets")` as name lookups: Market Desk's server while it is open, else `marketdata/` directly. One market-list read per call, cached by `marketdata` for 30 seconds, so it adds no load on Hyperliquid's request budget.
+  - This branch also merges `claude/connector-weekly` (weekly candles in `get_candles`, 1.2.0), which runs on the Mac but was never merged into `main`; without it the cloud server would deploy 1.1.0 and lose `1w`.
+- **Tested** with unit tests on made-up perps (connector 56/56, 7 new). **Not tested against live Hyperliquid**: the cloud sandbox where it was built can't reach api.hyperliquid.xyz.

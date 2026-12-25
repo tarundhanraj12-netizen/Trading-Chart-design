@@ -9,7 +9,8 @@ It is one Python file, `market_desk_mcp.py`, standard library only; perps also n
 |---|---|
 | `market_status` | Is the live feed running, is the zone monitor running, New York time now |
 | `get_price` | Live bid and ask for one market (with its running 1m, 5m, 15m candles) or all of them |
-| `get_candles` | 1m, 5m, 15m, 1H, 4H or daily candles, from the price files plus the live feed, built as the chart builds them |
+| `get_candles` | 1m, 5m, 15m, 1H, 4H, daily or weekly candles, from the price files plus the live feed, built as the chart builds them |
+| `list_perps` | Every perp the chart can draw (stocks, indices, commodities, FX, crypto), with its id, name, group, venue, price, 24h change and 24h volume. Filters: group, minimum volume, search words, Tradeify only; 200 at a time, with an offset for the next page |
 | `list_zones` | Your rectangles, where price is now against each, and each Watch with the monitor's status |
 | `get_alerts` | The monitor's latest confirmed-setup alerts |
 | `get_week_plan` | Your own plan for the week (bias, levels, notes). Claude never infers a bias |
@@ -22,7 +23,7 @@ It is one Python file, `market_desk_mcp.py`, standard library only; perps also n
 A Watch change goes into your journal the way the app saves it (through Market Desk while it runs, or into `~/Market Desk/data/journal-data.json` when it's closed, after the day's backup copy) and into `~/TradingCharts/monitor/zones.json`, in the same format the app writes, so the monitor picks it up within seconds. If Market Desk is open on the Mac, reload it (Cmd-R) to see the change there.
 
 ## Markets
-Every tool takes your cTrader markets and any listed perp (AMD, Nvidia, BTC, or an id like `HL:xyz:AMD`). A perp's prices are the ones your chart shows: from Market Desk's server while it's open, else read the same way here. The perps your chart draws from the cTrader files (Nasdaq 100, S&P 500, Dow, gold, WTI, FX) use those files here too.
+Every tool takes your cTrader markets and any listed perp (AMD, Nvidia, BTC, or an id like `HL:xyz:AMD`). A perp's prices are the ones your chart shows: from Market Desk's server while it's open, else read the same way here. The perps your chart draws from the cTrader files (Nasdaq 100, S&P 500, Dow, gold, WTI, FX) use those files here too. `list_perps` lists every perp with its id, so Claude can go through all of them.
 
 ## Who can use it
 Only you. When you add the connector, Claude opens a Market Desk sign-in page and you type a passcode that you chose at setup. It works like other connectors' sign-in (OAuth 2.1 with PKCE and dynamic client registration):

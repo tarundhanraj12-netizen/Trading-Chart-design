@@ -29,7 +29,7 @@ import urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.1.0"
+VERSION = "1.3.0"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 
@@ -70,7 +70,7 @@ OWN = {"EURUSD": "EUR", "GBPUSD": "GBP", "AUDUSD": "AUD", "NZDUSD": "NZD", "USDC
 ALIAS = {"GOLD": "XAUUSD", "XAU": "XAUUSD", "GC": "XAUUSD", "OIL": "USOIL", "WTI": "USOIL", "CRUDE": "USOIL", "CL": "USOIL",
          "NASDAQ": "US100", "NAS100": "US100", "NAS": "US100", "NQ": "US100", "SPX": "US500", "SP500": "US500", "ES": "US500",
          "DOW": "US30", "YM": "US30", "DOLLAR": "DXY", "USDX": "DXY", "EU": "EURUSD", "GU": "GBPUSD", "UJ": "USDJPY"}
-TF = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+TF = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800}
 CSV_TF = {"1m": "1m", "5m": "5m", "15m": "15m", "4h": "4H", "1d": "D1"}
 WATCH_TF = ("1h", "15m", "5m")
 STATUS = {"WATCHING_ZONE": "Watching", "PRICE_ENTERED_ZONE": "In the zone", "WAITING_FOR_CONFIRMATION": "Waiting for confirmation",
@@ -501,6 +501,30 @@ def candles(store, sym, tf):
     return merge(hist, [r for r in built if last is None or r[0] >= last]) if hist else built
 
 
+def weeks(d1):
+    """Daily candles into weeks as the app's chRes builds them: by the Monday of each day's date (epoch day 4 was a Monday)."""
+    return resample(d1, TF["1w"], 4 * 86400)
+
+
+def older_days(store, sym, first):
+    """The kept daily candles from before `first`, which the chart also shows. Only Market Desk's server has them; without it
+    the chart data's own days are used, as the app does."""
+    own = ctrader_sym(store, sym)
+    try:
+        j = _app("/api/history?tf=d1&n=3600&sym=" + urllib.parse.quote(code_of(own) if own else sym, safe=""))
+        return [r for r in j["rows"] if r[0] < first]
+    except (OSError, KeyError, TypeError, ValueError):
+        return []
+
+
+def week_candles(store, sym, n):
+    d1 = candles(store, sym, "1d")
+    out = weeks(d1)
+    if d1 and len(out) <= n:      # the oldest week held may start mid-week: only a longer history completes it
+        out = weeks(older_days(store, sym, d1[0][0]) + d1)
+    return out
+
+
 def fmt(v):
     return None if v is None else round(v, 5)
 
@@ -669,24 +693,30 @@ def perp_price(P, sym, one):
 def t_candles(a):
     store, _ = load_store()
     sym = pick_sym(store, a.get("symbol"))
-    tf = str(a.get("timeframe") or "15m").lower().replace("min", "m").replace("d1", "1d").replace("h4", "4h").replace("h1", "1h")
+    tf = str(a.get("timeframe") or "15m").lower().replace("min", "m").replace("w1", "1w").replace("d1", "1d").replace("h4", "4h").replace("h1", "1h")
     if tf not in TF:
         raise ToolError("timeframe must be one of " + ", ".join(TF))
     n = max(1, min(int(a.get("count") or 30), 500))
-    rows = candles(store, sym, tf)
+    rows = week_candles(store, sym, n) if tf == "1w" else candles(store, sym, tf)
     if not rows:
         raise ToolError("no %s candles for %s (no price file and no live feed for it)" % (tf, sym))
     own = ctrader_sym(store, sym)
     if own:
         lv, lage = live_doc(store)
         asof = wall((lv or {}).get("_t")) if isinstance(lv, dict) and lv.get("_t") else None
-    else:      # a perp's daily candle is a UTC day, labelled with its date
-        asof = now_utc() if tf == "1d" else wall(now_ny().strftime("%Y-%m-%d %H:%M:%S"))
+        if tf == "1w":      # the market's week is over at Friday 17:00 New York, before the candle's seven days are
+            now = wall(now_ny().strftime("%Y-%m-%d %H:%M:%S"))
+            asof = now + 2 * 86400 + 25200
+    else:      # a perp's daily candle is a UTC day, labelled with its date; its week is seven of them
+        asof = now_utc() if tf in ("1d", "1w") else wall(now_ny().strftime("%Y-%m-%d %H:%M:%S"))
     rows = rows[-n:]
     out = [{"t": wstr(r[0]), "o": fmt(r[1]), "h": fmt(r[2]), "l": fmt(r[3]), "c": fmt(r[4])} for r in rows]
     if asof is not None and rows[-1][0] + TF[tf] > asof:
         out[-1]["running"] = True
     res = {"symbol": sym, "timeframe": tf, "time": "New York, candle open time", "candles": out}
+    if tf == "1w":
+        res["time"] = ("Monday's date; the week runs Sunday 17:00 (18:00 for metals, oil and indices) to Friday 17:00 New York, as on the chart"
+                       if own else "Monday's date; the week runs Monday 00:00 to Monday 00:00 UTC, as on the chart")
     if own != sym:
         res["prices_from"] = "%s on the cTrader feed, as on the chart" % own if own else "perp market"
         if not own and tf == "1d":
@@ -919,6 +949,60 @@ def t_change(a):
     return save_watch(n, msg)
 
 
+# ---------------------------------------------------------------- the perp list (25 Dec 2026)
+GROUP_OF = {"indices": "Indices", "commodities": "Commodities", "fx": "FX", "stocks": "Stocks and more", "crypto": "Crypto"}
+
+
+def t_perps(a):
+    """Every perp Market Desk can chart, from the same market list the app reads (Hyperliquid's own crypto market and every
+    builder-deployed market), so a scan can go through all of them by id."""
+    g = str(a.get("group") or "all").lower()
+    if g != "all" and g not in GROUP_OF:
+        raise ToolError("group must be one of all, " + ", ".join(GROUP_OF))
+    q = [w for w in re.split(r"\s+", str(a.get("search") or "").lower()) if w]
+    lo = a.get("min_volume")
+    try:
+        lo = float(lo) if lo not in (None, "") else None
+    except (TypeError, ValueError):
+        raise ToolError("min_volume must be a number of US dollars, e.g. 1000000")
+    by = str(a.get("sort") or "volume").lower()
+    if by not in ("volume", "name", "group"):
+        raise ToolError("sort must be volume, name or group")
+    L = perp_get("markets")
+    total = len(L)
+    hit = [m for m in L
+           if (g == "all" or m.get("group") == GROUP_OF[g])
+           and (lo is None or (m.get("vol") or 0) >= lo)
+           and (not a.get("tradeify_only") or m.get("tradeify") is not None)
+           and all(w in " ".join([str(m.get("find") or ""), str(m.get("id") or "").lower()]) for w in q)]
+    if by == "volume":
+        hit.sort(key=lambda m: -(m.get("vol") or 0))
+    elif by == "name":
+        hit.sort(key=lambda m: (str(m.get("name") or m.get("ticker") or "").lower(), m.get("id")))
+    else:      # the Markets card's order: by group, busiest first within each
+        gs = list(GROUP_OF.values())
+        hit.sort(key=lambda m: (gs.index(m["group"]) if m.get("group") in gs else len(gs), -(m.get("vol") or 0)))
+    start = max(0, int(a.get("offset") or 0))
+    n = max(1, min(int(a.get("count") or 200), 1000))
+    out = []
+    for m in hit[start:start + n]:
+        r = {"id": m.get("id"), "name": m.get("name") or m.get("ticker"), "ticker": m.get("ticker"), "group": m.get("group"),
+             "venue": m.get("venue") or m.get("dex") or "Hyperliquid", "price": m.get("px"), "change_24h_pct": m.get("chg"),
+             "volume_24h_usd": round(m["vol"]) if isinstance(m.get("vol"), (int, float)) else None}
+        if m.get("tradeify") is not None:
+            r["tradeify"] = True
+        same = K.same_contract(m.get("id")) if K else ""
+        if same:
+            r["charted_from"] = same
+        out.append(r)
+    res = {"total_listed": total, "matching": len(hit), "offset": start, "shown": len(out), "perps": out,
+           "note": "use id with get_price and get_candles. volume_24h_usd is the last 24 hours' traded value. charted_from: the chart "
+                   "draws this perp from that cTrader market's files, so its candles are that market's."}
+    if start + len(out) < len(hit):
+        res["more"] = "call again with offset %d for the rest" % (start + len(out))
+    return res
+
+
 SYM = {"type": "string", "description": "Market, e.g. XAUUSD, EURUSD, US100, a common name like gold, oil, nasdaq, or any listed perp: "
                                              "a stock or crypto name like AMD, Nvidia, BTC, or its id like HL:xyz:AMD"}
 RO = {"readOnlyHint": True, "openWorldHint": False}
@@ -932,6 +1016,16 @@ TOOLS = [
                     "the Mac's price files and live feed, or the perp market. The last candle is marked running when it hasn't closed.",
      {"symbol": SYM, "timeframe": {"type": "string", "enum": list(TF), "description": "default 15m"},
       "count": {"type": "integer", "minimum": 1, "maximum": 500, "description": "default 30"}}, ["symbol"], t_candles, RO),
+    ("list_perps", "Every perp Market Desk can chart (stocks, indices, commodities, FX and crypto on Hyperliquid and its builder "
+                   "markets), with its id for get_price and get_candles, name, group, venue, price, 24h change and 24h traded volume. "
+                   "Busiest first unless sorted otherwise. Filters are optional.",
+     {"group": {"type": "string", "enum": ["all"] + list(GROUP_OF), "description": "default all"},
+      "min_volume": {"type": "number", "minimum": 0, "description": "only perps with at least this much traded in the last 24 hours, in US dollars"},
+      "search": {"type": "string", "description": "words that must all match its name, ticker, venue or id, e.g. nvidia, xyz, oil"},
+      "tradeify_only": {"type": "boolean", "description": "only the markets Tradeify Perps offers"},
+      "sort": {"type": "string", "enum": ["volume", "name", "group"], "description": "default volume"},
+      "count": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "default 200; the answer says when there are more"},
+      "offset": {"type": "integer", "minimum": 0, "description": "skip this many matches, for the next page"}}, [], t_perps, RO),
     ("list_zones", "Tarun's rectangles (zones) from Market Desk with where price is now against each, and each zone's Watch "
                    "and the monitor's status. Watched zones come first.",
      {"symbol": SYM, "days": {"type": "integer", "minimum": 1, "maximum": 120,
