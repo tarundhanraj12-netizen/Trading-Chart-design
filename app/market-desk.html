@@ -2494,7 +2494,7 @@ function exCornerHtml(C){const sym=EX.sym,rpT=EX.rp?EX.rp.t:null,day=rpT!=null?e
    TradingView-style tools, saved per asset in your journal ("drawings"; long/short stay in "positions", so Insights counts them).
    Times and prices are stored, so drawings stay put across timeframes and in Replay. */
 const DT={trend:["Trend line",2,"Alt+T"],ray:["Ray",2],ext:["Extended line",2],hline:["Horizontal line",1,"Alt+H"],hray:["Horizontal ray",1,"Alt+J"],vline:["Vertical line",1,"Alt+V"],arrow:["Arrow",2],
-  fib:["Fib retracement",2,"Alt+F"],rect:["Rectangle",2],channel:["Parallel channel",3],long:["Long position",1,"L"],short:["Short position",1,"S"],text:["Text",1],prange:["Price range",2],drange:["Date range",2]};
+  fib:["Fib retracement",2,"Alt+F"],rect:["Rectangle",2],channel:["Parallel channel",3],long:["Long position",1],short:["Short position",1],text:["Text",1],prange:["Price range",2],drange:["Date range",2]};
 const DT_GRP=[["trend","ray","ext","hline","hray","vline","arrow"],["fib"],["rect","channel"],["long","short"],["prange","drange"],["text"]];
 const DT_KEY={KeyF:"fib",KeyH:"hline",KeyT:"trend",KeyJ:"hray",KeyV:"vline"};
 /* MARKET DESK M2: MC(token) = computed colour of a CSS token (light-dark() tokens do not resolve through getPropertyValue). */
@@ -5162,7 +5162,7 @@ async function coachNote(){if(!sample){toast("Open the journal from Claude to as
 
 /* ---------- events ---------- */
 document.addEventListener("keydown",e=>{const typ=/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"");if(S.view==="exec"&&!typ&&(e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==="z"){e.preventDefault();dkUndo();return}
-  if(S.view==="exec"&&!typ&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&(e.key==="l"||e.key==="s")){const H=DRW.hosts.ex;if(H&&H.a.ok())drwTool(H,e.key==="l"?"long":"short");return}if(S.view!=="exec"||!EX.rp||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){e.preventDefault();exRp("fwd")}else if(e.key==="ArrowLeft"){e.preventDefault();exRp("back")}});
+  /* MARKET DESK KS1: plain L and S are letters like any other (symbol search) */if(S.view!=="exec"||!EX.rp||!e.shiftKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;if(e.key==="ArrowRight"){e.preventDefault();exRp("fwd")}else if(e.key==="ArrowLeft"){e.preventDefault();exRp("back")}});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.rpspeed!=null&&EX.rp){EX.rp.speed=+t.value;if(EX.rp.timer){exRpStop();exRp("play")}return}if(t.dataset.ictk){ICTO[t.dataset.ictk]=t.checked}else if(t.dataset.ictn!=null){ICTO.sdn=+t.value}else return;try{localStorage.setItem("sfpIct",JSON.stringify(ICTO))}catch(x){}ICTV=JSON.stringify(ICTO);exOverlay(true);exIctSync()/* MARKET DESK M12 */});
 document.addEventListener("click",async e=>{
   if(aiEl.contains(e.target))return;
@@ -6100,11 +6100,11 @@ const mdFtb={grip:'<span class="mdgrip" role="separator" aria-label="Move toolba
     addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)})}};
 /* ---- mdKeys: add(id,{code,alt,shift,meta,ctrl,when,run,label}) / remove(id) / glyph(id) / match(e) / onLetter(fn) ----
    Matches e.code (Option+letter gives an odd e.key on a Mac). Skips: typing in INPUT / TEXTAREA / SELECT / contenteditable, an open dialog, e.defaultPrevented
-   (this listener is the last one on document), key repeat, every tab but Chart, and the keys the page owns (f, l, s, Esc, Delete, Backspace, ], \u2318Z, Option+R and
+   (this listener is the last one on document), key repeat, every tab but Chart, and the keys the page owns (f, Esc, Delete, Backspace, ], \u2318Z, Option+R and
    the Option+tool keys: an entry for one of them only shows its glyph).
-   onLetter(fn(e,ch)) is told about a plain letter nothing owns; f, l and s are the page's own keys and never reach it. fn must not preventDefault: the letter
+   onLetter(fn(e,ch)) is told about a plain letter nothing owns; f is the page's own key and never reaches it (KS1: l and s do, like any letter). fn must not preventDefault: the letter
    then lands in whatever input fn focuses. */
-const mdKeys=(()=>{const R=new Map(),LH=[],OWN="fls";
+const mdKeys=(()=>{const R=new Map(),LH=[],OWN="f";
   const lab=c=>/^Key[A-Z]$/.test(c)?c.charAt(3):/^Digit\d$/.test(c)?c.charAt(5):({Backspace:"\u232b",Delete:"\u232b",Escape:"Esc",Enter:"\u21b5",Space:"Space",ArrowLeft:"\u2190",ArrowRight:"\u2192",ArrowUp:"\u2191",ArrowDown:"\u2193",BracketLeft:"[",BracketRight:"]",Comma:",",Period:".",Slash:"/",Minus:"-",Equal:"="})[c]||c;
   const hit=(e,d)=>e.code===d.code&&!!e.altKey===!!d.alt&&!!e.shiftKey===!!d.shift&&!!e.metaKey===!!d.meta&&!!e.ctrlKey===!!d.ctrl;
   const typing=t=>!!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||""));
@@ -6417,7 +6417,7 @@ MDX.openSearch=function(init){if(S.view!=="exec")return false;mdMenu.close("dlg"
   mdSsDraw();/* the perps list joins as soon as the perps code has it (its own fetch and cache, once per open at most) */
   mdSsPerps(0);
   return el};
-mdKeys.onLetter((e,ch)=>{if(mdDlg.isOpen())return;if(MDX.openSearch(ch))e.preventDefault()});/* the letter is the first character of the search; the page's own f, l, s never get here */
+mdKeys.onLetter((e,ch)=>{if(mdDlg.isOpen())return;if(MDX.openSearch(ch))e.preventDefault()});/* the letter is the first character of the search; the page's own f never gets here */
 /* the legend's symbol name: listeners on the legend element itself (bound once, when exLegend first finds it), nothing on document. The name button is re-made on every
    live tick, so a mouse press opens search on pointerdown (a click that straddles a redraw would be lost); the click that follows is swallowed, and a keyboard
    activation (click with detail 0) still works. */

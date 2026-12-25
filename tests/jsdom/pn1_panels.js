@@ -19,7 +19,7 @@ async function cycle(P,tag,id,key,lk,name,c,def){
   ev(P,H(P,id),"dblclick",0,0);await P.settle();ok(!V(P,name)&&L(P,key)===null&&!has(P,c+"s"),tag+": double-click on a shown panel resets to the default")}
 (async()=>{
   for(const view of ["exec","plan","cal"]){
-    const s=P=>(P.d.getElementById("main").innerHTML+P.d.getElementById("side").innerHTML).replace(/ (x1|x2)="-?[\d.]+"/g,"");
+    const s=P=>(P.d.getElementById("main").innerHTML+P.d.getElementById("side").innerHTML).replace(/ (x1|x2)="-?[\d.]+"/g,"").replace(/(Long|Short) position \([LS]\)/g,"$1 position");/* KS1 removed the L / S hints */
     const B=await page(view,{},OLD),sb=s(B);B.close();const C=await page(view);
     ok(sb===s(C),view+": default render identical to base");
     ok(!["pnrs","pnrh","pnbs","pnbh"].some(c=>has(C,c))&&L(C,"sfpRpW")===null&&L(C,"sfpBpH")===null,view+": nothing applied by default");

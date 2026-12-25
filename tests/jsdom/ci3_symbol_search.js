@@ -143,7 +143,9 @@ const state=P=>JSON.stringify({sym:P.ev("EX.sym"),tf:P.ev("EX.tf"),view:P.ev("S.
   /* ---------- O how it opens ---------- */
   {const P=await page();
     for(const ch of ["h","t","j","v","e","g","x"]){const e=key(P,ch);await sleep(10);const ok1=!!dlg(P)&&inp(P).value===ch&&e.defaultPrevented&&P.d.activeElement===inp(P);ok(ok1,"O1 plain \""+ch+"\" opens search with the letter in the box",[!!dlg(P),dlg(P)&&inp(P).value]);P.ev("mdDlg.close()")}
-    for(const ch of ["f","l","s"]){key(P,ch);await sleep(10);ok(!dlg(P),"O2 \""+ch+"\" keeps the page's own tool (no search)");P.ev("mdDlg.close()")}
+    for(const ch of ["f"]){key(P,ch);await sleep(10);ok(!dlg(P),"O2 \""+ch+"\" keeps the page's own tool (no search)");P.ev("mdDlg.close()")}
+    /* KS1 replaces the old O2 for l and s (they armed the position tools): they are ordinary search letters now */
+    for(const ch of ["l","s"]){key(P,ch);await sleep(10);ok(dlg(P),"O2 \""+ch+"\" opens the search like any letter (KS1)");P.ev("mdDlg.close()")}
     key(P,"h",null,{altKey:true});key(P,"e",null,{metaKey:true});key(P,"e",null,{ctrlKey:true});key(P,"1");key(P,"Escape");await sleep(10);ok(!dlg(P),"O3 Option / Cmd / Ctrl + letter, digits and Esc do not open it");
     const i=P.d.createElement("input");P.d.body.appendChild(i);i.focus();key(P,"h",i);key(P,"e",P.d.createElement("textarea"));await sleep(10);ok(!dlg(P),"O4 typing in any other input never opens it");i.remove();
     P.ev("DRW.hosts.ex.tool='line'");key(P,"h");await sleep(10);ok(!dlg(P),"O5 while a drawing tool is on, letters do not open it");P.ev("DRW.hosts.ex.tool=''");

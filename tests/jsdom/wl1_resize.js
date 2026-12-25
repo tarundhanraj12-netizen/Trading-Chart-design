@@ -14,7 +14,7 @@ async function drag(P,dx,moves){ev(P,H(P),"pointerdown",500);for(let i=1;i<=(mov
   for(const view of ["exec","plan","cal"]){
     const B=await page(view,{},OLD);
     // (the Week price chart's gradient x1/x2 differ between two loads of the base itself, so they are left out)
-    const s=P=>(P.d.getElementById("main").innerHTML+P.d.getElementById("side").innerHTML).replace(/ (x1|x2)="-?[\d.]+"/g,"");
+    const s=P=>(P.d.getElementById("main").innerHTML+P.d.getElementById("side").innerHTML).replace(/ (x1|x2)="-?[\d.]+"/g,"").replace(/(Long|Short) position \([LS]\)/g,"$1 position");/* KS1 removed the L / S hints */
     const sb=s(B);B.close();const C=await page(view);
     ok(sb===s(C),view+": default render identical to base");
     ok(!has(C,"wl1s")&&!has(C,"wl1h")&&!W(C)&&L(C,"sfpWlW")===null,view+": nothing applied by default");
