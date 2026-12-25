@@ -135,6 +135,13 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(",").map(x=>x.trim());
       if(!r.stmt&&!r.bad&&sels.every(x=>/^(#wl1h(?![\w-])|html\.wl1(drag|s|h|n1|n2)(?![\w-])|#side \.mka(?![\w-]))/.test(x)))m11Keys.add(key(r));else{bad++;F("WL1 rule not rooted at #wl1h / html.wl1* / #side .mka: "+short(r.ctx+" "+r.sel))}}
     console.log("WL1 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the divider, the <html> state classes or the row's added cell")}}
+// WD1 (remove a market from the Markets column): the "MARKET DESK WD1" block; its bins are rooted at the three Markets columns (allowed roots
+// above), and only its Undo note may sit at the page's toast (.toast.wdt, .toast .wdu), which lives outside every tab root
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK WD1:"),j=NH.indexOf("/* END MARKET DESK WD1 */",i);
+  if(i>=0&&j>i){const L=rules("<style>"+NH.slice(i,j)+"</style>");let n=0;
+    for(const r of L){const sels=r.sel.split(",").map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&sels.every(x=>/^\.toast(\.wdt| \.wdu)(?![\w-])/.test(x))){m11Keys.add(key(r));n++}}
+    console.log("WD1 block: "+L.length+" rules, "+n+" at the Undo note (.toast.wdt / .toast .wdu)")}}
 for(const x of added){console.log("  +     "+short(x.k)+" { "+short(x.to)+" }");if(isRoot(x.k))F(":root block added: "+x.k);else if(!scoped(x.k)&&!m11Keys.has(x.k)&&!m11wKeys.has(x.k))F("added rule not scoped under .wk2/.chw/.chg/.ec/#studyEl: "+short(x.k))}
 // M11 (F0 §5 "Layers moved"): the toolbar Layers icon opens the right panel's Layers tab, so the pop-up's own placement rule may go, and
 // only while the new file's toolbar Layers wrapper (.tblay) holds no pop-up (no exLayHtml call in it)

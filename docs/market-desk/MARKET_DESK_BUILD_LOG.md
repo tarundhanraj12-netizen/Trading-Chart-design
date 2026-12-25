@@ -1292,3 +1292,16 @@ The plain failure is not passed off as noise: the plain profile also shows final
 **Bench note:** a 5-run compare on an intermediate build (`91799a20…`) failed two lines (crosshair script +10.5 ms; one new long task in seldrag). The final build no longer reads layout inside `render()` and passed 7 runs.
 
 **Final amend:** CSS only since `24a9d323…` (two `:is()` selector lists written out, an END marker), lint allow-list added. Rerun on `0c40d983…`: csslint, `wl1_resize` 46/46, `wl1_browser` 19/19, `m38` 29/29, `m11`. The other rows and the bench are from `24a9d323…`.
+
+## WD1: remove a market from the Markets column on every tab (25 Dec)
+Base main `3bfdb01` (`0c40d983…`), script `design/build/wd1_remove.py` (+ `.js`, `.css`), result `c48a6a0f90a3bf81075fddd371aa053185ac23b17cef7b09610b6bd9c7b5c953`. Decision WD1 in DECISIONS.md.
+
+| Check | Result | Evidence |
+|---|---|---|
+| wd1_remove (new) | 33/33 | jsdom, test data |
+| csslint vs base (WD1 allowance for the Undo note only) | PASS, 0 new colour literals | jsdom |
+| m35 / m36 / m38 / m42 / week_timeline / ci3 | 34/34, 15/15, 29/29, 36/36, 97/97, 98/98 (same as base) | jsdom |
+| wl1_resize / m37_every_tab | 43/46, 69/71: only their "same HTML as before" lines, now different by the bins alone | jsdom |
+| All 7 tabs, bins stripped, vs base | identical | jsdom |
+
+**Not tested:** the hover look in a real browser (no browser could be downloaded in the cloud sandbox); the actual Mac.

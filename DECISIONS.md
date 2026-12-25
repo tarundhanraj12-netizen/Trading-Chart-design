@@ -379,3 +379,14 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - It uses the same `perp_get("markets")` as name lookups: Market Desk's server while it is open, else `marketdata/` directly. One market-list read per call, cached by `marketdata` for 30 seconds, so it adds no load on Hyperliquid's request budget.
   - This branch also merges `claude/connector-weekly` (weekly candles in `get_candles`, 1.2.0), which runs on the Mac but was never merged into `main`; without it the cloud server would deploy 1.1.0 and lose `1w`.
 - **Tested** with unit tests on made-up perps (connector 56/56, 7 new). **Not tested against live Hyperliquid**: the cloud sandbox where it was built can't reach api.hyperliquid.xyz.
+
+## WD1 · Remove a market from the Markets column on every tab (25 Dec 2026)
+- **Asked by Tarun:** "At week tab there is no option to delete markets, once you add, this way the list keeps on gettijg longer and longer, there is also a delete button i want to add this accross all tabs in marketwatchlist", with a picture of a watchlist row whose change column turns into a bin on hover (25 Dec). Then "You test and merge it and give me install command".
+- **Decision:**
+  - A bin shows at the right end of every row of his markets in the Markets column of the Chart, Week and Calendar tabs, on hover or keyboard focus, covering the change (Chart, Week) or the star (Calendar). The Delete key on a focused row does the same. Calendar's "All markets" row has none.
+  - It removes the market from his list the same way the Journal's existing Remove does: his own markets leave `settings/app` `assets`, a perp leaves `sfpPerps`. Plans, trades, zones, drawings and watches are not touched, so adding the market back brings them back.
+  - No confirmation question, as in his picture; instead an Undo note shows for 8 seconds and puts the market back in its place.
+  - Removing the market on the chart moves the chart to the next market on the list. Removing the market the Calendar is filtered on goes back to All markets.
+  - His last own market can't be removed: an empty list would bring back the default twelve.
+- **Named WD1, not numbered:** parallel sessions take M numbers.
+- **Tested** with jsdom on test data (wd1_remove 33/33; csslint pass; m35 34/34, m36 15/15, m38 29/29, m42 36/36, week_timeline 97/97, ci3 98/98). wl1_resize (3 lines) and m37_every_tab (2 lines) check that a tab's HTML is the same as before their own milestone; those lines now differ only by the bins, which a strip-and-compare of all 7 tabs confirmed. **Not tested in a real browser** (the hover look): the cloud sandbox can't download a browser. Not tested on the actual Mac. Tarun asked for the merge after testing.

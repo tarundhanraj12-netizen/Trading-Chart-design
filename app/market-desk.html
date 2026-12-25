@@ -1844,6 +1844,23 @@ html.wl1h[data-wl1="cal"] .ec.el .el-lc{visibility:hidden;width:0;margin:0;overf
 html.wl1s[data-wl1="cal"] .ec.el .el-lc .el-full{overflow-x:hidden}
 }
 /* END MARKET DESK WL1 */
+/* MARKET DESK WD1: the bin at the right end of a Markets row, on hover or keyboard focus (it covers the change, as in Tarun's picture) */
+#side .wlc .wddel,.wk2 .wddel,.ec .wddel{display:none;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;color:var(--ink2);cursor:pointer;box-sizing:border-box;padding:0;border:0;background:var(--card)}
+#side .wlc .wddel svg,.wk2 .wddel svg,.ec .wddel svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#side .wlc .wddel:hover,.wk2 .wddel:hover,.ec .wddel:hover{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,var(--card))}
+#side .wlc .wddel:focus-visible,.wk2 .wddel:focus-visible,.ec .wddel:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+#side .wlc .mkr .wddel{position:absolute;right:2px;top:50%;transform:translateY(-50%);z-index:2}
+#side .wlc .mkr:hover .wddel,#side .wlc .mkr:focus-visible .wddel{display:flex}
+#side .wlc .mkr:has(.wddel):hover>.mkq,#side .wlc .mkr:has(.wddel):focus-visible>.mkq{visibility:hidden}
+.wk2 .wt-wl .wddel{position:absolute;grid-column:4;grid-row:1;right:0;top:50%;transform:translateY(-50%);z-index:3}
+.wk2 .wt-wl:hover .wddel,.wk2 .wt-wl:focus-within .wddel{display:flex}
+.wk2 .wt-wl:has(.wddel):hover .wt-pc,.wk2 .wt-wl:has(.wddel):focus-within .wt-pc{visibility:hidden}
+.ec .el-wl .wddel{position:absolute;right:calc(var(--epad) - 4px);top:50%;transform:translateY(-50%);z-index:2}
+.ec .el-wl:hover .wddel,.ec .el-wl:focus-visible .wddel{display:flex}
+.ec .el-wl:has(.wddel):hover .el-star,.ec .el-wl:has(.wddel):focus-visible .el-star{visibility:hidden}
+.toast.wdt{display:flex;align-items:center;gap:14px}
+.toast .wdu{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
+/* END MARKET DESK WD1 */
 </style>
 </head>
 <body>
@@ -4020,7 +4037,7 @@ function wlGroup(a){if(pvIs(a)&&mkTw(a)===a){const m=PV.by[a];if(m&&(m.group||m.
 function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=pvCt(a);/* MARKET DESK M41: same contract, from his files */if(L.indexOf(a)<0&&(a===EX.sym||!(t&&A.indexOf(t)>=0)))L.push(a)}return L}
 function wlRow(r,P){const a=r.a,on=a===EX.sym,pv=pvIs(a),tip=r.tip;
   const x=wl1Abs();return'<button type="button" class="mkr'+(on?" on":"")+(x?" mkx":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
-    '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span>'+(x?'<span class="mka '+r.cc+'">'+esc(r.ds||"")+'</span>':"")+'<span class="mkq '+r.cc+'">'+esc(r.cs)+'</span></button>'}
+    '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span>'+(x?'<span class="mka '+r.cc+'">'+esc(r.ds||"")+'</span>':"")+'<span class="mkq '+r.cc+'">'+esc(r.cs)+'</span>'+wdDel(a)+'</button>'}/* MARKET DESK WD1 */
 function wlMatch(a,q){if(!q)return true;const f=((pvIs(a)?pvLabel(a)+" "+pvCoin(a):a)+" "+wlName(a)+" "+mkTw(a)).toLowerCase();return q.split(/\s+/).every(w=>f.indexOf(w)>=0)}
 function wlBody(){const P=plans(weekOf(nyToday())),q=String(PV.q||"").trim().toLowerCase(),G={};for(const k of WL_G)G[k[0]]=[];
   for(const a of wlMarkets()){if(!wlMatch(a,q))continue;const r=mdWlRow(a,P);G[wlGroup(a)].push(r);if(!q&&!pvIs(a)&&P[a]&&P[a].star)G.week.push(r)}
@@ -4161,6 +4178,41 @@ document.addEventListener("input",e=>{const t=e.target;if(MP.el&&t&&MP.el.contai
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&MP.el&&MP.el.contains(e.target)){e.stopPropagation();if(MP.q){MP.q="";const i=MP.el.querySelector("[data-mpq]");if(i)i.value="";mpRefresh()}else mpClose(true)}},true);
 window.addEventListener("resize",()=>{if(MP.el)mpClose()});
 /* END MARKET DESK M42 */
+/* ---------- MARKET DESK WD1: remove a market from the Markets column on every tab (Chart, Week, Calendar) ----------
+   Tarun (25 Dec): "At week tab there is no option to delete markets, once you add, this way the list keeps on getting longer ... there is also
+   a delete button i want to add this accross all tabs in marketwatchlist" (with a picture of a row whose change column turns into a bin on hover).
+   A bin shows at the right end of a row on hover (or when the row has keyboard focus; the Delete key does the same). It takes the market off his
+   list the same way the Journal's Remove does: one of his own markets leaves settings/app "assets", a perp leaves sfpPerps. Plans, trades, zones,
+   drawings and watches stay, so adding the market back brings them back. An Undo shows for 8 seconds. His last own market can't be removed
+   (an empty list would bring back the default twelve). */
+var WDL={undo:null,t:0};
+const WD_BIN='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"/></svg>';
+function wdIn(a){return pvIs(a)?pvPins().indexOf(a)>=0:assets().indexOf(a)>=0}
+/* the bin: a real button on the Week tab (its rows are not buttons), a span on the Chart and Calendar rows (they are buttons already) */
+function wdDel(a,real){if(!wdIn(a))return"";const n=mkName(a),t="Remove "+n+" from your markets";
+  return real?'<button type="button" class="wt-bt wddel" data-wddel="'+esc(a)+'" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+WD_BIN+'</button>'
+    :'<span class="wddel" role="button" tabindex="-1" data-wddel="'+esc(a)+'" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+WD_BIN+'</span>'}
+function wdRemove(a){let k,i;
+  if(pvIs(a)){const L=pvPins();i=L.indexOf(a);if(i<0)return false;k="pv";pvSetPins(L.filter(x=>x!==a))}
+  else{const A=assets();i=A.indexOf(a);if(i<0)return false;if(A.length<2){toast("Keep at least one of your own markets on the list");return false}k="as";saveSettings({assets:A.filter(x=>x!==a)})}
+  if(S.sel===a){S.sel="";S.delAsk=""}if(S.wsel===a)S.wsel="";if(typeof EC!=="undefined"&&EC.asset===a){EC.asset="All";ecSave()}
+  if(EX.sym===a){const n=wlMarkets().filter(x=>x!==a)[0];if(n)exSetSym(n)}
+  WDL.undo={a,k,i};wdToast(mkName(a));render();return true}
+function wdUndo(){const u=WDL.undo;WDL.undo=null;wdToastOff();if(!u)return;
+  if(u.k==="pv"){const L=pvPins();if(L.indexOf(u.a)<0){L.splice(Math.min(u.i,L.length),0,u.a);pvSetPins(L)}}
+  else{const A=assets().slice();if(A.indexOf(u.a)<0){A.splice(Math.min(u.i,A.length),0,u.a);saveSettings({assets:A})}}
+  toast(mkName(u.a)+" is back on your markets");render()}
+function wdToastOff(){clearTimeout(WDL.t);const d=layer.querySelector(".wdt");if(d)d.remove()}
+function wdToast(n){layer.querySelector(".toast")?.remove();wdToastOff();const d=document.createElement("div");d.className="toast wdt";d.setAttribute("role","status");
+  const s=document.createElement("span");s.textContent="Removed "+n+" from your markets";const b=document.createElement("button");b.type="button";b.className="wdu";b.setAttribute("data-wdundo","1");b.textContent="Undo";
+  d.appendChild(s);d.appendChild(b);layer.appendChild(d);WDL.t=setTimeout(()=>{d.remove();WDL.undo=null},8000)}
+/* before the rows' own clicks (open on the chart, pick on Week, filter on Calendar) */
+document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("[data-wddel],[data-wdundo]");if(!t)return;e.stopImmediatePropagation();e.preventDefault();
+  if(t.hasAttribute("data-wdundo"))wdUndo();else wdRemove(t.getAttribute("data-wddel"))},true);
+/* the Delete key on a focused row: Chart and Calendar rows, the Week row's own button */
+document.addEventListener("keydown",e=>{if(e.key!=="Delete"||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target,r=t&&t.closest&&t.closest("#side .wlc .mkr,.ec .el-wl,.wk2 .wt-wl");if(!r)return;
+  const b=r.querySelector("[data-wddel]");if(!b)return;e.preventDefault();wdRemove(b.getAttribute("data-wddel"))});
+/* END MARKET DESK WD1 */
 
 /* ---------- MARKET DESK M3: top bar (replaces the sidebar navigation) ---------- */
 const MD_IC={week:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3M5 9.5h6"/>',
@@ -4608,7 +4660,7 @@ function wtWatch(C){let prev="";
       '<span class="wt-px">'+px+'</span><span class="wt-pc '+pcc+'">'+pc+'</span>'+
       '<span class="wt-s2"><button type="button" class="wt-bt wt-chipb" data-wbias="'+esc(a)+'" aria-label="'+esc(mkName(a))+' weekly bias: '+(g.b||"none")+'. Tap to change" title="Weekly bias: tap to change">'+wtChip(g)+'</button>'+
       (g.ref?'<span class="m">for the pairs</span>':'<span class="wt-pips"><i class="'+wtPip(g,0,C)+'"></i>'+daily+'<i class="'+wtPip(g,2,C)+'"></i><i class="'+wtPip(g,3,C)+'"></i></span><span class="wt-sc">'+g.score+'<small>/4</small></span>')+'</span>'+
-      '<span class="wt-res">'+(g.ref?"Reference":g.res[0])+'</span></div>'}).join("");
+      '<span class="wt-res">'+(g.ref?"Reference":g.res[0])+'</span>'+wdDel(a,1)+'</div>'}).join("");/* MARKET DESK WD1 */
   const leg='<div class="wt-wlf"><span><span class="wt-pips"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i></span>bias \u00b7 daily \u00b7 own news \u00b7 DXY</span><span><span class="wt-pips"><i class="na"></i></span>n/a counts</span><span><span class="wt-pips"><i class="q"></i></span>not read</span><span>3 of 4 to pick \u00b7 % today</span></div>';
   return wtSec("watch",{title:"Markets",meta:C.G.length+" \u00b7 picks first",metaHide:true,sum:esc(C.picks.length?"Picks "+C.picks.map(mkName).join(" \u00b7 "):"No picks yet"),extra:mpBtn("wt-mpb")+wtColx("lc"),body:rows+leg})/* MARKET DESK M42 */}
 /* ---- MARKET DESK M11W: the Month card under Markets (design C): the side column's month and stats (mdMonth), Charts folder, Back up now ---- */
@@ -5778,7 +5830,7 @@ function elNote(a){return mkName(a)+" shows "+elOwn(a).join(" and ")+" news"+(mk
 function elMkts(C,L){let prev="",h='<button type="button" class="el-bt el-wl all'+(C.all?" sel":"")+'" data-cx="asset" data-a="All" aria-pressed="'+C.all+'" title="Every currency and every earnings report">'+EL_ALLG+'<span class="el-s1"><span class="el-sym">All markets</span></span></button>';
   for(const x of C.order){const sel=C.a===x.a,gb=prev&&x.grp!==prev;prev=x.grp;
     h+='<button type="button" class="el-bt el-wl'+(gb?" grp":"")+(sel?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+sel+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a)+
-      '<span class="el-s1"><span class="el-sym">'+esc(mkName(x.a))+'</span>'+elBias(x.b)+'<span class="el-star'+(x.star?" on":"")+'" title="'+(x.star?"Starred":"Not starred")+'">'+wtStar(x.star)+'</span></span></button>'}
+      '<span class="el-s1"><span class="el-sym">'+esc(mkName(x.a))+'</span>'+elBias(x.b)+'<span class="el-star'+(x.star?" on":"")+'" title="'+(x.star?"Starred":"Not starred")+'">'+wtStar(x.star)+'</span></span>'+wdDel(x.a)+'</button>'}/* MARKET DESK WD1 */
   return elSec("mkts",{title:"Markets",sum:esc(C.all?"All markets":mkName(C.a)),extra:mpBtn("el-mpb")+elColx("lc",L.narrow),body:h})}/* MARKET DESK M42 */
 function elLeftRail(C){
   return '<nav class="el-rail" aria-label="Markets, folded"><button type="button" class="el-bt el-rx" data-cx="col" data-c="lc" data-o="1" aria-expanded="false" aria-label="Expand the markets column" title="Expand'+(EL.auto.lc?" (folded for room: the centre would be under 560 px)":"")+'">'+wtIco(WT_IN)+'</button><span class="el-rh">Markets</span>'+
