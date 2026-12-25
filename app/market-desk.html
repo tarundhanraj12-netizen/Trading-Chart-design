@@ -1861,6 +1861,19 @@ html.wl1s[data-wl1="cal"] .ec.el .el-lc .el-full{overflow-x:hidden}
 .toast.wdt{display:flex;align-items:center;gap:14px}
 .toast .wdu{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
 /* END MARKET DESK WD1 */
+/* MARKET DESK WF1: the flag at the left edge of a Markets row: red when flagged, a grey outline on hover or keyboard focus to set it */
+#side .wlc .wfflag,.wk2 .wfflag,.ec .wfflag{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:9px;height:18px;padding:0;margin:0;border:0;background:transparent;color:var(--mut);cursor:pointer;z-index:3;visibility:hidden}
+#side .wlc .wfflag svg,.wk2 .wfflag svg,.ec .wfflag svg{width:8px;height:11px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#side .wlc .wfflag.on,.wk2 .wfflag.on,.ec .wfflag.on{visibility:visible;color:var(--dn)}
+#side .wlc .wfflag.on svg,.wk2 .wfflag.on svg,.ec .wfflag.on svg{fill:currentColor}
+#side .wlc .wfflag:hover,.wk2 .wfflag:hover,.ec .wfflag:hover{color:var(--ink)}
+#side .wlc .wfflag.on:hover,.wk2 .wfflag.on:hover,.ec .wfflag.on:hover{color:var(--dn)}
+#side .wlc .wfflag:focus-visible,.wk2 .wfflag:focus-visible,.ec .wfflag:focus-visible{visibility:visible;outline:2px solid var(--acc);outline-offset:-1px}
+#side .wlc .mkr:hover .wfflag,#side .wlc .mkr:focus-visible .wfflag,.wk2 .wt-wl:hover .wfflag,.wk2 .wt-wl:focus-within .wfflag,.ec .el-wl:hover .wfflag,.ec .el-wl:focus-visible .wfflag{visibility:visible}
+/* the Chart rows get a 10 px gutter for it (Week and Calendar rows already have room in their left padding) */
+#side .wlc .mkl .mkr:has(.wfflag){padding-left:11px}
+#side .wlc .mkl .mkr .wfflag{left:2px}
+/* END MARKET DESK WF1 */
 </style>
 </head>
 <body>
@@ -4036,7 +4049,7 @@ function wlGroup(a){if(pvIs(a)&&mkTw(a)===a){const m=PV.by[a];if(m&&(m.group||m.
 /* his markets, then his perps that aren't the same contract as one of them (unless that perp is the one on the chart); M41: pvCt, not mkTw */
 function wlMarkets(){const A=assets(),L=A.slice();for(const a of pvShown()){const t=pvCt(a);/* MARKET DESK M41: same contract, from his files */if(L.indexOf(a)<0&&(a===EX.sym||!(t&&A.indexOf(t)>=0)))L.push(a)}return L}
 function wlRow(r,P){const a=r.a,on=a===EX.sym,pv=pvIs(a),tip=r.tip;
-  const x=wl1Abs();return'<button type="button" class="mkr'+(on?" on":"")+(x?" mkx":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
+  const x=wl1Abs();return'<button type="button" class="mkr'+(on?" on":"")+(x?" mkx":"")+'" data-exsym="'+esc(a)+'" data-mk="'+esc(a)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(on?' aria-current="true"':"")+'>'+wfFlag(a)/* MARKET DESK WF1 */+mkIcon(a,18,on?"var(--sel)":"var(--card)")+
     '<span class="mkn">'+esc(pv?pvLabel(a):a)+mdBias(r)+'</span><span class="mkp'+(r.p==null?" na":"")+'">'+esc(r.ps)+'</span>'+(x?'<span class="mka '+r.cc+'">'+esc(r.ds||"")+'</span>':"")+'<span class="mkq '+r.cc+'">'+esc(r.cs)+'</span>'+wdDel(a)+'</button>'}/* MARKET DESK WD1 */
 function wlMatch(a,q){if(!q)return true;const f=((pvIs(a)?pvLabel(a)+" "+pvCoin(a):a)+" "+wlName(a)+" "+mkTw(a)).toLowerCase();return q.split(/\s+/).every(w=>f.indexOf(w)>=0)}
 function wlBody(){const P=plans(weekOf(nyToday())),q=String(PV.q||"").trim().toLowerCase(),G={};for(const k of WL_G)G[k[0]]=[];
@@ -4213,6 +4226,23 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.targ
 document.addEventListener("keydown",e=>{if(e.key!=="Delete"||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target,r=t&&t.closest&&t.closest("#side .wlc .mkr,.ec .el-wl,.wk2 .wt-wl");if(!r)return;
   const b=r.querySelector("[data-wddel]");if(!b)return;e.preventDefault();wdRemove(b.getAttribute("data-wddel"))});
 /* END MARKET DESK WD1 */
+/* ---------- MARKET DESK WF1: a flag on every Markets row (Chart, Week, Calendar), the same on every tab ----------
+   Tarun (25 Dec): "Can you also add a flag button like in screenshot, i want same changes to be then reflected accross all the tabs"
+   (his picture: a red flag at the left edge of a watchlist row). A grey outline flag shows on hover; a click flags the market (red) or
+   unflags it. Flags are kept in this browser (localStorage sfpFlags, a list of market ids), like the perps list, so every tab reads the
+   same list. A flag only marks a row: it changes no plan, bias, star, order or anything saved in the journal. */
+function wfList(){try{const v=JSON.parse(localStorage.getItem("sfpFlags")||"[]");return Array.isArray(v)?v.filter(x=>typeof x==="string").slice(0,200):[]}catch(e){return[]}}
+function wfIs(a){return wfList().indexOf(a)>=0}
+function wfSet(a,on){const L=wfList().filter(x=>x!==a);if(on)L.push(a);try{localStorage.setItem("sfpFlags",JSON.stringify(L))}catch(e){}}
+const WF_ICO='<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1.5 11.5V1.2M1.5 1.5h6.8L6.6 4.1l1.7 2.6H1.5"/></svg>';
+/* a real button on the Week tab (its rows are not buttons), a span on the Chart and Calendar rows (they are buttons already) */
+function wfFlag(a,real){const on=wfIs(a),t=(on?"Remove the flag from ":"Flag ")+mkName(a);
+  return real?'<button type="button" class="wt-bt wfflag'+(on?" on":"")+'" data-wfflag="'+esc(a)+'" aria-pressed="'+on+'" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+WF_ICO+'</button>'
+    :'<span class="wfflag'+(on?" on":"")+'" role="button" tabindex="-1" data-wfflag="'+esc(a)+'" aria-pressed="'+on+'" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+WF_ICO+'</span>'}
+/* before the rows' own clicks (open on the chart, pick on Week, filter on Calendar) */
+document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("[data-wfflag]");if(!t)return;e.stopImmediatePropagation();e.preventDefault();
+  const a=t.getAttribute("data-wfflag");wfSet(a,!wfIs(a));render()},true);
+/* END MARKET DESK WF1 */
 
 /* ---------- MARKET DESK M3: top bar (replaces the sidebar navigation) ---------- */
 const MD_IC={week:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3M5 9.5h6"/>',
@@ -4655,7 +4685,7 @@ function wtWatch(C){let prev="";
     const tip=mkName(a)+" \u00b7 "+g.res[0]+(g.ref?"":" \u00b7 "+g.score+" of 4")+" \u00b7 "+g.res[1]+"\n"+wtChecks(g,C).map(k=>wtCkI(k[0])+" "+k[1]).join("\n")+(L&&!L.empty?"\nWeek range "+wtFx(L.lo,L.dec)+"\u2013"+wtFx(L.hi,L.dec)+" \u00b7 last "+wtFx(L.last,L.dec):"")+(L&&L.prev!=null?"\n"+wtDayChgTxt(L):"");
     const daily=g.b&&!g.ref?'<button type="button" class="wt-bt wt-pipb '+wtPip(g,1,C)+'" data-wg="gDaily" data-wa="'+esc(a)+'" aria-label="'+esc(mkName(a))+' daily agrees with the weekly bias: tap to change" title="Daily agrees: tap to change"></button>':'<i class="'+wtPip(g,1,C)+'"></i>';
     return '<div class="wt-wl '+grp+(gb?" grp":"")+(on?" sel":"")+'">'+
-      '<button type="button" class="wt-bt wt-wlb" data-wsel="'+esc(a)+'" aria-pressed="'+on+'" aria-label="'+esc(mkName(a)+", "+g.res[0]+(g.ref?"":", "+g.score+" of 4")+(L&&L.px!=null?", last "+wtFx(L.px,L.dec):"")+(g.p.star?", starred":""))+'" title="'+esc(tip)+'"></button>'+
+      '<button type="button" class="wt-bt wt-wlb" data-wsel="'+esc(a)+'" aria-pressed="'+on+'" aria-label="'+esc(mkName(a)+", "+g.res[0]+(g.ref?"":", "+g.score+" of 4")+(L&&L.px!=null?", last "+wtFx(L.px,L.dec):"")+(g.p.star?", starred":""))+'" title="'+esc(tip)+'"></button>'+wfFlag(a,1)/* MARKET DESK WF1 */+
       wtBadge(a)+'<span class="wt-s1"><span class="wt-sym">'+esc(mkName(a))+'</span><button type="button" class="wt-bt wt-star'+(g.p.star?" on":"")+'" data-star="'+esc(a)+'" aria-pressed="'+!!g.p.star+'" aria-label="'+(g.p.star?"Unstar ":"Star ")+esc(mkName(a))+'" title="'+(g.p.star?"Starred: shows first in Chart":"Not starred")+'">'+wtStar(g.p.star)+'</button></span>'+
       '<span class="wt-px">'+px+'</span><span class="wt-pc '+pcc+'">'+pc+'</span>'+
       '<span class="wt-s2"><button type="button" class="wt-bt wt-chipb" data-wbias="'+esc(a)+'" aria-label="'+esc(mkName(a))+' weekly bias: '+(g.b||"none")+'. Tap to change" title="Weekly bias: tap to change">'+wtChip(g)+'</button>'+
@@ -5829,7 +5859,7 @@ const elColx=(c,narrow)=>narrow?"":'<button type="button" class="el-bt el-colx" 
 function elNote(a){return mkName(a)+" shows "+elOwn(a).join(" and ")+" news"+(mkTw(a)==="USOIL"?", OPEC meetings":"")+(EC_AUCT[a]?", US Treasury auctions":"")+(EC_IDX[a]?" and "+mkName(a)+" earnings":"")+"."}
 function elMkts(C,L){let prev="",h='<button type="button" class="el-bt el-wl all'+(C.all?" sel":"")+'" data-cx="asset" data-a="All" aria-pressed="'+C.all+'" title="Every currency and every earnings report">'+EL_ALLG+'<span class="el-s1"><span class="el-sym">All markets</span></span></button>';
   for(const x of C.order){const sel=C.a===x.a,gb=prev&&x.grp!==prev;prev=x.grp;
-    h+='<button type="button" class="el-bt el-wl'+(gb?" grp":"")+(sel?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+sel+'" title="'+esc(elNote(x.a))+'">'+elBadge(x.a)+
+    h+='<button type="button" class="el-bt el-wl'+(gb?" grp":"")+(sel?" sel":"")+'" data-cx="asset" data-a="'+esc(x.a)+'" aria-pressed="'+sel+'" title="'+esc(elNote(x.a))+'">'+wfFlag(x.a)/* MARKET DESK WF1 */+elBadge(x.a)+
       '<span class="el-s1"><span class="el-sym">'+esc(mkName(x.a))+'</span>'+elBias(x.b)+'<span class="el-star'+(x.star?" on":"")+'" title="'+(x.star?"Starred":"Not starred")+'">'+wtStar(x.star)+'</span></span>'+wdDel(x.a)+'</button>'}/* MARKET DESK WD1 */
   return elSec("mkts",{title:"Markets",sum:esc(C.all?"All markets":mkName(C.a)),extra:mpBtn("el-mpb")+elColx("lc",L.narrow),body:h})}/* MARKET DESK M42 */
 function elLeftRail(C){

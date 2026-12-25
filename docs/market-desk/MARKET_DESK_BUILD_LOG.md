@@ -1305,3 +1305,15 @@ Base main `3bfdb01` (`0c40d983…`), script `design/build/wd1_remove.py` (+ `.js
 | All 7 tabs, bins stripped, vs base | identical | jsdom |
 
 **Not tested:** the hover look in a real browser (no browser could be downloaded in the cloud sandbox); the actual Mac.
+
+## WF1: a flag on every Markets row, the same on every tab (25 Dec)
+Base main `bafba58` (`c48a6a0f…`), script `design/build/wf1_flags.py` (+ `.js`, `.css`), result `a421f17628788bf9a90b0b6b09fb1e136b213de41761fbc451551e07350a011d`. Decision WF1 in DECISIONS.md.
+
+| Check | Result | Evidence |
+|---|---|---|
+| wf1_flags (new) | 24/24 | jsdom, test data |
+| csslint vs WD1 | PASS, 0 new colour literals | jsdom |
+| wd1_remove / m35 / m38 / m42 / week_timeline / ci3 | 33/33, 34/34, 29/29, 36/36, 97/97, 98/98 | jsdom |
+| All 7 tabs, flags stripped, vs WD1 | identical | jsdom |
+
+**Not tested:** the look in a real browser; the actual Mac.
