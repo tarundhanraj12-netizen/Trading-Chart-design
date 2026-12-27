@@ -1358,3 +1358,28 @@ The table above was run before the rebase.
 | `chart_bench --vs` main, 5 runs, second run, same build | FAIL: drag script +26.5 ms (crosshair +1.5 ms) | browser test (test data) |
 
 The bench is not a clean pass. p95 frame time and long tasks are unchanged in every run; the failing script-time line moves between runs and per-run values of the two builds overlap. Not tested: actual Mac.
+
+## CA1: get_chart_state in the Claude connector (27 Dec 2026), connector 1.4.0
+
+**What changed**
+- New read-only tool `get_chart_state(symbol, timeframe="15m")`, listed only while chart pictures are on. It reads the running app in the pictures' read-only browser with the app's own functions (`STATE_JS` in `connector/chart_picture.py`).
+- App: one patch, `design/build/ca1_state.py`, adds `mdState()` (read-only references; nothing in the app calls it). No behaviour, CSS or storage change.
+- **Bug found in CP1 and fixed:** the app's script sits in a `{ }` block, so `EX` / `S` are not page globals and `get_chart_picture`'s ready check could only time out. It now uses `mdProbe()`. Reproduced with `main`'s `chart_picture.py` (timed out), fixed one draws the picture.
+
+**`app/market-desk.html` SHA-256:** `0175aeed884d3a4533f47c7c6ffd6de7d19e4698a3f8b1f33b6f01cd016b0199` (base `f957626b…`).
+
+**After review (amended):** without a news calendar that loads and reaches today, the news rules say "not checked" with a warning; a manual exit has no exit time; the size cap drops the oldest alerts; `could_not_read` is deduplicated and capped; `--pictures test` also reads the chart once; `tests/connector/real_chart_state.py` is the page comparison, rerunnable where Playwright is installed.
+
+| Check | Result | Level |
+|---|---|---|
+| `python3 -m unittest discover -s tests/connector` | 65 run, OK, 1 skipped (MCP SDK not installed) | unit, browser stand-in |
+| `python3 -m unittest discover -s tests/server` | 19/19 | unit |
+| `real_chart_state.py`, real headless Chrome, test copy of the Mac app, with a good, a stale and a missing calendar (incl. a manual exit) | 15/15 each | browser test (test data) |
+| `market_desk_mcp.py --pictures test` on the same app | picture and chart state OK | browser test (test data) |
+| `ci4_drawing_select` (base: the build before CI4; `main` also 250/250) | 250/250 | jsdom |
+| `m28_rr`, `pn1_panels`, `ks1_s_key` | 33/33, 48/48, 11/11 | jsdom |
+| `csslint` against `main` | PASS, 0 fail | static |
+
+Node 22.24.0 (checksum verified), jsdom and Lightweight Charts 4.1.3 were put in the session scratch folder; nothing in the repo. The real runs drove the installed Google Chrome over DevTools through a scratch stand-in for Playwright (Python Playwright is not installed), with the page clock pinned to 16 Dec 2026 10:00 New York.
+
+**Limits:** ICT ticks, Layers switches and Hide drawings live in each browser's local storage, so the tool reports the app's defaults, not what is ticked in Tarun's own window. The running app and the connector folder both need this version. Not tested: actual Mac, the cloud server, perps.

@@ -29,7 +29,7 @@ import urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 
@@ -724,6 +724,15 @@ def t_candles(a):
     return res
 
 
+def watch_info(w, st, d):
+    """A rectangle's Watch as list_zones and get_chart_state give it."""
+    s, det = watch_status(w, st, d)
+    return {"watch_id": w["id"], "direction": "bullish" if w.get("dir") == "bull" else "bearish",
+            "confirm_on": w.get("ctf"), "status": s, "detail": det, "paused": w.get("on") is False,
+            "invalidated": bool(w.get("inv")), "expires": "never" if w.get("exp") == "never" else "Friday 17:00 ET",
+            "news": w.get("news") or "auto"}
+
+
 def t_zones(a):
     store, _ = load_store()
     sym = pick_sym(store, a.get("symbol"), required=False)
@@ -750,11 +759,7 @@ def t_zones(a):
              "drawn_from_ny": wstr(min(ts)) if ts else None, "drawn_to_ny": wstr(max(ts)) if ts else None,
              "price_now": fmt(price), "price_vs_zone": rel(price, hi, lo)}
         if w:
-            s, det = watch_status(w, st, d)
-            z["watch"] = {"watch_id": w["id"], "direction": "bullish" if w.get("dir") == "bull" else "bearish",
-                          "confirm_on": w.get("ctf"), "status": s, "detail": det, "paused": w.get("on") is False,
-                          "invalidated": bool(w.get("inv")), "expires": "never" if w.get("exp") == "never" else "Friday 17:00 ET",
-                          "news": w.get("news") or "auto"}
+            z["watch"] = watch_info(w, st, d)
         out.append(z)
     out.sort(key=lambda z: (0 if "watch" in z else 1, z["price_vs_zone"].get("distance") if z["price_vs_zone"].get("distance") is not None else 1e18))
     orphans = [{"watch_id": w["id"], "symbol": w.get("sym"), "status": "Drawing deleted"} for w in watches.values() if w.get("did") not in drws]
@@ -1069,7 +1074,9 @@ def tools_now():
     if not pictures_on():
         return TOOLS
     n, d, p, r, _, ann = CP.tool(SYM)
-    return TOOLS + [(n, d, p, r, lambda a: CP.picture(sys.modules[__name__], a), ann)]
+    out = TOOLS + [(n, d, p, r, lambda a: CP.picture(sys.modules[__name__], a), ann)]
+    n2, d2, p2, r2, _, ann2 = CP.state_tool(SYM)
+    return out + [(n2, d2, p2, r2, lambda a: CP.state(sys.modules[__name__], a), ann2)]
 
 
 def tool_list():

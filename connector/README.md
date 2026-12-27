@@ -19,6 +19,7 @@ It is one Python file, `market_desk_mcp.py`, standard library only; perps also n
 | `watch_zone` | Starts or changes a Watch on one of your rectangles, like the Watch button (only when you ask) |
 | `change_watch` | Pause, resume, reset, invalidate or stop a Watch (only when you ask) |
 | `get_chart_picture` | A picture of your Chart tab for one market and timeframe, with your zones and drawings on it. **Optional, off until you switch it on** (see Chart pictures below) |
+| `get_chart_state` | The same chart as data: drawings, positions, alerts, ICT and rule levels, session rules, Market Context, your weekly bias, Today's Focus and the last price. **Optional, on with chart pictures** |
 
 A Watch change goes into your journal the way the app saves it (through Market Desk while it runs, or into `~/Market Desk/data/journal-data.json` when it's closed, after the day's backup copy) and into `~/TradingCharts/monitor/zones.json`, in the same format the app writes, so the monitor picks it up within seconds. If Market Desk is open on the Mac, reload it (Cmd-R) to see the change there.
 
@@ -67,7 +68,10 @@ Switch: `python3 market_desk_mcp.py --pictures status|on|off|test [market]`. An 
 
 The tool takes `symbol`, `timeframe` (1m, 5m, 15m, 1h, 4h, 1d, 1w, 1mo; default 15m) and optionally `drawing_id` from `list_zones`, which centres the picture on that rectangle the way the app's jump does (it may switch timeframe so the whole zone fits). One picture is drawn at a time; each takes a few seconds and gives up after 75.
 
+The same switch gives `get_chart_state` (`symbol`, `timeframe`, default 15m): the chart as data instead of an image, read in that same read-only browser by Market Desk's own code, so the numbers are the ones the app shows. It lists every drawing on the market (with each rectangle's Watch), positions with R, lots and outcome, alert lines, every ICT level with its on/off flag, Zones from your rules, session rules, Market Context, your weekly bias as you set it, Today's Focus and the last price. Times are New York. Because the browser is a fresh one, the ICT ticks, Layers switches and Hide drawings are the app's defaults, not necessarily what your own window has ticked. Very long answers leave out the oldest entries and say so under `truncated`. It runs one at a time with pictures and gives up after 75 seconds. If the news calendar isn't loaded, couldn't be read or ends before today, the news rules (NFP, FOMC, holiday, releases) say "not checked" with a warning. A manually closed position has no exit time.
+
 ## Tests
 - `python3 -m unittest discover -s tests/connector -v` runs on made-up prices and a made-up journal in a scratch folder: the sign-in, the MCP messages, every tool, and Watch changes both through Market Desk's own server and into the file.
+- `tests/connector/test_chart_state.py` covers `get_chart_state` with a stand-in for the browser; `--pictures test` also reads the chart once, and `tests/connector/real_chart_state.py` compares that answer with the rendered page on a machine with Playwright.
 - `tests/connector/test_chart_pictures.py` covers chart pictures with a stand-in for the browser: off by default, the switch, the image answer, failures, and the browser's read-only rule. The real picture is checked by `--pictures test` on the machine itself.
 - `tests/connector/test_sdk_interop.py` has the official MCP Python SDK (pip package `mcp`) sign in and call tools the way Claude does. It is skipped when `mcp` isn't installed.

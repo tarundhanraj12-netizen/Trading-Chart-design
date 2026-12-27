@@ -32,6 +32,9 @@ if mode == "fail":
     print(json.dumps({"ok": False, "error": "no chart for XAUUSD: No cTrader prices for Gold"})); sys.exit(1)
 if mode == "garbage":
     print("Traceback (most recent call last):\nModuleNotFoundError: No module named 'playwright'", file=sys.stderr); sys.exit(1)
+if "--state" in a:
+    print(json.dumps({"ok": True, "state": {"drawings": [{"id": "d"}], "positions": [], "alerts": [], "could_not_read": %r}}))
+    sys.exit(0)
 out = a[a.index("--out") + 1]
 with open(out, "wb") as f:
     f.write(%r)
@@ -62,7 +65,7 @@ class Pictures(unittest.TestCase):
     def fake(self, mode):
         p = os.path.join(self.dir, "fake_render.py")
         with open(p, "w") as f:
-            f.write(FAKE % (self.log, mode, PNG))
+            f.write(FAKE % (self.log, mode, ["ICT: boom"] if mode == "state-bad" else [], PNG))
         M.CP.RENDER = p
 
     def switch_on(self, on=True):
@@ -182,7 +185,12 @@ class Pictures(unittest.TestCase):
         self.assertTrue(M.pictures_on())
         M.CP.switch(M, "off")
         self.assertFalse(M.pictures_on())
-        M.CP.switch(M, "test")                        # draws one picture even while off
+        M.CP.switch(M, "test")                        # draws one picture even while off, and reads the chart once
+        self.assertEqual(["--state" in c for c in self.calls()], [False, True])
+        self.fake("state-bad")
+        with self.assertRaises(SystemExit) as e:
+            M.CP.switch(M, "test")
+        self.assertIn("ICT: boom", str(e.exception))
         with open(os.path.join(self.dir, "pictures-test.png"), "rb") as f:
             self.assertEqual(f.read(), PNG)
         self.assertEqual(oct(os.stat(os.path.join(self.dir, "pictures.json")).st_mode & 0o777), "0o600")
