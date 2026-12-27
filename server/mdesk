@@ -119,7 +119,8 @@ install_units() {   # $1 release folder
     cmp -s "$f" "/etc/systemd/system/$(basename "$f")" || { install -m 644 "$f" /etc/systemd/system/; changed=1; }
   done
   if [ $changed = 1 ]; then systemctl daemon-reload; fi
-  systemctl enable --quiet "${UNITS[@]}" "${TIMERS[@]}"
+  systemctl enable --quiet "${UNITS[@]}"
+  systemctl enable --quiet --now "${TIMERS[@]}"   # --now: enable alone leaves a timer stopped until the next reboot
 }
 
 render() {   # $1 release folder: runtime.env and the Caddyfile from market-desk.env
@@ -266,7 +267,8 @@ cmd_crash_test() {
   for u in "${UNITS[@]}"; do
     [ "$(systemctl is-active "$u")" = active ] || { printf '  %-24s not running (keys not set up?), skipped\n' "$u"; continue; }
     pid1=$(systemctl show -p MainPID --value "$u")
-    systemctl kill -s KILL "$u"
+    # main process only: on systemd 255, signalling the whole unit can fail ("auxiliary processes: Invalid argument")
+    systemctl kill --kill-whom=main -s KILL "$u" || { printf '  %-24s could not be killed, so not tested\n' "$u"; bad=1; continue; }
     wait=$(( $(systemctl show -p RestartUSec --value "$u" | sed 's/[^0-9].*//') + 8 ))
     sleep "$wait"
     pid2=$(systemctl show -p MainPID --value "$u")
