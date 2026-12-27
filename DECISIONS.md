@@ -409,3 +409,25 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - Rebased on main `a5f3601` (WD1). pn1 48/48 and 21/21 browser, ks1 11/11, wd1 33/33, ci3 98/98, wl1 46/46.
   - **Bench not a clean pass:** two 5-run benches each failed one script-time line, a different line each time (crosshair +14.6 ms, then drag +26.5 ms). p95 frame time and long tasks were unchanged in every run, and the per-run values of both builds overlap. The lead reads this as noise and accepts it.
   - The lead rebuilt the app from main and the SHA matched (`f957626b…`). Not tested on the actual Mac.
+
+## T-62 · Claude's connector reads the whole chart (CA1, 27 Dec 2026)
+- **Asked by Tarun:** put Market Desk on the cloud so Claude Duet can be his trading assistant, with full access to the charts. Read-only: "I will draw on charts", and the Watch stays as it is. Approval: "okay merge and deploy" (27 Dec).
+- **Decision:**
+  - New read-only tool `get_chart_state(symbol, timeframe)`, connector 1.4.0. It returns every drawing (positions with R, lots and outcome), alert lines, ICT levels, session rules, ranges, Market Context and Today's Focus.
+  - The values are read from the running app in the chart-pictures headless browser, through the app's new read-only `mdState()` (`ca1_state.py`). Nothing is re-computed in Python, so session rules are identical to the screen.
+  - The tool is behind the same switch as chart pictures.
+  - This also fixes `get_chart_picture`'s ready check: it always timed out, because `EX` and `S` aren't page globals.
+- **Review fixes:**
+  - A missing, errored or stale news calendar now reports news rules as "not checked", never "clear".
+  - A manual exit has no close time.
+  - Truncation drops the oldest entries first.
+- **Checks (full):**
+  - Reviewer CHANGES NEEDED, then fixed and spot-checked by the lead.
+  - Connector 65 OK, server 19/19.
+  - Real Chrome vs the rendered page 15/15 with a good, a stale and a missing calendar.
+  - ci4 250/250, m28 33/33, csslint pass.
+  - Not tested yet under real Playwright on the server, on the actual Mac, or from a Claude client.
+- **Known limits:**
+  - ICT and Layers ticks are stored per browser, so the app's defaults are reported.
+  - No London or New York high/low (the app computes none).
+  - The server cannot reach the Nasdaq earnings calendar.
