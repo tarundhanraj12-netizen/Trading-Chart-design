@@ -431,3 +431,12 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   - ICT and Layers ticks are stored per browser, so the app's defaults are reported.
   - No London or New York high/low (the app computes none).
   - The server cannot reach the Nasdaq earnings calendar.
+
+## T-63 · Server kit fixes found while going live (SK2, 27 Dec 2026)
+- **Source:** the first real setup on Tarun's server (DigitalOcean Bangalore, 2 GB, Ubuntu 24.04), done by the lead with Tarun's go-ahead: "you may finish the job yourself on auto mode and also go for few additional required job … all by yourself" (27 Dec).
+- **Found and fixed:**
+  1. `copy-from-mac.sh` refused the copy: on the Mac, a read-only open of a `.backup` copy of the WAL-mode price databases fails. The lead reproduced it; `verify_copy.py` now opens with `immutable=1` and a quoted path. Nothing was put in place before the fix, as designed.
+  2. Chart pictures failed to install: `libatomic1` was missing. It is now installed by `extras/chart-pictures.sh`.
+  3. The health and backup timers were enabled but never started until a reboot. They are now `enable --now`.
+  4. `mdesk crash-test` aborted on systemd 255 (`systemctl kill` errors on auxiliary processes). It now kills only the main process and carries on. The lead's manual run showed every service comes back by itself in 5–30 s.
+- **Checks:** tests/server 23/23, tests/connector 65 OK. Real-server effect verified by the lead after deploy.
