@@ -134,7 +134,9 @@ def run_checks(env, now=None, gate=False):
     need = ["app", "login", "monitor"] + [k for k in ("feed", "connector") if have[k]] + ([] if gate else ["caddy"])
     for k in ("app", "login", "feed", "monitor", "connector", "caddy"):
         if k not in need:
-            out.append(("unit:" + k, True, "%s: not set up yet" % k)); continue
+            # Caddy is always set up; the gate only leaves it out, so say where it is checked.
+            why = "checked by mdesk status" if k == "caddy" else "not set up yet"
+            out.append(("unit:" + k, True, "%s: %s" % (k, why))); continue
         st = unit_state(UNITS[k])
         ok = st.get("ActiveState") == "active"
         out.append(("unit:" + k, ok, "%s service: %s" % (k, "running" if ok else "%s (%s)" % (st.get("ActiveState", "?"), st.get("SubState", "?")))))
