@@ -6128,6 +6128,8 @@ function exAt(cx,cy){if(!EX.box||!EX.chart||!EX.series)return null;const Hh=DRW.
 function exPxFmt(p){if(p==null||!isFinite(p))return"";try{const f=EX.series&&EX.series.priceFormatter&&EX.series.priceFormatter();if(f&&typeof f.format==="function"){const s=f.format(+p);if(typeof s==="string")return s}}catch(e){}return Number(p).toFixed((DK.data[EX.sym]||{}).dec||2)}
 /* a handle for the browser checks (tests/jsdom/ci1_shared.js, tests/perf): the app's state and the shared pieces are block-scoped, so outside code reaches them only through functions */
 function mdProbe(){return{S,EX,DK,DRW,MDX,mdMenu,mdDlg,mdFtb,mdKeys,mdIcons}}
+/* MARKET DESK CA1: what the Claude connector's read-only browser reads the chart with (get_chart_state); nothing in the app calls it */
+function mdState(){return{EX,EX_TF,DK,DRW,DT,DK_KIND,EC,WZ,EXD,EXIC,EXLAY,ICTO,nyToday,weekOf,plans,assetsAll,exMcRows,dkR,dkLots,mdAlerts}}
 function exLastPx(){const b=EX.bars;return b&&b.length?b[b.length-1].close:null}
 /* right-click on the chart: the features' handlers, if they exist; otherwise the browser's own menu as before */
 function exCtx(e){if(!MDX.chartMenu&&!MDX.drawingMenu)return;const H=DRW.hosts.ex;if(!H||!H.a.ok()||H.tool||H.draft||H.drag||H.place)return;const t=e.target,el=t&&t.closest?t.closest("[data-did]"):null;
