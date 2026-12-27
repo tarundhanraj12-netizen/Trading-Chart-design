@@ -110,7 +110,7 @@ class State(unittest.TestCase):
         for words in ("Read-only", "New York", "never infer"):
             self.assertIn(words, t["description"])
         self.assertEqual(list(tools)[:len(M.TOOLS)], [x[0] for x in M.TOOLS])
-        self.assertEqual(M.VERSION, "1.4.0")
+        self.assertEqual(M.VERSION, "1.4.1")
 
     def test_shape(self):
         self.switch_on()

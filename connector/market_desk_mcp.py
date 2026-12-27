@@ -29,7 +29,7 @@ import urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 
@@ -483,22 +483,49 @@ def candles(store, sym, tf):
         return rows
     sym = own
     d, code = data_dir(store), code_of(sym)
-    base = lambda k: os.path.join(d, "%s_%s_ET.csv" % (code, CSV_TF[k]))
-    m15 = merge(csv_rows(base("15m")), live_rows(store, sym, "m15"))
+    base = lambda k: csv_rows(os.path.join(d, "%s_%s_ET.csv" % (code, CSV_TF[k])))
+    # as on the chart: the price files, then the server's kept candles before and after them, then the live feed (newest)
     if tf in ("1m", "5m"):
-        return merge(csv_rows(base(tf)), live_rows(store, sym, "m" + tf[0]))
+        k = "m" + tf[0]
+        return merge(with_kept(base(tf), kept(code, k)), live_rows(store, sym, k))
+    files = base("15m")
+    # 600 covers the most get_candles returns; the higher timeframes are built from 15m, so they read further back
+    k15 = kept(code, "m15", 600 if tf == "15m" else 20000)
     if tf == "15m":
-        return m15
-    if tf == "1h":
-        return resample(m15, 3600, 0)
+        return merge(with_kept(files, k15), live_rows(store, sym, "m15"))
+    # 1h, 4h and 1d before the files are the kept candles of that timeframe; after them they're built from the 15m ones
+    after = [r for r in k15 if not files or r[0] > files[-1][0]]
+    m15 = merge(files + after, live_rows(store, sym, "m15"))
+    kh = kept(code, PERP_TF[tf])
+    if not kh and k15:
+        m15 = merge([r for r in k15 if not files or r[0] < files[0][0]], m15)
     off = (7200 if sym in CODE else 3600) if tf == "4h" else 0
-    hist = csv_rows(base(tf))
+    hist = [] if tf == "1h" else base(tf)
     if tf == "1d":   # a trading day runs 17:00 to 17:00 New York (18:00 for CME markets) and is labelled with its date
         built = resample([[r[0] + 25200] + r[1:] for r in m15], TF[tf], 0)
     else:
         built = resample(m15, TF[tf], off)
-    last = hist[-1][0] if hist else None
-    return merge(hist, [r for r in built if last is None or r[0] >= last]) if hist else built
+    if hist:
+        hist = with_kept(hist, [r for r in kh if r[0] < hist[0][0]])
+        return merge(hist, [r for r in built if r[0] >= hist[-1][0]])
+    return with_kept(built, [r for r in kh if not built or r[0] < built[0][0]])
+
+
+def kept(code, tf, n=600):
+    """The newest n candles of the server's price history (GET /api/history), oldest first. Only Market Desk's server has
+    them; none without it."""
+    try:
+        j = _app("/api/history?sym=%s&tf=%s&n=%d" % (urllib.parse.quote(code, safe=""), tf, n), timeout=10)
+        return [r for r in j["rows"] if len(r) == 5]
+    except (OSError, KeyError, TypeError, ValueError):
+        return []
+
+
+def with_kept(rows, old):
+    """The app's hsOld and hsNew: kept candles go only before the first and after the last of the rows already held."""
+    if not rows:
+        return list(old)
+    return [r for r in old if r[0] < rows[0][0]] + rows + [r for r in old if r[0] > rows[-1][0]]
 
 
 def weeks(d1):
@@ -1018,7 +1045,7 @@ TOOLS = [
                   "price the chart uses. One market (with its running 1m, 5m and 15m candles), or his markets and the perps he uses "
                   "when symbol is left out.", {"symbol": SYM}, [], t_price, RO),
     ("get_candles", "Candles for one market (New York time, open time, newest last), the same ones his chart shows: "
-                    "the Mac's price files and live feed, or the perp market. The last candle is marked running when it hasn't closed.",
+                    "the Mac's price files, price history and live feed, or the perp market. The last candle is marked running when it hasn't closed.",
      {"symbol": SYM, "timeframe": {"type": "string", "enum": list(TF), "description": "default 15m"},
       "count": {"type": "integer", "minimum": 1, "maximum": 500, "description": "default 30"}}, ["symbol"], t_candles, RO),
     ("list_perps", "Every perp Market Desk can chart (stocks, indices, commodities, FX and crypto on Hyperliquid and its builder "

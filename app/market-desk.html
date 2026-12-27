@@ -5375,7 +5375,7 @@ async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym]
   const code=DK_CODE[sym]||sym,dir=dkDir(),rd=f=>desk.fs.readFile(dir+"/"+f,"utf8");
   const m15=dkCsv(await rd(code+"_15m_ET.csv"));let h4=null,d1=null,m5=null,m1=null;try{m5=dkCsv(await rd(code+"_5m_ET.csv")).rows}catch(e){}try{m1=dkCsv(await rd(code+"_1m_ET.csv")).rows}catch(e){}try{h4=dkCsv(await rd(code+"_4H_ET.csv")).rows}catch(e){}try{d1=dkCsv(await rd(code+"_D1_ET.csv")).rows}catch(e){}
   const D={dec:m15.dec||dkDec(sym),m1:m1&&m1.length?m1:[],m5:m5&&m5.length?m5:null,m15:m15.rows,h1:dkResample(m15.rows,3600,0),h4:h4&&h4.length?h4:dkResample(m15.rows,14400,DK_CODE[sym]?7200:3600),d1:d1&&d1.length?d1:dkResample(m15.rows,86400,0)};
-  if(hsWant(sym))hsAdd(sym,D,await hsGet(sym));/* MARKET DESK M40, M43 */
+  if(hsWant(sym)){const H=await hsGet(sym);await hsBridge(sym,D,H);hsAdd(sym,D,H)}/* MARKET DESK M40, M43, CL2 */
   try{const j=await lvBars(),e=j&&j[code];if(e)lvMerge(sym,D,(e.m15||[]).map(lvRow),(e.m5||[]).map(lvRow),(e.m1||[]).map(lvRow));
     const L=LV.j&&LV.j[code];if(L&&L.bar15&&Date.now()-LV.at<15000){const c=x=>[lvT(x.t),+x.o,+x.h,+x.l,+x.c];lvMerge(sym,D,[c(L.bar15)],L.bar5?[c(L.bar5)]:[],L.bar1?[c(L.bar1)]:[])}}catch(e){}
   D.at=Date.now();DK.data[sym]=D;for(const k in DK.data)if(pvIs(k)&&pvCt(k)===sym&&!DK.data[k].perp)DK.data[k]=D;/* MARKET DESK M39 */return D}
@@ -5391,13 +5391,14 @@ async function dkLoadData(sym,force){if(DK.data[sym]&&!force)return DK.data[sym]
    - the loaded candles themselves are untouched, so the chart opens on the same candles as before.
    While the store is still being filled back, the newest candles are read again every 2 minutes. Off the Mac app nothing is added. */
 var HS={},HS_MAX=100000,HS_TFS=["m1","m5","m15","h1","h4","d1"];
-function hsOn(){try{return/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)}catch(e){return false}}
+/* MARKET DESK CL2: SFP_LOCAL is set by local-app/shim.js, which only the page Market Desk's server serves carries, so history is read there at any address (the Mac or the cloud server) */
+function hsOn(){try{return/^https?:$/.test(location.protocol)&&(window.SFP_LOCAL===true||/^(127\.0\.0\.1|localhost)$/.test(location.hostname))}catch(e){return false}}
 function hsKey(sym){return pvIs(sym)?sym:(DK_CODE[sym]||sym)}
 /* the market whose kept history a chart shows: the Chart tab's, or the cTrader twin a perp is shown from (M39) */
 function hsWant(sym){const a=EX.sym;return!!a&&(sym===a||(pvIs(a)&&typeof pvCt==="function"&&pvCt(a)===sym))}
 async function hsFetch(q){const r=await fetch("/api/history?"+q,{cache:"no-store"});return r.ok?r.json():null}
 function hsGet(sym){if(!hsOn()||typeof fetch!=="function")return Promise.resolve(null);const k=hsKey(sym),h=HS[k];
-  if(h&&h.p)return h.p;if(h&&(h.v&&!h.fill||Date.now()-h.at<(h.v?120000:60000)))return Promise.resolve(h.v);
+  if(h&&h.p)return h.p;if(h&&(h.v&&!h.fill&&Date.now()-h.at<3600000/* MARKET DESK CL2 */||Date.now()-h.at<(h.v?120000:60000)))return Promise.resolve(h.v);
   const e=HS[k]=h||{v:null,cur:{},more:{},fill:false};e.at=Date.now();
   e.p=hsFetch("sym="+encodeURIComponent(k)).catch(()=>null).then(j=>{e.p=null;e.at=Date.now();if(!j||!j.tfs)return e.v;
     const v=e.v||{},F=j.first||{},M=j.more||{};for(const tf of HS_TFS){const N=j.tfs[tf];if(!Array.isArray(N)||!N.length)continue;const O=v[tf]||[],o=hsOld(N,O);
@@ -5407,6 +5408,12 @@ function hsGet(sym){if(!hsOn()||typeof fetch!=="function")return Promise.resolve
 /* rows of S older than R's first, and newer than R's last */
 function hsOld(R,S){if(!S||!S.length)return[];if(!R||!R.length)return S.slice();const t0=R[0][0];let i=0;while(i<S.length&&S[i][0]<t0)i++;return S.slice(0,i)}
 function hsNew(R,S){if(!S||!S.length||!R||!R.length)return[];const t1=R[R.length-1][0];let i=S.length;while(i>0&&S[i-1][0]>t1)i--;return S.slice(i)}
+/* MARKET DESK CL2: where a file ends before the store's newest page starts, older pages are read until they meet */
+async function hsBridge(sym,D,H){const k=hsKey(sym),h=HS[k];if(!H||!h)return;
+  for(const tf of ["m1","m5","m15"]){const R=D[tf];if(!R||!R.length)continue;const t1=R[R.length-1][0];
+    for(let i=0;i<5&&H[tf]&&H[tf].length&&H[tf][0][0]>t1&&H[tf].length<HS_MAX&&h.more[tf];i++){
+      let j=null;try{j=await hsFetch("sym="+encodeURIComponent(k)+"&tf="+tf+"&before="+h.cur[tf])}catch(e){}if(!j||!j.rows||!j.rows.length)break;
+      H[tf]=hsOld(H[tf],j.rows).concat(H[tf]);h.cur[tf]=j.first;h.more[tf]=j.more!=null}}}
 function hsAdd(sym,D,H){if(!D)return D;D.hs=1;if(!H)return D;try{
   if(pvIs(sym)){for(const tf of HS_TFS){const S=H[tf];if(!S||!S.length)continue;const R=D[tf];
       if(!R||!R.length){D[tf]=S.slice();continue}const o=hsOld(R,S);if(o.length)D[tf]=o.concat(R)}

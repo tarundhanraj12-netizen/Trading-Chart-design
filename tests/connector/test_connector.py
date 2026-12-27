@@ -364,7 +364,7 @@ class Reading(Base):
             self.assertIn("Friday 17:00", r["time"])
             asked, st = [], M.load_store()[0]
             def history(p, *a, **k):      # Market Desk's kept days: complete the oldest week; days already held are not used twice
-                asked.append(p)
+                if "n=3600" in p: asked.append(p)      # older_days' own read (candles() reads the history too)
                 return {"rows": [[M.wall("2026-11-27"), 1, 1, 1, 1], [M.wall("2026-11-30"), 58, 70, 57, 59], [M.wall("2026-12-03"), 0, 999, 0, 0]]}
             M._app = history
             c = M.week_candles(st, "USOIL", 30)
@@ -653,6 +653,78 @@ class Watching(Base):
         self.assertTrue(r["isError"])
         self.assertIn("bias", r["content"][0]["text"])
         self.assertTrue(self.tool("watch_zone", drawing_id="dG", direction="bull", confirm_on="4h")["isError"])
+
+
+class KeptHistory(Base):
+    """Price files that stop on 11 Dec while the server's history goes on: the gap is filled, as on the chart."""
+
+    def setUp(self):
+        d = lambda k: os.path.join(TMP, "TradingCharts", "data_live", "CL_%s_ET.csv" % k)
+        T = M.wall
+        rows = lambda head, L: head + ",open,high,low,close\n" + "".join("%s,%s,%s,%s,%s\n" % (M.wstr(r[0]), *r[1:]) for r in L)
+        self.files = [[T("2026-12-11 10:00"), 50, 52, 49, 51], [T("2026-12-11 10:15"), 51, 53, 50, 52]]
+        self.paths = [d(k) for k in ("5m", "15m", "4H", "D1")]
+        w(d("5m"), rows("time_et", self.files))
+        w(d("15m"), rows("time_et", self.files))
+        w(d("4H"), rows("time_et", [[T("2026-12-11 10:00"), 48, 53, 47, 52]]))
+        w(d("D1"), "day,open,high,low,close\n2026-12-11,45,53,44,52\n")
+        low = [[T("2026-12-09 10:00"), 30, 31, 29, 30],                       # before the files: goes in front
+               [T("2026-12-11 10:00"), 1, 1, 1, 1],                          # already in the files: the files' candle stays
+               [T("2026-12-14 10:00"), 60, 62, 59, 61], [T("2026-12-15 09:45"), 70, 71, 69, 70.5]]
+        self.kept = {"m5": low, "m15": low,
+                     "h1": [[T("2026-12-09 10:00"), 30, 33, 28, 32], [T("2026-12-14 10:00"), 1, 1, 1, 1]],
+                     "h4": [[T("2026-12-09 10:00"), 30, 34, 27, 33], [T("2026-12-14 10:00"), 1, 1, 1, 1]],
+                     "d1": [[T("2026-12-09"), 30, 35, 26, 34], [T("2026-12-14"), 1, 1, 1, 1]]}
+        self.real, self.asked = M._app, []
+
+        def app(path, *a, **k):
+            if not path.startswith("/api/history?"):
+                return self.real(path, *a, **k)
+            q = dict(urllib.parse.parse_qsl(path.partition("?")[2]))
+            self.asked.append(q)
+            return {"sym": q["sym"], "tf": q["tf"], "rows": self.kept[q["tf"]][-int(q["n"]):]}
+        M._app = app
+        self.addCleanup(lambda: setattr(M, "_app", self.real))
+        self.addCleanup(lambda: [os.remove(p) for p in self.paths])
+
+    def times(self, tf):
+        return [M.wstr(r[0]) for r in M.candles(M.load_store()[0], "USOIL", tf)]
+
+    def test_gap_filled(self):
+        want = ["2026-12-09 10:00", "2026-12-11 10:00", "2026-12-11 10:15", "2026-12-14 10:00", "2026-12-15 09:45"]
+        for tf in ("5m", "15m"):
+            self.assertEqual(self.times(tf), want, tf)
+        c = self.tool("get_candles", symbol="USOIL", timeframe="15m")["candles"]
+        self.assertEqual([x["o"] for x in c], [30, 50, 51, 60, 70])          # the files win where both have a candle
+        self.assertEqual(set(q["sym"] for q in self.asked), {"CL"})
+
+    def test_higher_timeframes(self):
+        st = M.load_store()[0]
+        T = M.wall
+        h1 = M.candles(st, "USOIL", "1h")
+        self.assertEqual(h1, [[T("2026-12-09 10:00"), 30, 33, 28, 32], [T("2026-12-11 10:00"), 50, 53, 49, 52],
+                              [T("2026-12-14 10:00"), 60, 62, 59, 61], [T("2026-12-15 09:00"), 70, 71, 69, 70.5]])
+        h4 = M.candles(st, "USOIL", "4h")
+        self.assertEqual([r[0] for r in h4], [T("2026-12-09 10:00"), T("2026-12-11 10:00"), T("2026-12-14 10:00"), T("2026-12-15 06:00")])
+        self.assertEqual((h4[0][1:], h4[2][1:]), ([30, 34, 27, 33], [60, 62, 59, 61]))   # own candle before the files, 15m after
+        d1 = M.candles(st, "USOIL", "1d")
+        self.assertEqual([M.wstr(r[0])[:10] for r in d1], ["2026-12-09", "2026-12-11", "2026-12-14", "2026-12-15"])
+        self.assertEqual((d1[0][1:], d1[2][1:]), ([30, 35, 26, 34], [60, 62, 59, 61]))
+
+    def test_live_feed_is_newest(self):
+        p = os.path.join(TMP, "TradingCharts", "live", "live_bars.json")
+        with open(p) as f:
+            old = f.read()
+        self.addCleanup(w, p, old)
+        w(p, json.dumps({"CL": {"m15": [["2026-12-15 09:45", 80, 81, 79, 80.5]]}}))
+        self.assertEqual(M.candles(M.load_store()[0], "USOIL", "15m")[-1][1:], [80, 81, 79, 80.5])
+
+    def test_without_the_app_as_before(self):
+        def down(*a, **k):
+            raise ConnectionRefusedError("refused")
+        M._app = down
+        self.assertEqual(M.candles(M.load_store()[0], "USOIL", "15m"), self.files)
+        self.assertEqual(len(M.candles(M.load_store()[0], "USOIL", "1d")), 1)
 
 
 class WatchingThroughApp(Base):
