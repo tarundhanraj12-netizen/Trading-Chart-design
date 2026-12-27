@@ -1383,3 +1383,31 @@ The bench is not a clean pass. p95 frame time and long tasks are unchanged in ev
 Node 22.24.0 (checksum verified), jsdom and Lightweight Charts 4.1.3 were put in the session scratch folder; nothing in the repo. The real runs drove the installed Google Chrome over DevTools through a scratch stand-in for Playwright (Python Playwright is not installed), with the page clock pinned to 16 Dec 2026 10:00 New York.
 
 **Limits:** ICT ticks, Layers switches and Hide drawings live in each browser's local storage, so the tool reports the app's defaults, not what is ticked in Tarun's own window. The running app and the connector folder both need this version. Not tested: actual Mac, the cloud server, perps.
+
+## CL2: price history on the cloud server (27 Dec 2026), connector 1.4.1
+
+Found in QA on the cloud server: the `data_live` price files end 11 Dec (nothing refreshes them there), and the chart read no history because `hsOn()` allowed only 127.0.0.1 and localhost.
+
+**What changed** (`design/build/cl2_history.py`; base `0175aeed…`)
+- `hsOn()`: history is read when the page carries `window.SFP_LOCAL` (set only by `local-app/shim.js`, which only Market Desk's server's page has), at any address. 127.0.0.1 and localhost count as before. The Claude artifact and `file://` read nothing.
+- `hsBridge()`: the chart took only the store's newest 5000 candles per timeframe, so 1m (about 3.5 trading days) would still have had a hole after the files. Older 1m, 5m and 15m pages are now read until they meet the files.
+- `hsGet()`: a full store's newest page is read again after an hour, so a page left open for days gets no new hole. This also applies on the Mac (one extra request an hour).
+- Connector: `get_candles` for cTrader markets also reads `GET /api/history` (files, then kept candles before and after them, then the live feed; 1H, 4H and D before the files are the kept candles of that timeframe). Without the app, as before.
+- Merge precedence in the app (`hsAdd`), session rules, ICT, Zones, drawings and per-frame chart paths are unchanged.
+
+**`app/market-desk.html` SHA-256:** `78643c53698eace9e9d73e460346506a34d4f906ba987e279a26e8403f0d0fc7`.
+
+| Check | Result | Level |
+|---|---|---|
+| `unittest discover -s tests/connector` (4 new tests) | 69 run, OK, 1 skipped | unit |
+| `unittest discover -s tests/server` / `marketdata` / `mac_app` | 23 / 47 / 14, all OK | unit |
+| `cl2_history` (new; page built with the real shim: 127.0.0.1, sslip.io https, artifact, `file://`, a gap longer than a page) | 18/18; base fails 6 of the new checks | jsdom |
+| `m40_history` (base: the build before M40), `m43_history_paging` | 30/30, 20/20 | jsdom |
+| Connector `candles()` through the real `mac-app/server.py` and candle store on a spare port | kept candles follow the file on every timeframe | test data |
+| `ci3`, `ks1`, `wd1`, `sb1`, `pn1`, `wl1`, `m21_m23`, `m27`, `m28`, `m30`, `m31`, `m34`, `m35`, `m36`, `m37`, `m38`, `m39` (both), `m42`; `m24` skips itself | PASS | jsdom |
+| `ci2`, `ci4`, `m10d`, `m11`, `m13`, `m14`, `m16`, `m17`, `m18`, `m20` (checks written against older builds) | FAIL, same failed checks before and after CL2 | jsdom |
+| `m10_workflow`, `m12_context` | not finished (300 s limit) on both builds; the failures printed before it match | jsdom |
+| `ci1_shared` | not run (needs a fourth, stacked-build argument) | |
+| Frozen SHA-256 (`journal.html`, both baselines) | unchanged | |
+
+**Limits:** only the Chart tab's market reads history (as since M43), so the Week tab and other views still show the files plus the live feed's last 24 hours, with the same gap on the server. Nothing here refreshes the `data_live` files. Not tested: the cloud server, a real browser, actual Mac, live cTrader.
