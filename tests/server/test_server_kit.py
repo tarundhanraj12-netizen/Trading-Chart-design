@@ -225,6 +225,25 @@ class CopyCheck(unittest.TestCase):
         self.assertEqual(c["rows: " + os.path.join("TradingCharts", "monitor", "alerts.jsonl")], 3)
         self.assertEqual(c["rows: %s [bars]" % os.path.join("TradingCharts", "history", "forex.db")], 7)
 
+    def test_counts_reads_a_wal_database_copy_and_awkward_paths(self):
+        live = os.path.join(self.d, "live.db")
+        root = os.path.join(self.d, "a copy #1 ?100%")
+        os.makedirs(os.path.join(root, "history"))
+        dst = os.path.join(root, "history", "forex perps.db")
+        src = sqlite3.connect(live)
+        self.assertEqual(src.execute("pragma journal_mode=wal").fetchone()[0], "wal")
+        src.execute("create table bars(t)"); src.executemany("insert into bars values(?)", [(i,) for i in range(5)])
+        src.commit()
+        out = sqlite3.connect(dst)
+        src.backup(out)
+        out.close(); src.close()
+        with open(dst, "rb") as f:
+            self.assertEqual(f.read(20)[18:], b"\x02\x02")   # the copy is still a WAL database
+        self.assertEqual(os.listdir(os.path.dirname(dst)), ["forex perps.db"])   # and has no -wal or -shm beside it
+        m = vc.manifest(root)
+        self.assertEqual(m["counts"], {"rows: %s [bars]" % os.path.join("history", "forex perps.db"): 5})
+        self.assertEqual(os.listdir(os.path.dirname(dst)), ["forex perps.db"])   # counting adds no files
+
     def test_identical_copy_passes_and_damage_is_caught(self):
         m = vc.manifest(self.mac)
         srv = os.path.join(self.d, "srv")
@@ -257,6 +276,29 @@ class Units(unittest.TestCase):
                 self.assertIn("StartLimitIntervalSec=0", txt, f)
                 self.assertIn("ProtectSystem=strict", txt, f)
                 self.assertEqual(txt.count("RestartSec="), 1, f)
+
+    def test_chart_pictures_installs_what_it_needs_before_playwright_runs(self):
+        with open(os.path.join(ROOT, "server", "extras", "chart-pictures.sh")) as f:
+            txt = f.read()
+        self.assertIn("for pkg in python3-venv libatomic1; do", txt)
+        self.assertIn('apt-get install -y -q "$pkg"', txt)
+        self.assertLess(txt.index("libatomic1; do"), txt.index('bash "$SETUP" --install'))
+
+    def test_timers_are_started_not_only_enabled(self):
+        with open(os.path.join(ROOT, "server", "mdesk")) as f:
+            txt = f.read()
+        self.assertIn('systemctl enable --quiet --now "${TIMERS[@]}"', txt)
+        for line in txt.splitlines():
+            if "systemctl enable" in line and "TIMERS" in line:
+                self.assertIn("--now", line)
+
+    def test_crash_test_kills_the_main_process_and_carries_on(self):
+        with open(os.path.join(ROOT, "server", "mdesk")) as f:
+            body = f.read().split("cmd_crash_test() {")[1].split("\n}\n")[0]
+        kill = [l for l in body.splitlines() if l.strip().startswith("systemctl kill")]
+        self.assertEqual(len(kill), 1)
+        self.assertIn("--kill-whom=main -s KILL", kill[0])
+        self.assertIn("bad=1; continue; }", kill[0])
 
     def test_monitor_link_follows_the_server_address(self):
         os.environ["MD_APP_URL"] = "https://desk.example.com/"

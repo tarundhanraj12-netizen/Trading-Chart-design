@@ -13,6 +13,7 @@ the server, on a folder that mirrors the home folder (Market Desk/data/..., Trad
 Standard Python only.
 """
 import hashlib, json, os, sqlite3, sys
+from urllib.parse import quote
 
 JOURNAL = os.path.join("Market Desk", "data", "journal-data.json")
 
@@ -59,7 +60,8 @@ def counts(root):
                 c["rows: " + rel] = lines(p)
             elif fn.endswith(".db"):
                 try:
-                    con = sqlite3.connect("file:%s?mode=ro" % p, uri=True)
+                    # immutable=1: these are static copies; without it a WAL database with no -shm can't be opened on the Mac
+                    con = sqlite3.connect("file:%s?mode=ro&immutable=1" % quote(os.path.abspath(p)), uri=True)
                     for (t,) in con.execute("select name from sqlite_master where type='table' order by name"):
                         c["rows: %s [%s]" % (rel, t)] = con.execute('select count(*) from "%s"' % t.replace('"', '""')).fetchone()[0]
                     con.close()
