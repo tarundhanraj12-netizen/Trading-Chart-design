@@ -114,6 +114,27 @@ class Decide(unittest.TestCase):
         self.assertEqual(m["seen"], {})
 
 
+class GateWording(unittest.TestCase):
+    def run_gate(self, gate):
+        saved = health.setups, health.unit_state, health.http_get
+        health.setups = lambda: {"feed": False, "connector": False, "login": True}
+        health.unit_state = lambda name: {"ActiveState": "active"}
+        health.http_get = lambda url, host=None, timeout=8: (200, b"")
+        try:
+            return {k: t for k, _, t in health.run_checks({}, gate=gate)}
+        finally:
+            health.setups, health.unit_state, health.http_get = saved
+
+    def test_gate_does_not_call_caddy_unset(self):
+        r = self.run_gate(True)
+        self.assertEqual(r["unit:caddy"], "caddy: checked by mdesk status")
+        self.assertEqual(r["unit:feed"], "feed: not set up yet")
+        self.assertEqual(r["unit:connector"], "connector: not set up yet")
+
+    def test_full_check_reports_caddy_state(self):
+        self.assertEqual(self.run_gate(False)["unit:caddy"], "caddy service: running")
+
+
 class Login(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
