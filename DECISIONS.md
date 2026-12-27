@@ -440,3 +440,10 @@ Earlier design decisions are recorded in full in `docs/F0_DECISION_SHEET.md` and
   3. The health and backup timers were enabled but never started until a reboot. They are now `enable --now`.
   4. `mdesk crash-test` aborted on systemd 255 (`systemctl kill` errors on auxiliary processes). It now kills only the main process and carries on. The lead's manual run showed every service comes back by itself in 5–30 s.
 - **Checks:** tests/server 23/23, tests/connector 65 OK. Real-server effect verified by the lead after deploy.
+
+## T-64 (27 Dec 2026): CL2, price history on the cloud server; connector 1.4.1
+- **Source:** found by the lead in the server QA Tarun asked for ("run a test simulation and quality check"), done under "you may finish the job yourself on auto mode and also go for few additional required job"; Tarun: "okay, merge and deploy when it's done".
+- **Problem:** the data_live price files end 11 Dec. Opened at the cloud address the chart read no kept history (`hsOn()` allowed only 127.0.0.1/localhost), and the connector's get_candles merged only the files and the live feed: both showed a hole 11–24 Dec.
+- **Fix:** history whenever Market Desk's own server serves the page (`window.SFP_LOCAL`, set only by the shim; verified on the server's page). `hsBridge()` reads older 1m/5m/15m pages (max 5 each) until they meet the files; the newest page is re-read hourly. get_candles merges GET /api/history the same way (files, kept candles outside them, live on top); without the app, as before. App SHA 0175aeed… → 78643c53698eace9….
+- **Review:** APPROVE. Accepted low limits: a tab not re-read for more than ~3.5 trading days of 1m keeps an interior hole until reload; the bridge stops at HS_MAX (~70 trading days of stale files); connector 4H/D after the files is built from the newest 20000 15m candles. Only the Chart tab reads kept history (unchanged since M43). The root cause, nothing refreshing data_live, is not fixed here.
+- **Checks:** tests/connector 69 OK; server 23, marketdata 47, mac_app 14; jsdom cl2_history 18/18 (base 12/18), m40 30/30, m43 20/20; reviewer's own chart-vs-connector comparison: 0 missing / extra / different.
