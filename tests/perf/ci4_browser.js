@@ -70,7 +70,7 @@ const sleep=B.sleep;
     const body=await ev(i=>{const b=DRW.hosts.ex.svg.querySelector('rect.fill[data-did="'+i+'"]').getBoundingClientRect(),t=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return t&&t.dataset.k},id);ok(body==="move","R3b the body centre is the move target",body);
     /* ---- R0 a position's toolbar (RR2; checked here while the synthetic positions are still on the chart) ---- */
     const pb=await ev(()=>{const H=DRW.hosts.ex,pid=Object.keys(DK.pos)[0];drwSel(H,pid);const o={mdftb:H.bar.classList.contains("mdftb"),rr:H.bar.querySelectorAll("[data-drr]").length,q:H.bar.querySelectorAll("[data-drq]").length,mdh:H.svg.querySelectorAll(".mdh").length,ax:[...document.querySelectorAll(".rr2ax")].filter(x=>x.style.display!=="none").length};drwSel(H,null);return o});
-    ok(pb.mdftb&&pb.rr===3&&pb.q===4&&pb.mdh===0&&pb.ax>=1,"R0 a long / short position: the floating toolbar with entry, stop, target and 1R-3R, and price-axis labels",pb);
+    ok(pb.mdftb&&pb.rr===3&&pb.q===4&&pb.mdh===0&&pb.ax===3,"R0 a long / short position: the floating toolbar with entry, stop, target and 1R-3R, and price-axis labels",pb);
     await ev(()=>{for(const o of Object.values(DK.pos))dkDrop(o);DK.hist.length=0;DRW.ver++});await sleep(100);const bp0=await bodyPt(id);await page.mouse.click(bp0.x,bp0.y);await sleep(200);
     /* ---- R4 drags with the real mouse ---- */
     const base=await stored();let hist0=await ev(()=>DK.hist.length);

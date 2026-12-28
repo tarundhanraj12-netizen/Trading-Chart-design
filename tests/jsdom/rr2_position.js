@@ -43,21 +43,24 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;
     B.ev(more);C.ev(more);B.sync();C.sync();B.ev("drwRender(__T.H,true)");C.ev("drwRender(__T.H,true)");const a=svg(B),b=svg(C);ok(a.length>2000&&a===b,"U1 four positions, none selected or hovered: byte-identical to the base",[a.length,b.length]);
     ok(!/rr2l/.test(b)&&!/r="12" fill="transparent"/.test(b),"U2 no labels and no handles");B.close();C.close()}
   /* ---------- L ---------- */
-  {const P=await page();sel(P);
+  {const P=await page();P.ev("__data(1.0945,1.0965,1.0960)");sel(P);
     ok(has(P,"Target: 0.00400 (0.37%) 400, Amount: $500"),"L1 target label: distance, percent, ticks, amount",texts(P));
     ok(has(P,"Stop: 0.00200 (0.18%) 200, Amount: −$250"),"L2 stop label",texts(P));
-    ok(has(P,"Open PnL: $638, Qty: 1.25 lots")&&has(P,"Risk/reward ratio: 2.00"),"L3 centre box: Open PnL at the chart's last price (1.1001), Qty, ratio",texts(P));
-    ok(P.ev("mdState().dkR(dkOutcome(DK.pos.p1).R)")==="0.00R"&&texts(P).some(t=>t==="Open 0.00R"),"L4 the outcome tag is unchanged",texts(P));
+    ok(has(P,"Open PnL: $125, Qty: 1.25 lots")&&has(P,"Risk/reward ratio: 2.00"),"L3 centre box: Open PnL at the loaded candles' last close (1.0960), Qty, ratio",texts(P));
+    ok(P.ev("mdState().dkR(dkOutcome(DK.pos.p1).R)")==="+0.50R"&&texts(P).includes("Open +0.50R"),"L4 the outcome tag is unchanged",texts(P));
     const bg=els(P,"rect.rr2l").map(r=>r.getAttribute("fill"));ok(bg.join()==="#089981,#f23645,#089981","L5 label colours: target, stop, centre green in profit",bg);
     const yOf=r=>+r.getAttribute("y")+ +r.getAttribute("height")/2,ys=els(P,"rect.rr2l").map(yOf);ok(ys[0]<220&&ys[1]>340&&near(ys[2],271),"L6 long: target label above the box, stop below, centre just above the entry (the taller zone), clear of the handles",ys);
     P.ev("__data(1.0925,1.0955,1.0950)");P.ev("drwRender(__T.H,true)");ok(has(P,"Closed PnL: −$250, Qty: 1.25 lots"),"L7 stopped out: Closed PnL",texts(P));
     ok(els(P,"rect.rr2l")[2].getAttribute("fill")==="#f23645","L8 centre box red on a loss");
     P.ev("__data(1.0945,1.0955,1.0950);DK.pos.p1.dir=-1;DK.pos.p1.sl=1.0970;DK.pos.p1.tp=1.0910;DRW.ver++;drwRender(__T.H,true)");
     const y2=els(P,"rect.rr2l").map(yOf);ok(y2[0]>(1.11-1.0910)*20000&&y2[1]<(1.11-1.0970)*20000,"L9 short: target label below, stop above",y2);
-    ok(has(P,"Open PnL: −$638, Qty: 1.25 lots"),"L10 short PnL has the right sign",texts(P));
+    P.ev("__data(1.0945,1.0965,1.0960);drwRender(__T.H,true)");ok(has(P,"Open PnL: −$125, Qty: 1.25 lots")&&has(P,"Open −0.50R"),"L10 short PnL has the right sign, as the tag",texts(P));
     P.ev("S.settings=Object.assign({},S.settings,{deskAcct:{bal:0}});DRW.ver++;drwRender(__T.H,true)");const t=texts(P);
     ok(t.includes("Target: 0.00400 (0.37%) 400")&&t.includes("Stop: 0.00200 (0.18%) 200")&&t.includes("Risk/reward ratio: 2.00")&&!t.some(x=>/PnL|Qty|Amount|\$/.test(x)),"L11 no risk in $: no Amount, Qty or PnL",t);
     ok(!t.some(x=>/NaN|undefined|null|Infinity/.test(x))&&!P.errs.length,"L12 no NaN / undefined, no errors",[t,P.errs]);P.close()}
+  {const P=await page();sel(P);const bad=[];/* the chart's own last bar is 1.1001 throughout; the box must not use it */
+    for(const c of [1.0935,1.0950,1.0957,1.0983]){P.ev("__data(1.0934,1.0986,"+c+");drwRender(__T.H,true)");const R=(c-1.0950)/0.002,v=Math.round(250*Math.abs(R)),want="Open PnL: "+(R<-1e-9?"−$":"$")+v+", Qty",tag=P.ev("'Open '+mdState().dkR(dkOutcome(DK.pos.p1).R)");
+      if(!texts(P).some(t=>t.startsWith(want))||!has(P,tag))bad.push([c,want,tag,texts(P)])}ok(!bad.length,"L13 the centre box PnL and the outcome tag agree at every price",bad);P.close()}
   /* ---------- H ---------- */
   {const P=await page();const w0=P.claude.writes.length;const ev=(type,tgt,rel)=>tgt.dispatchEvent(new P.w.MouseEvent(type,{bubbles:true,relatedTarget:rel||null}));
     ev("pointerenter",el(P,"rect.fill"));ok(els(P,"rect.rr2l").length===3&&els(P,'circle.pt[r="12"]').length===4,"H1 hover: three labels and four handles");
@@ -87,6 +90,19 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;
     drag(P,"sl",400,340,400,100);o=O(P);ok(near(o.sl,o.entry-0.00001),"D15 stop handle stops one tick short of the entry",o.sl);
     P.ev("dkUndo()");P.ev("dkUndo()");P.sync();ok(Object.keys(O(P)).join().replace(",res","")===keys.replace(",res",""),"D16 no new field after price drags",Object.keys(O(P)));
     ok(!P.ev("__T.locked")&&!P.errs.length,"D17 chart unlocked, no errors",P.errs);P.close()}
+  /* D18-D20: the width drag leaves the stored result alone */
+  for(const [name,prep] of [["no candles loaded","delete DK.data.EURUSD"],["candles that do not reach the target","__data(1.0945,1.0955,1.0950)"]]){
+    const P=await page();P.ev(prep+";DK.pos.p1.res={kind:'target',R:2,t:123};DRW.ver++;drwRender(__T.H,true)");sel(P);const r0=JSON.stringify(O(P).res);
+    drag(P,"te",510,300,600,300);ok(!!O(P).te&&JSON.stringify(O(P).res)===r0&&JSON.stringify(P.claude.store["positions/p1"].res)===r0,"D18 width drag with "+name+": stored result byte-unchanged",[r0,O(P).res]);P.close()}
+  {const P=await page();P.ev("delete DK.data.EURUSD;delete DK.pos.p1.res;DRW.ver++;drwRender(__T.H,true)");sel(P);drag(P,"te",510,300,600,300);ok(!!O(P).te&&!("res" in O(P)),"D19 width drag adds no result field",O(P));P.close()}
+  /* D20: te not after t (an older build moved t and kept te) */
+  for(const d of [0,-3600]){const P=await page();P.ev("DK.pos.p1.te=DK.pos.p1.t+("+d+");DRW.ver++;drwRender(__T.H,true)");sel(P);const a=P.$$(".mdax").filter(e=>e.style.display!=="none"&&/\d\d:\d\d$/.test(e.textContent)).map(e=>e.textContent);
+    ok(+el(P,"rect.fill").getAttribute("width")===110&&+handle(P,"te").getAttribute("cx")===510&&a.length===2&&a[0]!==a[1],"D20 te "+(d?"before":"equal to")+" t is ignored: default width, handle and end time",[el(P,"rect.fill").getAttribute("width"),a]);P.close()}
+  /* D21-D23: the entry handle with the magnet on */
+  {const P=await page();P.ev("DRW.mag=true");sel(P);const e0=O(P);
+    drag(P,"en",400,300,320,300);let o=O(P);ok(o.t===bt(P,140)&&o.entry===e0.entry,"D21 magnet, sideways: moves in time, the price is untouched",[o.t,o.entry]);P.ev("dkUndo()");P.sync();sel(P);
+    drag(P,"en",400,300,320,303);o=O(P);ok(o.entry===e0.entry,"D22 magnet, sideways with a 3 px wobble: price untouched",o.entry);P.ev("dkUndo()");P.sync();sel(P);
+    drag(P,"en",400,300,400,310);o=O(P);ok(near(o.entry,1.0942),"D23 magnet, vertical: snaps to the candle's low",o.entry);P.ev("DRW.mag=false");P.close()}
   /* ---------- T ---------- */
   {const P=await page();P.ev("drwRender(__T.H,true)");const w0=P.claude.writes.length;sel(P);const b=()=>bar(P);
     ok(b().classList.contains("mdftb")&&b().classList.contains("rr2tb")&&b().querySelector(".mdgrip")&&/Long position/.test(b().textContent),"T1 the floating toolbar, with a grip");
@@ -98,6 +114,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;
     await click(P,b().querySelector('[data-mdt="sfill"]'));await click(P,b().querySelector('[data-rr2c="sfc:"]'));ok(!("sfc" in O(P))&&els(P,"rect.fill")[1].getAttribute("fill")==="#f23645","T7 Default colour removes the field");
     P.ev("dkUndo()");P.sync();ok(O(P).sfc==="#ff9800","T8 undo");
     await click(P,b().querySelector('[data-drq="3"]'));ok(near(O(P).tp,1.101),"T9 3R");
+    await click(P,b().querySelector('[data-mdt="tfill"]'));ok(b().querySelector('[data-rr2c="tfc:#131722"]').getAttribute("aria-label")==="Ink (shown light on dark charts)","T9b the dark swatch is named Ink, as in the drawing palette");await click(P,b().querySelector('[data-mdt="tfill"]'));
     await click(P,b().querySelector("[data-dbl]"));ok(O(P).lock===true&&b().querySelector('[data-drr="entry"]').disabled&&!handle(P,"tp"),"T10 lock: boxes disabled, no handles",O(P));
     await click(P,b().querySelector("[data-dbl]"));ok(!O(P).lock&&!!handle(P,"tp"),"T11 unlock");
     await click(P,b().querySelector("[data-dbd]"));ok(O(P)===null&&b().hidden,"T12 delete hides the toolbar");P.ev("dkUndo()");P.sync();ok(!!O(P),"T13 undo brings it back");
@@ -108,6 +125,7 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;
     ok(q().map(e=>e.textContent).join()===P.ev("[1.0990,1.0950,1.0930].map(exPxFmt).join()"),"A2 price-axis labels for target, entry, stop",q().map(e=>e.textContent));
     ok(q().map(e=>e.style.background).join("|").replace(/\s/g,"")==="rgb(8,153,129)|rgb(120,123,134)|rgb(242,54,69)","A3 in their colours",q().map(e=>e.style.background));
     ok(ax().some(e=>e.classList.contains("mdaxp"))&&ax().some(e=>e.classList.contains("mdaxt"))&&ax().filter(e=>/\d\d:\d\d$/.test(e.textContent)).length===2,"A4 price band, time band, start and end times",ax().map(e=>e.className+" "+e.textContent));
+    P.ev("DK.pos.p1.tp=1.1001;DRW.ver++;drwRender(__T.H,true)");{const top=+/,\s*([\d.]+)px/.exec(q()[0].style.transform)[1],yl=(1.11-P.ev("__T.bars[199].close"))*20000;ok(Math.abs(top-(yl-9))>=18-1e-6,"A2b a label at the last price is set beside the last-price label",[top,yl])}P.ev("DK.pos.p1.tp=1.0990;DRW.ver++;drwRender(__T.H,true)");
     sel(P,null);ok(ax().length===0,"A5 deselect hides all");
     sel(P);P.ev("DK.drw.r={id:'r',type:'rect',sym:'EURUSD',t1:__T.bars[100].time,p1:1.0990,t2:__T.bars[120].time,p2:1.0950,text:''};DRW.ver++");P.ev("drwSel(__T.H,'r')");
     ok(q().length===0&&ax().length===6,"A6 a rectangle selected next: its own two price labels, none of the position's",ax().map(e=>e.textContent));

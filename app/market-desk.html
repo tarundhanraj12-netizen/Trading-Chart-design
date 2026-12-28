@@ -2657,15 +2657,15 @@ const rr2Tc=t=>t.tfc?u4(t.tfc):RR2_UP,rr2Sc=t=>t.sfc?u4(t.sfc):RR2_DN;
 /* the labels are rebuilt on every frame of a drag: the ink per colour and the money formatter are made once (same text as tgInk and dkUsd) */
 const RR2_INK={},rr2Ink=bg=>RR2_INK[bg]||(RR2_INK[bg]=tgInk(bg)),RR2_NF=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}),rr2Usd=v=>(v<0?"−$":"$")+RR2_NF.format(Math.abs(v));
 /* the box's right edge: the dragged end if there is one, else the exit (at least 110 px), as before */
-function rr2X2(G,t,o,x1){if(t.te!=null){const x=G.X(t.te);if(x!=null)return Math.max(x,x1+16)}const xe=o.t!=null?G.X(o.t):null;return Math.max(xe??x1,x1+110)}
+function rr2X2(G,t,o,x1){if(t.te!=null&&t.te>t.t){/* an older build or a rollback moves t and keeps te: a te not after t is ignored */const x=G.X(t.te);if(x!=null)return Math.max(x,x1+16)}const xe=o.t!=null?G.X(o.t):null;return Math.max(xe??x1,x1+110)}
 /* distance in price, percent of the entry, and ticks (one tick = the last decimal the market is quoted in) */
 const rr2Dist=(sym,d,entry)=>dkP(sym,d)+" ("+(entry?(d/entry*100).toFixed(2):"0.00")+"%) "+Math.round(d*Math.pow(10,dkDec(sym)));
 function rr2Box(cx,cy,lines,bg){const w=Math.max(...lines.map(s=>s.length))*6.6+14,h=lines.length*16+6,y=cy-h/2,ink=rr2Ink(bg);
   return'<rect class="rr2l" x="'+(cx-w/2)+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4" fill="'+bg+'"/>'+lines.map((s,i)=>'<text x="'+cx+'" y="'+(y+15+i*16)+'" text-anchor="middle" fill="'+ink+'">'+esc(s)+'</text>').join("")}
 /* the three labels: target and stop outside the box, the centre box beside the entry line, in the taller zone (the handles stay clear). Money and quantity are left out when the account
-   settings give no risk in $. Open PnL is at the last price shown on the chart. */
+   settings give no risk in $. The PnL is the risk in $ times dkOutcome's R (an open one: at the last close in the loaded candles). */
 function rr2Labels(G,t,o,cx,ye,ys,yt){const sym=G.sym,up=t.dir>0,risk=Math.abs(t.entry-t.sl),rew=Math.abs(t.tp-t.entry),ru=dkRiskUsd(t),money=ru>0&&risk>0;
-  let R=null;if(o.kind==="open"){const B=G.b||(EX.sym===sym?EX.bars:null),last=B&&B.length?B[B.length-1].close:o.price;/* the connector asks with no candles of its own: the chart's */if(last!=null&&risk>0)R=(last-t.entry)*t.dir/risk}else if(o.kind!=="bad"&&o.kind!=="nodata")R=o.R;
+  const R=o.kind!=="bad"&&o.kind!=="nodata"?o.R:null;/* the same R as the outcome tag beside the box, so the two agree */
   const pnl=money&&R!=null?ru*R:null,l1=[];if(pnl!=null)l1.push((o.kind==="open"?"Open":"Closed")+" PnL: "+rr2Usd(pnl));const lots=dkLots(t);if(money&&lots>0)l1.push("Qty: "+lots.toFixed(2)+" lots");
   const mid=(l1.length?[l1.join(", ")]:[]).concat("Risk/reward ratio: "+(risk?rew/risk:0).toFixed(2));
   return rr2Box(cx,up?yt-16:yt+16,["Target: "+rr2Dist(sym,rew,t.entry)+(money?", Amount: "+rr2Usd(ru*rew/risk):"")],rr2Tc(t))+
@@ -2687,8 +2687,9 @@ function rr2Extras(H,G,t,o,x1,x2,ye,ys,yt){return rr2Labels(G,t,o,(x1+x2)/2,ye,y
 function rr2Time(G,g,d,c,x){const l=G.Lx(x);if(l==null||g.l0==null)return;d.t=drwTL(G,Math.round(drwL(G,c.t)+l-g.l0));const k=drwBarAt(G,d.t);if(!k){const b=G.b;d.t=b[Math.max(0,Math.min(b.length-1,Math.round(drwL(G,d.t))))].time}d.week=dkWeekOf(d.t);
   if(c.te!=null)d.te=d.t===c.t?c.te:drwTL(G,Math.round(drwL(G,c.te)+drwL(G,d.t)-drwL(G,c.t)))}
 /* the entry handle: the entry price alone (kept one tick inside the stop and the target) and the time */
-function rr2Entry(H,G,g,d,c,x,y,p){const s=d.sym,tk=Math.pow(10,-G.dec),q=drwPt(H,G,x,y,false,10);let v=c.entry+(p-g.p0);if(DRW.mag&&q&&q.p!==dkRd(s,p))v=q.p;
-  const lo=Math.min(d.sl,d.tp)+tk,hi=Math.max(d.sl,d.tp)-tk;if(lo<=hi)d.entry=dkRd(s,Math.max(lo,Math.min(hi,v)));
+function rr2Entry(H,G,g,d,c,x,y,p){const s=d.sym,tk=Math.pow(10,-G.dec),q=drwPt(H,G,x,y,false,10);/* a sideways move leaves the price alone; the magnet snaps only on a mostly vertical one */
+  const dy=Math.abs(y-g.y0),v=dy<4?c.entry:DRW.mag&&dy>=Math.abs(x-g.x0)&&q&&q.p!==dkRd(s,p)?q.p:c.entry+(p-g.p0);
+  const lo=Math.min(d.sl,d.tp)+tk,hi=Math.max(d.sl,d.tp)-tk;if(dy<4)d.entry=c.entry;else if(lo<=hi)d.entry=dkRd(s,Math.max(lo,Math.min(hi,v)));
   const l=G.Lx(x);if(l!=null&&g.l0!=null&&(d.t!==c.t||Math.round(l-g.l0)))rr2Time(G,g,d,c,x)}
 /* the right-edge handle: the width in time, at least one bar; the outcome does not read it */
 function rr2Width(G,g,d,c,x){if(g.x2==null)g.x2=rr2X2(G,c,dkOutcome(c),G.X(c.t));const l=G.Lx(x),e=G.Lx(g.x2);if(l==null||e==null||g.l0==null)return;d.te=drwTL(G,Math.max(Math.round(drwL(G,d.t))+1,Math.round(e+l-g.l0)))}
@@ -2707,21 +2708,22 @@ function rr2Hover(H,id){if(H.drag||H.draft||H.place||id===(H.hov||null))return;H
   if(id&&!H.rr2Out){H.rr2Out=e=>{const t=e.target;if(H.drag||H.draft||H.place||(t.dataset&&t.dataset.did===H.hov&&H.svg.contains(t)))return;rr2Hover(H,null)};addEventListener("pointerover",H.rr2Out,true)}
   if(!id&&H.rr2Out){removeEventListener("pointerover",H.rr2Out,true);H.rr2Out=null}rr2Over(H,null)}
 /* ---------- the floating toolbar for a position: fill colours, exact prices and R (M28), lock, delete ---------- */
-const rr2Sw=(o,f,def)=>'<span class="mdsw">'+DT_PAL.map(c=>'<button type="button" data-rr2c="'+f+":"+c+'" aria-label="Colour '+c+'" aria-pressed="'+((o[f]||"")===c)+'" style="background:'+u4(c)+'"></button>').join("")+'</span><button type="button" class="drwol" data-rr2c="'+f+':" aria-pressed="'+!o[f]+'">Default colour</button>';
+const rr2Sw=(o,f,def)=>'<span class="mdsw">'+DT_PAL.map(c=>'<button type="button" data-rr2c="'+f+":"+c+'" aria-label="'+(c===DT_PAL[DT_PAL.length-1]?"Ink (shown light on dark charts)":"Colour "+c)+'" aria-pressed="'+((o[f]||"")===c)+'" style="background:'+u4(c)+'"></button>').join("")+'</span><button type="button" class="drwol" data-rr2c="'+f+':" aria-pressed="'+!o[f]+'">Default colour</button>';
 function rr2BarHtml(H,o){const lk=!!o.lock;
   const F=(a,f,def,tt)=>'<span class="mdw"><button type="button" class="mdtb" data-mdt="'+a+'" title="'+tt+'" aria-label="'+tt+'" aria-expanded="'+(H.mdPop===a)+'">'+mdIco("bucket")+'<i style="background:'+(o[f]?u4(o[f]):def)+'"></i></button>'+(H.mdPop===a?'<div class="mdpal" role="dialog" aria-label="'+tt+'">'+rr2Sw(o,f,def)+'</div>':"")+'</span>';
   return mdFtb.grip+'<b>'+(o.dir>0?"Long":"Short")+' position</b>'+F("tfill","tfc",RR2_UP,"Target fill colour")+F("sfill","sfc",RR2_DN,"Stop fill colour")+'<span class="mdsp"></span>'+drwRrHtml(o)+'<span class="mdsp"></span>'+
     '<button type="button" class="mdtb" data-dbl aria-pressed="'+lk+'" title="'+(lk?"Unlock":"Lock: can’t be moved by accident")+'" aria-label="'+(lk?"Unlock":"Lock")+'">'+mdIco(lk?"lock":"unlock")+'</button><button type="button" class="mdtb" data-dbd title="Delete (Del)" aria-label="Delete">'+mdIco("trash")+'</button>'}
 /* the selected position's box on screen and its range (the axis highlights and the toolbar's place) */
 function rr2Range(G,o){const x1=G.X(o.t),Y=[o.tp,o.entry,o.sl].map(p=>G.Y(p));if(x1==null||Y.some(v=>v==null))return null;const x2=G.rr2&&G.rr2.id===o.id?G.rr2.x2:rr2X2(G,o,dkOutcome(o),x1),l=G.Lx(x2);
-  return{l:x1,r:x2,t:Math.min(...Y),b:Math.max(...Y),rg:{t:[o.t,o.te!=null?o.te:(l==null?o.t:drwTL(G,Math.round(l)))],p:[Math.min(o.sl,o.tp),Math.max(o.sl,o.tp)]}}}
+  return{l:x1,r:x2,t:Math.min(...Y),b:Math.max(...Y),rg:{t:[o.t,o.te!=null&&o.te>o.t?o.te:(l==null?o.t:drwTL(G,Math.round(l)))],p:[Math.min(o.sl,o.tp),Math.max(o.sl,o.tp)]}}}
 /* the start and end time labels of a narrow position are set side by side instead of on top of each other */
 function rr2AxTimes(G,E,R){const a=E.t1,b=E.t2;if(!a||!b||a.style.display==="none"||b.style.display==="none")return;const x0=G.X(R.t[0]),x1=G.X(R.t[1]),hw=(Math.max(a.textContent.length,b.textContent.length)*6.9+12)/2;if(x0==null||x1==null||x1-x0>=2*hw+2)return;
   const m=Math.max(2*hw+1,Math.min(G.W+60-2*hw-1,(x0+x1)/2));md39Sp(a,"transform","translate("+(m-hw-1)+"px,"+(G.H+4)+"px) translateX(-50%)");md39Sp(b,"transform","translate("+(m+hw+1)+"px,"+(G.H+4)+"px) translateX(-50%)")}
-/* price-axis labels for the target, the entry and the stop, in their colours */
-function rr2AxPrices(H,G,o,E){const p=H.svg.parentNode,L=[[o.tp,rr2Tc(o)],[o.entry,RR2_N],[o.sl,rr2Sc(o)]];
+/* price-axis labels for the target, the entry and the stop, in their colours; one that would sit on the chart's last-price label (the close of
+   the last bar in view) is moved just above or below it */
+function rr2AxPrices(H,G,o,E){const p=H.svg.parentNode,L=[[o.tp,rr2Tc(o)],[o.entry,RR2_N],[o.sl,rr2Sc(o)]],r=G.ts.getVisibleLogicalRange(),b=r&&G.b[Math.max(0,Math.min(G.b.length-1,Math.floor(r.to)))],yl=b?G.Y(b.close):null,near=y=>yl!=null&&yl>=0&&yl<=G.H&&Math.abs(y-yl)<18;
   L.forEach(([v,bg],i)=>{const k="q"+(i+1),e=E[k]||(E[k]=(()=>{const n=document.createElement("div");n.className="mdax rr2ax";n.style.cssText=md39Lbl+";width:60px";n.setAttribute("aria-hidden","true");p.appendChild(n);return n})()),y=G.Y(v);
-    if(y==null||y<-1||y>G.H+1){md39Sp(e,"display","none");return}md39Tx(e,exPxFmt(v));md39Sp(e,"background",bg);md39Sp(e,"color",rr2Ink(bg));md39Sp(e,"transform","translate("+G.W+"px,"+Math.max(0,Math.min(G.H-18,y-9))+"px)");md39Sp(e,"display","block")})}
+    if(y==null||y<-1||y>G.H+1){md39Sp(e,"display","none");return}md39Tx(e,exPxFmt(v));md39Sp(e,"background",bg);md39Sp(e,"color",rr2Ink(bg));md39Sp(e,"transform","translate("+G.W+"px,"+Math.max(0,Math.min(G.H-18,near(y)?(y<yl?yl-27:yl+9):y-9))+"px)");md39Sp(e,"display","block")})}
 /* END MARKET DESK RR2 */
 /* ---------------- tools, selection, dragging ---------------- */
 function drwTool(H,t){if(t&&!DT[t])t="";H.tool=t||"";H.draft=null;H.phase=0;if(t){for(const g of DT_GRP)if(g.indexOf(t)>=0&&g.length>1){DRW.grp[g[0]]=t;drwSave()}}if(H.a.onTool)H.a.onTool(H.tool);drwRail(H);drwHint(H);drwRender(H,true)}
@@ -2764,7 +2766,7 @@ function drwMove(H,e){const G=(H.draft||H.drag||H.place)&&drwGeo(H);if(!G)return
 function drwUp(H,e){if(H.pm){const ev=H.pm;H.pm=null;cancelAnimationFrame(H.raf);H.raf=0;drwMove(H,ev)}/* MARKET DESK M28 */
   if(H.place){const P=H.place,d=DK.pos[P.id];H.place=null;H.a.lock(false);if(d&&P.moved){d.res=null;dkPut(d);dkKeepRes(d)}if(H.bar&&!H.mdPos)H.bar.style.left="";/* MARKET DESK RR2 */drwBar(H);drwRender(H,true);exBpLive();return}
   if(H.draft&&H.down){H.down=false;const G=drwGeo(H);if(!G)return;const [x,y]=drwLocal(H,e);if(Math.hypot(x-H.dx,y-H.dy)>5)drwFinish(H,G,x,y);return}
-  const g=H.drag;if(!g)return;H.drag=null;H.a.lock(false);if(!g.moved){DK.hist.pop();return}const d=g.d;if(dkIsPos(d)){d.res=null;dkPut(d);dkKeepRes(d)}else dkPut(d);if(H.a.onPosEdit&&dkIsPos(d))H.a.onPosEdit(d,true);if(dkIsPos(d))drwBar(H);drwRender(H,true)}
+  const g=H.drag;if(!g)return;H.drag=null;H.a.lock(false);if(!g.moved){DK.hist.pop();return}const d=g.d;if(dkIsPos(d)&&g.k!=="te"){d.res=null;dkPut(d);dkKeepRes(d)}else dkPut(d);if(H.a.onPosEdit&&dkIsPos(d))H.a.onPosEdit(d,true);if(dkIsPos(d))drwBar(H);drwRender(H,true)}
 function drwDelete(H){const o=dkFind(H.sel);if(!o)return;dkSnap(o.id);dkDrop(o);drwSel(H,null);if(dkIsPos(o))exBpLive();H.a.toast((dkIsPos(o)?"Position":"Drawing")+" deleted",true)}
 function drwEsc(H){if(H.draft){H.draft=null;H.phase=0;H.down=false;H.a.lock(false)}if(H.place){H.place=null;H.a.lock(false)}if(H.tool)drwTool(H,"");else if(H.sel)drwSel(H,null);drwRender(H,true)}
 /* clear all drawings on this asset (positions are journal trades and stay); one undo brings them all back */

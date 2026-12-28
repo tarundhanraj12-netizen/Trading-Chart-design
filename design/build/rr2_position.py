@@ -61,6 +61,9 @@ rep('if(g.k==="move"){const l=G.Lx(x);if(l!=null&&g.l0!=null){d.t=drwTL(G,Math.r
 # the toolbar is placed again around the box just drawn out
 rep('if(d&&P.moved){d.res=null;dkPut(d);dkKeepRes(d)}drwBar(H);', 'if(d&&P.moved){d.res=null;dkPut(d);dkKeepRes(d)}if(H.bar&&!H.mdPos)H.bar.style.left="";/* MARKET DESK RR2 */drwBar(H);')
 
+# a width drag changes no price or time of the trade: the stored result is left as it is
+rep('const d=g.d;if(dkIsPos(d)){d.res=null;dkPut(d);dkKeepRes(d)}else dkPut(d);', 'const d=g.d;if(dkIsPos(d)&&g.k!=="te"){d.res=null;dkPut(d);dkKeepRes(d)}else dkPut(d);')
+
 # 4. hover: a position's elements are bound after each render that has one
 rep('H.svg.innerHTML=s;if(H.sel||H.mdAx)mdAx(H,G)', 'H.svg.innerHTML=s;H.rr2C=H.rr2G=null;if(pos&&!H.drag){rr2Bind(H);if(H.hov)rr2Over(H,G)}if(H.sel||H.mdAx)mdAx(H,G)')
 

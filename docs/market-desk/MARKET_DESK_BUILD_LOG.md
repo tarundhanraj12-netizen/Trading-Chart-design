@@ -1430,14 +1430,14 @@ Tarun's ask, with screenshots of TradingView's Long / Short Position tool. Base:
 
 **Checks changed because of the intended change:** `ci4_drawing_select` H25, A16, T41, U6; `ci4_browser` R0; `m28_rr` G1 (four handles). `csslint` allows the RR2 block rooted at `.mdftb.rr2tb`.
 
-**`app/market-desk.html` SHA-256:** `30e76274c14c506ccded6cb8c4d3489966dc2bc4377261747039f96c555fffe7`.
+**`app/market-desk.html` SHA-256:** `3cc08f045b20dff4da24e5aa38c6e04ef7a9eb6db715e47cb6d3a16ff32e03ed`.
 
 Node 22.24.0 (checksum verified), jsdom, puppeteer-core and Lightweight Charts 4.1.3 were put in the session scratch folder; nothing in the repo.
 
 | Check | Result | Level |
 |---|---|---|
-| `rr2_position` (new) | 64/64 | jsdom |
-| `rr2_browser` (new; real mouse; handles at G.X / G.Y of the stored points, 0.00 px, also after zoom and on 1H) | 16/16 | browser test (test data) |
+| `rr2_position` (new) | 75/75 | jsdom |
+| `rr2_browser` (new; real mouse; handles at G.X / G.Y of the stored points, 0.00 px, also after zoom and on 1H) | 20/20 | browser test (test data) |
 | `ci1` to `ci4`, `pn1`, `wl1` browser tests | 16/16, 46/46, 25/25, 60/60, 21/21, 19/19 | browser test (test data) |
 | `ci3`, `cl2`, `ks1`, `m21_m23`, `m27`, `m28`, `m30`, `m31`, `m34`, `m35`, `m36`, `m37`, `m38`, `m39` (both), `m40`, `m42`, `m43`, `pn1`, `sb1`, `wd1`, `week_match`, `week_timeline`, `wl1`, `csslint`; `m24` skips itself | PASS | jsdom |
 | `calendar_list`, `ci2`, `ci4`, `m10`, `m10d`, `m11`, `m13`, `m14`, `m16`, `m17`, `m18`, `m20` (written against older builds, run here with main as the base) | FAIL; the same checks fail on main against itself (`m14`, `m17`, `m18` print different offsets or gradient numbers) | jsdom |
@@ -1453,5 +1453,7 @@ Node 22.24.0 (checksum verified), jsdom, puppeteer-core and Lightweight Charts 4
 **The failing lag line:** the floating toolbar sits lower and takes a different part of the sweep's path than the old bar. In one counted run the chart itself got 111 of the pointer moves against 66 on main, so Lightweight Charts redraws its crosshair more often. With the toolbar hidden in both builds the difference is gone.
 
 **Load:** the other programs on the Mac kept the load average between about 2.1 and 4.4 during the benchmarks. Each began below 2.8 except the control (3.35), so the "below 3" condition held at the start of the first two only, not throughout.
+
+**After review (same day):** a width drag no longer resets or recomputes the stored result; the centre box's PnL now comes from `dkOutcome`'s R (the loaded candles' last close), so it agrees with the outcome tag; a `te` not after `t` is ignored; with the entry handle a sideways move leaves the price alone and the magnet snaps only on a mostly vertical move; the dark swatch is named "Ink"; a price-axis label that would sit on the last-price label is moved beside it; `ci4_browser` R0 requires three axis labels again. The table's test counts are for this build; its three lag lines are for the build before the review. Re-run on `3cc08f04`, 5 alternating runs: plain COMPARE PASS; `--extra position` FAIL on the same single line (crosshair script 79.5 to 104.0 ms, p95 frame unchanged), every other line passes. Load was 2.7 at each start and about 3.0 at the end.
 
 **Not tested:** actual Mac, live cTrader, perps, the cloud server, `tests/connector/real_chart_state.py` (needs Playwright).

@@ -46,7 +46,8 @@ function world(){const W=B.world(6000);for(const k of Object.keys(W.db))if(/^(dr
     const off=await ev(i=>{const H=DRW.hosts.ex,G=drwGeo(H),d=DK.pos[i],r=H.svg.getBoundingClientRect(),o={};
       const want={tp:[G.X(d.t),G.Y(d.tp)],en:[G.X(d.t),G.Y(d.entry)],sl:[G.X(d.t),G.Y(d.sl)]};
       for(const k in want){const e=H.svg.querySelector('circle.pt[data-did="'+i+'"][data-k="'+k+'"][r="5"]');o[k]=[+e.getAttribute("cx")-want[k][0],+e.getAttribute("cy")-want[k][1]]}
-      o.ax=[d.tp,d.entry,d.sl].map(v=>{const l=[...document.querySelectorAll(".rr2ax")].find(x=>x.textContent===exPxFmt(v)),b=l.getBoundingClientRect();return[b.top+9-(r.top+G.Y(v)),b.left-(r.left+G.W)]});return o},"L1");
+      const lr=G.ts.getVisibleLogicalRange(),yl=G.Y(G.b[Math.max(0,Math.min(G.b.length-1,Math.floor(lr.to)))].close);/* one next to the last-price label is nudged beside it */
+      o.ax=[d.tp,d.entry,d.sl].map(v=>{const l=[...document.querySelectorAll(".rr2ax")].find(x=>x.textContent===exPxFmt(v)),b=l.getBoundingClientRect(),y=G.Y(v),want=Math.abs(y-yl)<18?(y<yl?yl-18:yl+18):y;return[b.top+9-(r.top+want),b.left-(r.left+G.W)]});return o},"L1");
     ok(["tp","en","sl"].every(k=>off[k][0]===0&&off[k][1]===0),"R4 placement oracle: each handle is at G.X(t) / G.Y(price), 0.00 px",off);
     ok(off.ax.every(a=>Math.abs(a[0])<=0.05&&Math.abs(a[1])<=0.05),"R4b the axis labels are centred on their price, on the price axis (layout units)",off.ax);
     const lay=await ev(()=>{const H=DRW.hosts.ex,b=H.bar.getBoundingClientRect(),x=EX.box.getBoundingClientRect(),ls=[...H.svg.querySelectorAll("rect.rr2l")].map(e=>e.getBoundingClientRect());
@@ -65,6 +66,14 @@ function world(){const W=B.world(6000);for(const k of Object.keys(W.db))if(/^(dr
     const kv=()=>ev(()=>JSON.stringify([dkOutcome(DK.pos.L1),DRW.hosts.ex.svg.querySelector("rect.rr2l")&&[...DRW.hosts.ex.svg.querySelectorAll("text")].map(t=>t.textContent).filter(t=>/^(Target|Stop|Qty|Risk)/.test(t))]));
     o0=o;const k0=await kv();g=await dragK("te",90,20);o=await stored("L1");let p=await pts("L1");
     ok(g.top==="te"&&o.te>o0.t&&o.t===o0.t&&o.entry===o0.entry&&Math.abs(p.x2-g.x)<=(await ev(()=>EX.chart.timeScale().options().barSpacing))&&await kv()===k0,"R9 width handle: the end follows the pointer to the nearest bar; outcome and labels unchanged",{te:o.te,x2:p.x2,g});
+    /* the box's PnL is the outcome's R times the risk; the width drag leaves the stored result alone, with and without candles */
+    const agree=await ev(()=>{const t=DK.pos.L1,o=dkOutcome(t),tx=[...DRW.hosts.ex.svg.querySelectorAll("text")].map(e=>e.textContent),risk=+/Amount: −\$([\d,]+)/.exec(tx.find(x=>/^Stop:/.test(x)))[1].replace(/,/g,""),v=risk*o.R;/* the risk in $ as the stop label states it */return{kind:o.kind,want:(o.kind==="open"?"Open":"Closed")+" PnL: "+(v<0?"−$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US"),tx}});
+    ok(agree.tx.some(x=>x.startsWith(agree.want+",")),"R9b the centre box PnL is dkOutcome's R times the risk",agree);
+    for(const nodata of [false,true]){const r0=await ev(nd=>{const t=DK.pos.L1;if(nd){window.__D=DK.data[t.sym];delete DK.data[t.sym]}t.res={kind:"target",R:2,t:123};DRW.ver++;drwRender(DRW.hosts.ex,true);return JSON.stringify(t.res)},nodata);await sleep(200);
+      const before=(await stored("L1")).te;await dragK("te",-40,0);const a=await stored("L1");
+      ok(a.te<before&&JSON.stringify(a.res)===r0,"R9c width drag "+(nodata?"with no candles loaded":"with candles loaded")+": stored result byte-unchanged",[r0,a.res,before,a.te]);
+      await ev(nd=>{if(nd)DK.data[DK.pos.L1.sym]=window.__D;DRW.ver++;drwRender(DRW.hosts.ex,true)},nodata)}
+    await ev(()=>{DRW.mag=true});o0=await stored("L1");await dragK("en",-40,0);o=await stored("L1");ok(o.t<o0.t&&o.entry===o0.entry,"R9d magnet on, sideways entry drag: time moves, price untouched",[o0.t,o.t,o0.entry,o.entry]);await ev(()=>{DRW.mag=false});
     o0=o;p=await pts("L1");const c={x:p.x1+(p.x2-p.x1)*0.3,y:p.ye+(p.ys-p.ye)*0.5};await page.mouse.move(c.x,c.y);await page.mouse.down();for(let i=1;i<=10;i++){await page.mouse.move(c.x-4*i,c.y-2*i);await sleep(20)}await page.mouse.up();await sleep(300);o=await stored("L1");
     ok(o.t<o0.t&&o.te<o0.te&&o.entry>o0.entry&&Math.abs((o.tp-o.entry)-(o0.tp-o0.entry))<2e-5,"R10 the body moves the whole tool, width included",[o0,o].map(x=>[x.t,x.te,x.entry]));
     /* ---- fill colour, zoom, timeframe ---- */
