@@ -1417,7 +1417,7 @@ Found in QA on the cloud server: the `data_live` price files end 11 Dec (nothing
 Tarun's ask, with screenshots of TradingView's Long / Short Position tool. Base: main `47d719f`, app `78643c53…`.
 
 **What changed** (`design/build/rr2_position.py`, with `rr2_position.js` / `.css`)
-- On hover or selection: a Target label and a Stop label (distance in price, %, ticks, Amount) and a centre box (Open or Closed PnL, Qty, Risk/reward ratio). Open PnL is at the last price on the chart. Without a risk in $ in the account settings, Amount, PnL and Qty are left out.
+- On hover or selection: a Target label and a Stop label (distance in price, %, ticks, Amount) and a centre box (Open or Closed PnL, Qty, Risk/reward ratio). The PnL is the risk in $ times `dkOutcome`'s R (an open position: at the loaded candles' last close), so it agrees with the R tag. Without a risk in $ in the account settings, Amount, PnL and Qty are left out.
 - Handles at target, entry and stop (left edge) and a width handle (right edge). The entry handle changes the entry price alone (kept between stop and target) and the time. Dragging the box still moves everything.
 - Price-axis labels for target, entry and stop, and the price and time bands, while selected.
 - The floating toolbar for positions: target and stop fill colours, with the M28 price boxes, 1R to 3R, lock and delete.
