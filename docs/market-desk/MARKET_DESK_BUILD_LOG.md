@@ -1411,3 +1411,47 @@ Found in QA on the cloud server: the `data_live` price files end 11 Dec (nothing
 | Frozen SHA-256 (`journal.html`, both baselines) | unchanged | |
 
 **Limits:** only the Chart tab's market reads history (as since M43), so the Week tab and other views still show the files plus the live feed's last 24 hours, with the same gap on the server. Nothing here refreshes the `data_live` files. Not tested: the cloud server, a real browser, actual Mac, live cTrader.
+
+## RR2: the long / short position tool like TradingView's (28 Dec 2026)
+
+Tarun's ask, with screenshots of TradingView's Long / Short Position tool. Base: main `47d719f`, app `78643c53…`.
+
+**What changed** (`design/build/rr2_position.py`, with `rr2_position.js` / `.css`)
+- On hover or selection: a Target label and a Stop label (distance in price, %, ticks, Amount) and a centre box (Open or Closed PnL, Qty, Risk/reward ratio). Open PnL is at the last price on the chart. Without a risk in $ in the account settings, Amount, PnL and Qty are left out.
+- Handles at target, entry and stop (left edge) and a width handle (right edge). The entry handle changes the entry price alone (kept between stop and target) and the time. Dragging the box still moves everything.
+- Price-axis labels for target, entry and stop, and the price and time bands, while selected.
+- The floating toolbar for positions: target and stop fill colours, with the M28 price boxes, 1R to 3R, lock and delete.
+- Three optional stored fields, written only by a user action: `te` (end of the box), `tfc`, `sfc` (fill colours). A position without them sits where it did; not selected or hovered it is byte-identical to the base.
+- Hover adds one group over the drawings; it redraws nothing else, and is off while a mouse button is held.
+- Not changed: `dkOutcome`, `dkRiskUsd`, `dkLots`, stored geometry, session rules, LWC workarounds, shortcuts.
+- The connector's `chart_labels` for a position now carry these label lines (it reads the app's own renderer).
+
+**Where it differs from TradingView:** Amount is the money won or lost at that level (TradingView shows the account balance after it); Qty is in lots; the app's outcome tag (+0.50R, Target hit) stays at the right of the box.
+
+**Checks changed because of the intended change:** `ci4_drawing_select` H25, A16, T41, U6; `ci4_browser` R0; `m28_rr` G1 (four handles). `csslint` allows the RR2 block rooted at `.mdftb.rr2tb`.
+
+**`app/market-desk.html` SHA-256:** `30e76274c14c506ccded6cb8c4d3489966dc2bc4377261747039f96c555fffe7`.
+
+Node 22.24.0 (checksum verified), jsdom, puppeteer-core and Lightweight Charts 4.1.3 were put in the session scratch folder; nothing in the repo.
+
+| Check | Result | Level |
+|---|---|---|
+| `rr2_position` (new) | 64/64 | jsdom |
+| `rr2_browser` (new; real mouse; handles at G.X / G.Y of the stored points, 0.00 px, also after zoom and on 1H) | 16/16 | browser test (test data) |
+| `ci1` to `ci4`, `pn1`, `wl1` browser tests | 16/16, 46/46, 25/25, 60/60, 21/21, 19/19 | browser test (test data) |
+| `ci3`, `cl2`, `ks1`, `m21_m23`, `m27`, `m28`, `m30`, `m31`, `m34`, `m35`, `m36`, `m37`, `m38`, `m39` (both), `m40`, `m42`, `m43`, `pn1`, `sb1`, `wd1`, `week_match`, `week_timeline`, `wl1`, `csslint`; `m24` skips itself | PASS | jsdom |
+| `calendar_list`, `ci2`, `ci4`, `m10`, `m10d`, `m11`, `m13`, `m14`, `m16`, `m17`, `m18`, `m20` (written against older builds, run here with main as the base) | FAIL; the same checks fail on main against itself (`m14`, `m17`, `m18` print different offsets or gradient numbers) | jsdom |
+| `m12_context` | not finished (420 s limit) on both builds | jsdom |
+| `ci1_shared` | not run (needs a fourth, stacked-build argument) | |
+| `render` + `compare` against main | same result as main against itself (34 fail, 25 warn, 1 review). One run under parallel load added an `exec.side` price-loading difference that a second, sequential run did not | jsdom |
+| `unittest` connector / server / marketdata / mac_app; `shim_pull` | 69 (1 skipped) / 25 / 47 / 14 OK; ok | unit |
+| Lag, plain, `chart_bench --vs` main, 9 alternating runs | COMPARE PASS | browser test (test data) |
+| Lag, `--extra position` (a position selected, plus `posdrag`), 9 runs | **FAIL, 1 line**: crosshair script 69.3 to 91.1 ms (p95 frame unchanged, no long task). All other lines pass, `posdrag` 219.9 to 219.3 ms | browser test (test data) |
+| Lag, control `--extra position-nobar` (the selection's toolbar hidden in both builds), 9 runs | COMPARE PASS (crosshair 89.9 to 92.4 ms) | browser test (test data) |
+| Frozen SHA-256 (`journal.html`, both baselines) | unchanged | |
+
+**The failing lag line:** the floating toolbar sits lower and takes a different part of the sweep's path than the old bar. In one counted run the chart itself got 111 of the pointer moves against 66 on main, so Lightweight Charts redraws its crosshair more often. With the toolbar hidden in both builds the difference is gone.
+
+**Load:** the other programs on the Mac kept the load average between about 2.1 and 4.4 during the benchmarks. Each began below 2.8 except the control (3.35), so the "below 3" condition held at the start of the first two only, not throughout.
+
+**Not tested:** actual Mac, live cTrader, perps, the cloud server, `tests/connector/real_chart_state.py` (needs Playwright).

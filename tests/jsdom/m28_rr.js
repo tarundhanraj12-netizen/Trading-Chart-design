@@ -64,7 +64,7 @@ async function page(ls){const P=await open(HTML,{view:"exec",ls:Object.assign({s
     await P.click(bar.querySelector("[data-dbl]"),1);ok(bar.querySelector('[data-drr="entry"]').disabled,"B5 a locked position's boxes are disabled");P.close()}
   // G grab areas
   {const P=await page();P.ev('drwTool(__T.H,"long")');await P.pe("pointerdown",400,303);await P.pe("pointerup",400,303);const o=P.pos();P.ev("drwRender(__T.H,true)");
-    const svg=P.ev("__T.H.svg.innerHTML");ok(/r="12" fill="transparent"[^>]*>/.test(svg)&&(svg.match(/r="12" fill="transparent"/g)||[]).length===3,"G1 three 12 px grab circles when selected");
+    const svg=P.ev("__T.H.svg.innerHTML");ok(/r="12" fill="transparent"[^>]*>/.test(svg)&&(svg.match(/r="12" fill="transparent"/g)||[]).length===4,"G1 four 12 px grab circles when selected (RR2: target, stop, entry, width)");
     ok((svg.match(/class="ns"[^>]*stroke-width="16"/g)||[]).length===3,"G1 three 16 px line bands");
     const r=/<rect class="fill" data-did="[^"]+" data-k="move" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/.exec(svg);ok(r&&+r[2]>=110,"G2 box at least 110 px wide",r&&r[2]);
     ok(!P.errs.length,"no page errors",P.errs);P.close()}
