@@ -1,0 +1,6 @@
+/* MARKET DESK RR2: the long / short position toolbar (the floating toolbar, with the M28 price boxes and R buttons) */
+.mdftb.rr2tb[role=toolbar]{flex-wrap:wrap;height:auto;min-height:36px;max-width:calc(100% - 76px);white-space:normal;row-gap:2px;padding:2px 6px 2px 2px}
+.mdftb.rr2tb b{font-size:12.5px;margin:0 4px}
+.mdftb.rr2tb .rr{flex-wrap:wrap}
+.mdftb.rr2tb .mdpal{width:212px}
+/* END MARKET DESK RR2 */

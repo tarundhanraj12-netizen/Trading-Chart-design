@@ -142,6 +142,12 @@ const M14R=/^\.exw2(\.exbc)? \.exbp(?![\w-])/;
     for(const r of L){const sels=r.sel.split(",").map(x=>x.trim());
       if(!r.stmt&&!r.bad&&sels.every(x=>/^\.toast(\.wdt| \.wdu)(?![\w-])/.test(x))){m11Keys.add(key(r));n++}}
     console.log("WD1 block: "+L.length+" rules, "+n+" at the Undo note (.toast.wdt / .toast .wdu)")}}
+// RR2 (the long / short position tool): the "MARKET DESK RR2" block; each rule rooted at the position's floating toolbar (.mdftb.rr2tb)
+{const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK RR2:"),j=NH.indexOf("/* END MARKET DESK RR2 */",i);
+  if(i>=0&&j>i){const L=rules("<style>"+NH.slice(i,j)+"</style>");let bad=0;
+    for(const r of L){const sels=r.sel.split(",").map(x=>x.trim());
+      if(!r.stmt&&!r.bad&&sels.every(x=>/^\.mdftb\.rr2tb(?![\w-])/.test(x)))m11Keys.add(key(r));else{bad++;F("RR2 rule not rooted at .mdftb.rr2tb: "+short(r.ctx+" "+r.sel))}}
+    console.log("RR2 block: "+L.length+" rules, "+(bad?bad+" not":"all")+" rooted at the position toolbar")}}
 // PN1 (resizable side and bottom panels): the "MARKET DESK PN1" block; each rule rooted at the dividers (#pn1r, #pn1b) or the <html> state classes (html.pnr* / html.pnb* / html.pn1d*)
 {const NH=fs.readFileSync(NEW,"utf8"),i=NH.indexOf("/* MARKET DESK PN1 ("),j=NH.indexOf("/* END MARKET DESK PN1 */",i);
   if(i>=0&&j>i){const L=rules("<style>"+NH.slice(i,j)+"</style>");let bad=0;

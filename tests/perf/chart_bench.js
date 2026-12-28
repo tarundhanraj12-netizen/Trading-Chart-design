@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // chart_bench.js: a repeatable lag benchmark of the Chart tab in real Chrome (puppeteer-core + the system Chrome, headless, 1440 x 900).
 //   node tests/perf/chart_bench.js <app.html> [--label x] [--runs 5] [--out file.json] [--lwc lightweight-charts-4.1.3.js]
+//   --extra position (RR2): one long / short position is selected (handles, labels, axis highlights, toolbar) for the crosshair, pan and zoom
+//   scenarios, plus a sixth scenario, posdrag (drag its body, then its target handle); the other scenarios run as before
+//   --extra position-nobar (a control): the same with the selection's toolbar hidden in both builds, so both get the same pointer moves on the chart
 //   --extra alerts: also store 5 chart alerts and a locked vertical cursor line (CI2) in the page
 //   node tests/perf/chart_bench.js --compare base.json candidate.json      exit 1 on a regression (see below)
 // The page is the app file served from a fake origin, with the same fake world as the jsdom harness (tests/jsdom/fixture.json, prices.js: an in-memory
@@ -19,7 +22,7 @@ const fs=require("fs"),path=require("path"),crypto=require("crypto");
 const A=process.argv.slice(2);
 const flag=(n,d)=>{const i=A.indexOf(n);return i<0?d:A[i+1]};
 const CHROME=process.env.MD_CHROME||"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const SC=["crosshair","pan","zoom","drag","seldrag","idle"];
+const SC=["crosshair","pan","zoom","drag","seldrag","posdrag","idle"];/* posdrag runs only with --extra position */
 const FIELDS=["p50","p95","max","frames","lt_n","lt_ms","lt_max","script_ms","task_ms"];
 
 function median(a){const s=a.slice().sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0}
@@ -32,7 +35,7 @@ if(A[0]==="--compare"){
   const [a,b]=[JSON.parse(fs.readFileSync(A[1],"utf8")),JSON.parse(fs.readFileSync(A[2],"utf8"))];let bad=0;
   console.log("base: "+a.label+" ("+a.sha.slice(0,8)+")   candidate: "+b.label+" ("+b.sha.slice(0,8)+")   noise floor 2 ms, 10 %");
   console.log("scenario   metric       base   cand   delta   verdict");
-  for(const k of SC){const x=a.median[k],y=b.median[k];if(!x||!y){console.log(k+": missing");bad++;continue}
+  for(const k of SC){const x=a.median[k],y=b.median[k];if(k==="posdrag"&&!x&&!y)continue;if(!x||!y){console.log(k+": missing");bad++;continue}
     for(const [m,lab] of [["p95","p95 frame"],["script_ms","script ms"]]){const d=y[m]-x[m],worse=d>x[m]*0.10&&d>2;if(worse)bad++;
       console.log(k.padEnd(10)+" "+lab.padEnd(10)+x[m].toFixed(1).padStart(7)+y[m].toFixed(1).padStart(7)+(d>=0?"+":"")+d.toFixed(1).padStart(7)+"   "+(worse?"FAIL (worse by >10% and >2 ms)":"ok"))}
     const nl=y.lt_n>x.lt_n;if(nl)bad++;console.log(k.padEnd(10)+" "+"long tasks".padEnd(10)+String(x.lt_n).padStart(7)+String(y.lt_n).padStart(7)+"        "+"   "+(nl?"FAIL (new long task > 50 ms)":"ok"))}
@@ -96,6 +99,7 @@ function installWorld(W){/* runs before the app: the fake db / file system as in
 /* ---------- one run ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function runOnce(puppeteer,html,lwc,W){
+  const POS=!!W.selpos;
   const br=await puppeteer.launch({executablePath:CHROME,headless:true,args:["--no-first-run","--no-default-browser-check","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","--window-size=1440,900","--hide-scrollbars"],defaultViewport:{width:1440,height:900,deviceScaleFactor:1}});
   const out={},errs=[];
   try{const page=await br.newPage();await page.setRequestInterception(true);
@@ -114,7 +118,12 @@ async function runOnce(puppeteer,html,lwc,W){
       out[name]={p50:q(.5),p95:q(.95),max:f.length?f[f.length-1]:0,frames:f.length,lt_n:r.lt.length,lt_ms:r.lt.reduce((a,b)=>a+b,0),lt_max:r.lt.length?Math.max(...r.lt):0,script_ms:m1.s-m0.s,task_ms:m1.t-m0.t}};
     /* a point on the bare chart (no drawing under it): a press or a wheel over a drawing goes to the drawing, not to the chart */
     const empty=async()=>page.evaluate(g=>{let best=null;for(let y=g.y+70;y<g.y+g.h-70;y+=18)for(let x=g.x+90;x<g.x+g.w-90;x+=18){const e=document.elementFromPoint(x,y);if(!e||e.closest("svg.drw")||!e.closest(".exch"))continue;const d=Math.hypot(x-(g.x+g.w/2),y-(g.y+g.h/2));if(!best||d<best.d)best={x,y,d}}return best},geo);
-    const E=await empty();if(!E)throw new Error("no bare chart point");const cx=E.x,cy=E.y;
+    const E=await empty();if(!E)throw new Error("no bare chart point");let cx=E.x,cy=E.y;
+    /* RR2: select the biggest position in view (its fill, at a point where it is the top element) */
+    const pickPos=()=>page.evaluate(g=>{let best=null;for(const e of document.querySelectorAll('svg.drw rect.fill[data-did^="p"]')){const b=e.getBoundingClientRect(),id=e.dataset.did;if(!/^p\d$/.test(id)||b.height<8||b.left<g.x+40||b.right>g.x+g.w-60||b.top<g.y+80||b.bottom>g.y+g.h-60)continue;
+        for(const [fx,fy] of [[.5,.5],[.3,.3],[.7,.3],[.3,.7],[.7,.7],[.15,.5],[.85,.5]]){const x=b.left+b.width*fx,y=b.top+b.height*fy;if(document.elementFromPoint(x,y)===e){if(!best||b.width*b.height>best.a)best={x,y,id,a:b.width*b.height};break}}}return best},geo);
+    const selPos=async()=>{const p=await pickPos();if(!p){errs.push("no position to select");return null}await page.mouse.click(p.x,p.y);await sleep(300);if(!await page.evaluate(()=>!!document.querySelector("svg.drw circle.pt[data-k=tp]")))errs.push("position not selected");return p};
+    if(POS){await selPos();if(W.nobar)await page.addStyleTag({content:".drwbar{visibility:hidden!important}"});const e=await empty();if(e){cx=e.x;cy=e.y}}/* the toolbar and labels of the selection may cover the first point */
     await page.mouse.move(cx,cy);await sleep(300);
     await measure("crosshair",async()=>{for(let i=0;i<300;i++){await page.mouse.move(geo.x+40+(geo.w-80)*(0.5+0.45*Math.sin(i/19)),geo.y+40+(geo.h-80)*(0.5+0.4*Math.sin(i/7+1)));await sleep(14)}});
     await measure("pan",async()=>{await page.mouse.move(cx,cy);await page.mouse.down();const t0=Date.now();let i=0;while(Date.now()-t0<2000){i++;await page.mouse.move(cx+170*Math.sin(i/14),cy+25*Math.sin(i/9));await sleep(10)}await page.mouse.up()});
@@ -135,6 +144,9 @@ async function runOnce(puppeteer,html,lwc,W){
       if(!q){errs.push("seldrag: no free rectangle");return}await page.mouse.move(q.x,q.y);await page.mouse.down();for(let i=1;i<=60;i++){await page.mouse.move(q.x-i*1.0,q.y+i*0.4);await sleep(14)}await page.mouse.up();await sleep(150);
       const h=await page.evaluate(id=>{const e=document.querySelector('svg.drw circle.pt[data-did="'+id+'"][data-k="ep1"]')||document.querySelector('svg.drw circle.pt[data-did="'+id+'"][data-k="d"]');if(!e)return null;const b=e.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2}},q.id);
       if(h){await page.mouse.move(h.x,h.y);await page.mouse.down();for(let i=1;i<=60;i++){await page.mouse.move(h.x+i*0.5,h.y-i*0.7);await sleep(14)}await page.mouse.up()}else errs.push("seldrag: no handle")});
+    if(POS){const p=await selPos();if(p){await measure("posdrag",async()=>{const q=await pickPos()||p;await page.mouse.move(q.x,q.y);await page.mouse.down();for(let i=1;i<=60;i++){await page.mouse.move(q.x-i*1.0,q.y+i*0.3);await sleep(14)}await page.mouse.up();await sleep(150);
+      const h=await page.evaluate(id=>{const all=[...document.querySelectorAll('svg.drw circle.pt[data-did="'+id+'"][data-k="tp"]')],e=all[all.length-1];if(!e)return null;const b=e.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2}},q.id);
+      if(h){await page.mouse.move(h.x,h.y);await page.mouse.down();for(let i=1;i<=60;i++){await page.mouse.move(h.x,h.y+(i%30)*1.5*(q.y>h.y?-1:1));await sleep(14)}await page.mouse.up()}else errs.push("posdrag: no handle")})}}
     await page.mouse.move(cx,cy+200);
     await measure("idle",async()=>{await sleep(3000)});
     if(errs.length)out._errors=errs;return out}finally{await br.close()}}
@@ -144,12 +156,12 @@ if(require.main===module)(async()=>{
   const app=A.find(x=>!x.startsWith("--")&&fs.existsSync(x));if(!app){console.error("usage: node chart_bench.js <app.html> [--label x] [--runs 5] [--out f.json]  |  --compare a.json b.json");process.exit(2)}
   const lwcPath=flag("--lwc",process.env.MD_LWC);if(!lwcPath||!fs.existsSync(lwcPath)){console.error("need the chart library 4.1.3: --lwc <file> or $MD_LWC (https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js)");process.exit(2)}
   const puppeteer=require("puppeteer-core"),html=fs.readFileSync(app,"utf8"),lwc=fs.readFileSync(lwcPath,"utf8"),sha=crypto.createHash("sha256").update(fs.readFileSync(app)).digest("hex");
-  const label=flag("--label",path.basename(app,".html")),runs=+flag("--runs",5),W=world(6000,flag("--extra",""));
+  const label=flag("--label",path.basename(app,".html")),runs=+flag("--runs",5),W=world(6000,flag("--extra",""));if(/^position/.test(flag("--extra","")))W.selpos=1;if(flag("--extra","")==="position-nobar")W.nobar=1;
   console.log("bench "+label+" "+sha.slice(0,8)+": "+runs+" runs, "+W.bars+" bars, "+W.drawings+" drawings/positions");
   /* --vs base.html: alternate base / candidate on every run (order swapped each time), so a slow drift of the machine hits both alike; the base is written to --out-base */
   const vs=flag("--vs",null),vsHtml=vs?fs.readFileSync(vs,"utf8"):null,vsSha=vs?crypto.createHash("sha256").update(fs.readFileSync(vs)).digest("hex"):null;
-  const all=[],allB=[];const show=(t,r)=>console.log("  run "+(all.length+1)+" "+t+": "+SC.map(k=>k+" p95 "+r[k].p95.toFixed(1)+"/script "+r[k].script_ms.toFixed(0)+"ms").join("  ")+(r._errors?"  ERRORS "+r._errors.join("|"):""));
+  const all=[],allB=[];const show=(t,r)=>console.log("  run "+(all.length+1)+" "+t+": "+SC.filter(k=>r[k]).map(k=>k+" p95 "+r[k].p95.toFixed(1)+"/script "+r[k].script_ms.toFixed(0)+"ms").join("  ")+(r._errors?"  ERRORS "+r._errors.join("|"):""));
   for(let i=0;i<runs;i++){if(vs&&i%2===0){const b=await runOnce(puppeteer,vsHtml,lwc,W);allB.push(b);show("base",b)}const r=await runOnce(puppeteer,html,lwc,W);all.push(r);show("cand",r);if(vs&&i%2===1){const b=await runOnce(puppeteer,vsHtml,lwc,W);allB.push(b);show("base",b)}}
-  const mk=(lab,ap,sh,L)=>{const med={};for(const k of SC){med[k]={};for(const f of FIELDS)med[k][f]=median(L.map(r=>r[k][f]))}return{label:lab,app:ap,sha:sh,when:new Date().toISOString(),chrome:CHROME.replace(/^.*\/Applications\//,"/Applications/"),viewport:"1440x900",runs,bars:W.bars,drawings:W.drawings,median:med,perRun:L,alternating:!!vs}};
+  const mk=(lab,ap,sh,L)=>{const med={};for(const k of SC){if(!L.some(r=>r[k]))continue;med[k]={};for(const f of FIELDS)med[k][f]=median(L.filter(r=>r[k]).map(r=>r[k][f]))}return{label:lab,app:ap,sha:sh,when:new Date().toISOString(),chrome:CHROME.replace(/^.*\/Applications\//,"/Applications/"),viewport:"1440x900",runs,bars:W.bars,drawings:W.drawings,median:med,perRun:L,alternating:!!vs}};
   const res=mk(label,path.basename(app),sha,all);const o=flag("--out","bench-"+label+".json");fs.writeFileSync(o,JSON.stringify(res,null,1));console.log("\nmedian of "+runs+":\n"+table(res)+"\nwritten "+o);
   if(vs){const rb=mk(flag("--base-label","base"),path.basename(vs),vsSha,allB),ob=flag("--out-base","bench-base.json");fs.writeFileSync(ob,JSON.stringify(rb,null,1));console.log("\nbase median:\n"+table(rb)+"\nwritten "+ob)}})().catch(e=>{console.error("bench failed:",e&&e.stack||e);process.exit(1)});

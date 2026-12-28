@@ -1899,6 +1899,12 @@ html.pnrh[data-pnr="cal"] .ec.el .el-rc{visibility:hidden;width:0;min-width:0;ma
 html.pnrs[data-pnr="cal"] .ec.el:not(.el-rc-off):not(.el-rc-ovl){--ercw:min(var(--pnrw),max(300px,calc(100% - var(--elcw) - 2 * var(--egap) - 560px)))}
 }
 /* END MARKET DESK PN1 */
+/* MARKET DESK RR2: the long / short position toolbar (the floating toolbar, with the M28 price boxes and R buttons) */
+.mdftb.rr2tb[role=toolbar]{flex-wrap:wrap;height:auto;min-height:36px;max-width:calc(100% - 76px);white-space:normal;row-gap:2px;padding:2px 6px 2px 2px}
+.mdftb.rr2tb b{font-size:12.5px;margin:0 4px}
+.mdftb.rr2tb .rr{flex-wrap:wrap}
+.mdftb.rr2tb .mdpal{width:212px}
+/* END MARKET DESK RR2 */
 </style>
 </head>
 <body>
@@ -2589,10 +2595,10 @@ function drwPt(H,G,x,y,free,rad){let t=G.T(x,DRW.mag&&!free),p=G.P(y);if(p==null
   return{t,p:dkRd(G.sym,p)}}
 /* ---------------- render ---------------- */
 function drwList(H,sym){const L=[];if(DRW.hide)return L;let zz=false;for(const d of Object.values(DK.drw))if(d.sym===sym&&DT[d.type]){/* MARKET DESK CI1: hid, tfs, z */if(d.hid||(H.id==="ex"&&Array.isArray(d.tfs)&&d.tfs.length&&d.tfs.indexOf(EX.tf)<0))continue;if(d.z!=null)zz=true;L.push(d)}if(zz)L.sort((a,b)=>(+a.z||0)-(+b.z||0));if(!(H.id==="ex"&&typeof EXLAY!=="undefined"&&!EXLAY.pos))for(const t of Object.values(DK.pos))if(t.sym===sym)L.push(t);return L}
-function drwKey(H,G){const r=G.ts.getVisibleLogicalRange(),last=G.b[G.b.length-1];return[G.W,G.H,r&&r.from.toFixed(3),r&&r.to.toFixed(3),G.Y(last.close),G.Y(last.close*1.01),G.sym,G.s,G.b.length,last.close,last.high,last.low,DRW.ver,DRW.hide,H.id==="ex"&&typeof EXLAY!=="undefined"&&EXLAY.pos,chsOp("posFill",.2,0),H.sel,H.tool,H.draft&&JSON.stringify(H.draft),H.hov].join("|")}
+function drwKey(H,G){const r=G.ts.getVisibleLogicalRange(),last=G.b[G.b.length-1];return[G.W,G.H,r&&r.from.toFixed(3),r&&r.to.toFixed(3),G.Y(last.close),G.Y(last.close*1.01),G.sym,G.s,G.b.length,last.close,last.high,last.low,DRW.ver,DRW.hide,H.id==="ex"&&typeof EXLAY!=="undefined"&&EXLAY.pos,chsOp("posFill",.2,0),H.sel,H.tool,H.draft&&JSON.stringify(H.draft)].join("|")}
 function drwRender(H,force){const G=drwGeo(H);if(!G){if(H.svg.innerHTML)H.svg.innerHTML="";if(H.mdAx)mdAx(H,null);return}const k=drwKey(H,G);if(!force&&k===H.key)return;H.key=k;
-  let s="";H.mdHd="";for(const d of drwList(H,G.sym))s+=dkIsPos(d)?drwPosSvg(H,G,d):drwOne(H,G,d,false);s+=H.mdHd;/* MARKET DESK CI4 */if(H.draft)s+=drwOne(H,G,H.draft,true);
-  if(H.tool)s+='<rect class="cap" x="0" y="0" width="'+G.W+'" height="'+G.H+'" fill="transparent"/>';H.svg.innerHTML=s;if(H.sel||H.mdAx)mdAx(H,G)/* MARKET DESK CI4 */}
+  let s="";H.mdHd="";let top="",pos=false;for(const d of drwList(H,G.sym)){if(!dkIsPos(d)){s+=drwOne(H,G,d,false);continue}pos=true;if(d.id===H.sel)top+=drwPosSvg(H,G,d);else s+=drwPosSvg(H,G,d)}s+=top+H.mdHd;/* MARKET DESK RR2 *//* MARKET DESK CI4 */if(H.draft)s+=drwOne(H,G,H.draft,true);
+  if(H.tool)s+='<rect class="cap" x="0" y="0" width="'+G.W+'" height="'+G.H+'" fill="transparent"/>';H.svg.innerHTML=s;H.rr2C=H.rr2G=null;if(pos&&!H.drag){rr2Bind(H);if(H.hov)rr2Over(H,G)}if(H.sel||H.mdAx)mdAx(H,G)/* MARKET DESK CI4 */}
 const drwLab=(x,y,txt,c,anchor)=>'<text x="'+x+'" y="'+y+'" fill="'+u4m(c,1,4.5)+'"'+(anchor?' text-anchor="'+anchor+'"':"")+'>'+esc(txt)+'</text>';
 function drwTag(x,y,txt,bg,mid){const w=txt.length*6.6+12,x0=mid?x-w/2:x;return'<rect x="'+x0+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="3" fill="'+bg+'"/><text x="'+(x0+6)+'" y="'+(y+4)+'" fill="'+tgInk(bg)+'">'+esc(txt)+'</text>'}
 function drwHd(H,d,k,x,y,c){return(d.type?mdHit(d,k,x,y):"")+'<circle class="pt" data-did="'+d.id+'" data-k="'+k+'" cx="'+x+'" cy="'+y+'" r="5" fill="'+H.bg+'" stroke="'+c+'" stroke-width="2"'+(d.lo!=null&&drwLo(d)<1?' stroke-opacity="1" fill-opacity="1"':"")+'/>'}
@@ -2643,18 +2649,82 @@ function drwOne0(H,G,d,draft){const fa=lit=>opNum(d.fo,0,1)==null?lit:opF(drwFo(
     return s+drwTag(l+w/2,(d.type==="prange"?(up?t-14:t+h+14):t+h+14),txt,col,1)+hd("a",x1,y1)+hd("b",x2,y2)}
   return""}
 /* long / short positions: the journal positions (dkOutcome, R, lots), drawn and edited the same way on both charts */
-/* MARKET DESK M28: a position handle with a 12 px grab area under the 5 px dot */
-function drwPosHd(H,t,k,x,y,c){return'<circle class="pt" data-did="'+t.id+'" data-k="'+k+'" cx="'+x+'" cy="'+y+'" r="12" fill="transparent" stroke="none"/>'+drwHd(H,t,k,x,y,c)}
-function drwPosSvg(H,G,t){if(G.s>86400)return"";const sym=G.sym,o=dkOutcome(t),x1=G.X(t.t),xe=o.t!=null?G.X(o.t):null,ye=G.Y(t.entry),ys=G.Y(t.sl),yt=G.Y(t.tp);if([x1,ye,ys,yt].some(v=>v==null))return"";
-  const pf=chsOp("posFill",.2,0),pfa=pf===.2?".2":opF(pf),pfs=pf===.2?".27":pfa,x2=Math.max(xe??x1,x1+110),w=x2-x1,sel=H.sel===t.id,risk=Math.abs(t.entry-t.sl),rew=Math.abs(t.tp-t.entry),pip=dkPip(sym),u=dkUnit(sym),ru=dkRiskUsd(t),id=' data-did="'+t.id+'"';
-  let s='<rect class="fill"'+id+' data-k="move" x="'+x1+'" y="'+Math.min(yt,ye)+'" width="'+w+'" height="'+Math.abs(ye-yt)+'" fill="#089981" fill-opacity="'+pfa+'"/><rect class="fill"'+id+' data-k="move" x="'+x1+'" y="'+Math.min(ys,ye)+'" width="'+w+'" height="'+Math.abs(ye-ys)+'" fill="#f23645" fill-opacity="'+pfs+'"/>'+
+/* MARKET DESK RR2 (TradingView's Long / Short Position tool): the helpers. Everything here reads the stored position; the optional fields
+   te (end of the box, NY seconds), tfc and sfc (target / stop fill colours) are written only by a user action. Without them a position
+   sits and looks as before. R, lots and results are dkOutcome / dkRiskUsd / dkLots, unchanged. */
+const RR2_UP="#089981",RR2_DN="#f23645",RR2_N="#787b86";
+const rr2Tc=t=>t.tfc?u4(t.tfc):RR2_UP,rr2Sc=t=>t.sfc?u4(t.sfc):RR2_DN;
+/* the labels are rebuilt on every frame of a drag: the ink per colour and the money formatter are made once (same text as tgInk and dkUsd) */
+const RR2_INK={},rr2Ink=bg=>RR2_INK[bg]||(RR2_INK[bg]=tgInk(bg)),RR2_NF=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}),rr2Usd=v=>(v<0?"−$":"$")+RR2_NF.format(Math.abs(v));
+/* the box's right edge: the dragged end if there is one, else the exit (at least 110 px), as before */
+function rr2X2(G,t,o,x1){if(t.te!=null&&t.te>t.t){/* an older build or a rollback moves t and keeps te: a te not after t is ignored */const x=G.X(t.te);if(x!=null)return Math.max(x,x1+16)}const xe=o.t!=null?G.X(o.t):null;return Math.max(xe??x1,x1+110)}
+/* distance in price, percent of the entry, and ticks (one tick = the last decimal the market is quoted in) */
+const rr2Dist=(sym,d,entry)=>dkP(sym,d)+" ("+(entry?(d/entry*100).toFixed(2):"0.00")+"%) "+Math.round(d*Math.pow(10,dkDec(sym)));
+function rr2Box(cx,cy,lines,bg){const w=Math.max(...lines.map(s=>s.length))*6.6+14,h=lines.length*16+6,y=cy-h/2,ink=rr2Ink(bg);
+  return'<rect class="rr2l" x="'+(cx-w/2)+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4" fill="'+bg+'"/>'+lines.map((s,i)=>'<text x="'+cx+'" y="'+(y+15+i*16)+'" text-anchor="middle" fill="'+ink+'">'+esc(s)+'</text>').join("")}
+/* the three labels: target and stop outside the box, the centre box beside the entry line, in the taller zone (the handles stay clear). Money and quantity are left out when the account
+   settings give no risk in $. The PnL is the risk in $ times dkOutcome's R (an open one: at the last close in the loaded candles). */
+function rr2Labels(G,t,o,cx,ye,ys,yt){const sym=G.sym,up=t.dir>0,risk=Math.abs(t.entry-t.sl),rew=Math.abs(t.tp-t.entry),ru=dkRiskUsd(t),money=ru>0&&risk>0;
+  const R=o.kind!=="bad"&&o.kind!=="nodata"?o.R:null;/* the same R as the outcome tag beside the box, so the two agree */
+  const pnl=money&&R!=null?ru*R:null,l1=[];if(pnl!=null)l1.push((o.kind==="open"?"Open":"Closed")+" PnL: "+rr2Usd(pnl));const lots=dkLots(t);if(money&&lots>0)l1.push("Qty: "+lots.toFixed(2)+" lots");
+  const mid=(l1.length?[l1.join(", ")]:[]).concat("Risk/reward ratio: "+(risk?rew/risk:0).toFixed(2));
+  return rr2Box(cx,up?yt-16:yt+16,["Target: "+rr2Dist(sym,rew,t.entry)+(money?", Amount: "+rr2Usd(ru*rew/risk):"")],rr2Tc(t))+
+    rr2Box(cx,up?ys+16:ys-16,["Stop: "+rr2Dist(sym,risk,t.entry)+(money?", Amount: "+rr2Usd(-ru):"")],rr2Sc(t))+
+    rr2Box(cx,ye+(Math.abs(yt-ye)>=Math.abs(ys-ye)?(yt<ye?-29:29):(ys<ye?-29:29)),mid,pnl>0?RR2_UP:pnl<0?RR2_DN:RR2_N)}
+/* a handle: the 12 px grab area (M28) under the 5 px dot */
+function drwPosHd(H,t,k,x,y,c,cur){const st=' style="cursor:'+cur+'"';return'<circle class="pt" data-did="'+t.id+'" data-k="'+k+'" cx="'+x+'" cy="'+y+'" r="12" fill="transparent" stroke="none"'+st+'/>'+drwHd(H,t,k,x,y,c).replace('class="pt"','class="pt"'+st)}
+function drwPosSvg(H,G,t){if(G.s>86400)return"";const sym=G.sym,o=dkOutcome(t),x1=G.X(t.t),ye=G.Y(t.entry),ys=G.Y(t.sl),yt=G.Y(t.tp);if([x1,ye,ys,yt].some(v=>v==null))return"";
+  const pf=chsOp("posFill",.2,0),pfa=pf===.2?".2":opF(pf),pfs=pf===.2?".27":pfa,x2=rr2X2(G,t,o,x1),w=x2-x1,sel=H.sel===t.id,id=' data-did="'+t.id+'"',tc=rr2Tc(t),sc=rr2Sc(t);
+  let s='<rect class="fill"'+id+' data-k="move" x="'+x1+'" y="'+Math.min(yt,ye)+'" width="'+w+'" height="'+Math.abs(ye-yt)+'" fill="'+tc+'" fill-opacity="'+pfa+'"/><rect class="fill"'+id+' data-k="move" x="'+x1+'" y="'+Math.min(ys,ye)+'" width="'+w+'" height="'+Math.abs(ye-ys)+'" fill="'+sc+'" fill-opacity="'+pfs+'"/>'+
     '<line x1="'+x1+'" x2="'+x2+'" y1="'+ye+'" y2="'+ye+'" stroke="'+(sel?H.ink:"#787b86")+'" stroke-width="1.2"/>';
   if(!t.lock)for(const [k,y] of [["tp",yt],["sl",ys],["entry",ye]])s+='<line class="ns"'+id+' data-k="'+k+'" x1="'+x1+'" x2="'+x2+'" y1="'+y+'" y2="'+y+'" stroke="transparent" stroke-width="16"/>';
-  s+=drwTag(x2+6,ye,(o.kind==="open"?"Open ":"")+dkR(o.R),DK_KIND[o.kind][1]);
-  if(sel){const cx=x1+w/2,up=t.dir>0;if(!t.lock)s+=drwPosHd(H,t,"tp",cx,yt,"#089981")+drwPosHd(H,t,"sl",cx,ys,"#f23645")+drwPosHd(H,t,"move",x1,ye,H.ink);
-    s+=drwTag(cx,up?yt-14:yt+14,"Target "+dkP(sym,t.tp)+"  "+(rew/pip).toFixed(1)+" "+u+"  "+dkUsd(ru*rew/risk),"#089981",1)+drwTag(cx,up?ys+14:ys-14,"Stop "+dkP(sym,t.sl)+"  "+(risk/pip).toFixed(1)+" "+u+"  "+dkUsd(-ru),"#f23645",1)+
-      drwTag(cx,ye+(up?14:-14),"R:R "+(rew/risk).toFixed(2)+"  ·  "+dkLots(t).toFixed(2)+" lots","#787b86",1)}
+  s+=drwTag(x2+(sel?14:6),ye,(o.kind==="open"?"Open ":"")+dkR(o.R),DK_KIND[o.kind][1]);
+  if(sel){G.rr2={id:t.id,x2};s+=rr2Extras(H,G,t,o,x1,x2,ye,ys,yt)}/* the highlights and the toolbar's place read the same right edge */
   return s}
+/* what a selected or hovered position shows on top of its box: the three labels and, unless locked, the four handles */
+function rr2Extras(H,G,t,o,x1,x2,ye,ys,yt){return rr2Labels(G,t,o,(x1+x2)/2,ye,ys,yt)+(t.lock?"":drwPosHd(H,t,"tp",x1,yt,rr2Tc(t),"ns-resize")+drwPosHd(H,t,"sl",x1,ys,rr2Sc(t),"ns-resize")+drwPosHd(H,t,"en",x1,ye,H.ink,"move")+drwPosHd(H,t,"te",x2,ye,H.ink,"ew-resize"))}
+/* a move in time: the entry candle follows the pointer by whole bars (M28's own rule); a dragged end moves with it */
+function rr2Time(G,g,d,c,x){const l=G.Lx(x);if(l==null||g.l0==null)return;d.t=drwTL(G,Math.round(drwL(G,c.t)+l-g.l0));const k=drwBarAt(G,d.t);if(!k){const b=G.b;d.t=b[Math.max(0,Math.min(b.length-1,Math.round(drwL(G,d.t))))].time}d.week=dkWeekOf(d.t);
+  if(c.te!=null)d.te=d.t===c.t?c.te:drwTL(G,Math.round(drwL(G,c.te)+drwL(G,d.t)-drwL(G,c.t)))}
+/* the entry handle: the entry price alone (kept one tick inside the stop and the target) and the time */
+function rr2Entry(H,G,g,d,c,x,y,p){const s=d.sym,tk=Math.pow(10,-G.dec),q=drwPt(H,G,x,y,false,10);/* a sideways move leaves the price alone; the magnet snaps only on a mostly vertical one */
+  const dy=Math.abs(y-g.y0),v=dy<4?c.entry:DRW.mag&&dy>=Math.abs(x-g.x0)&&q&&q.p!==dkRd(s,p)?q.p:c.entry+(p-g.p0);
+  const lo=Math.min(d.sl,d.tp)+tk,hi=Math.max(d.sl,d.tp)-tk;if(dy<4)d.entry=c.entry;else if(lo<=hi)d.entry=dkRd(s,Math.max(lo,Math.min(hi,v)));
+  const l=G.Lx(x);if(l!=null&&g.l0!=null&&(d.t!==c.t||Math.round(l-g.l0)))rr2Time(G,g,d,c,x)}
+/* the right-edge handle: the width in time, at least one bar; the outcome does not read it */
+function rr2Width(G,g,d,c,x){if(g.x2==null)g.x2=rr2X2(G,c,dkOutcome(c),G.X(c.t));const l=G.Lx(x),e=G.Lx(g.x2);if(l==null||e==null||g.l0==null)return;d.te=drwTL(G,Math.max(Math.round(drwL(G,d.t))+1,Math.round(e+l-g.l0)))}
+/* No hover while a button is held (a pan or a drag passing over a position). */
+/* hover: the labels and handles of the position under the pointer, as one group added over the drawings: entering or leaving never redraws
+   the chart's drawings. Only a position's own elements listen (pointerenter), so crossing other drawings costs nothing; the listener that
+   ends the hover exists only while one is hovered */
+/* the positions are the last things drawn (only a selected rectangle's handles may follow them), so the walk starts at the end and stops at the
+   first drawing before them: a redraw during a pan or a drag never walks the other drawings */
+function rr2Bind(H,root){let seen=false;for(let el=(root||H.svg).lastElementChild;el;el=el.previousElementSibling){const id=el.getAttribute("data-did");if(id===null)continue;if(DK.pos[id]){seen=true;el.onpointerenter=H.rr2In||(H.rr2In=e=>{if(!e.buttons)rr2Hover(H,e.currentTarget.getAttribute("data-did"))})}else if(seen)break}}
+function rr2Over(H,G){if(H.rr2G){H.rr2G.remove();H.rr2G=null}const t=H.hov&&H.hov!==H.sel&&DK.pos[H.hov];if(!t||DRW.hide)return;if(!(H.rr2C&&H.rr2C[t.id])){G=G||drwGeo(H);if(!G||G.s>86400||!drwList(H,G.sym).includes(t))return}
+  const C=H.rr2C||(H.rr2C={});let g=C[t.id];/* built once, shown again as it is until the next redraw */
+  if(!g){const x1=G.X(t.t),ye=G.Y(t.entry),ys=G.Y(t.sl),yt=G.Y(t.tp);if([x1,ye,ys,yt].some(v=>v==null))return;const o=dkOutcome(t);g=C[t.id]=document.createElementNS("http://www.w3.org/2000/svg","g");
+    g.setAttribute("class","rr2ov");g.innerHTML=rr2Extras(H,G,t,o,x1,rr2X2(G,t,o,x1),ye,ys,yt);rr2Bind(H,g)}H.svg.appendChild(H.rr2G=g)}
+function rr2Hover(H,id){if(H.drag||H.draft||H.place||id===(H.hov||null))return;H.hov=id;
+  if(id&&!H.rr2Out){H.rr2Out=e=>{const t=e.target;if(H.drag||H.draft||H.place||(t.dataset&&t.dataset.did===H.hov&&H.svg.contains(t)))return;rr2Hover(H,null)};addEventListener("pointerover",H.rr2Out,true)}
+  if(!id&&H.rr2Out){removeEventListener("pointerover",H.rr2Out,true);H.rr2Out=null}rr2Over(H,null)}
+/* ---------- the floating toolbar for a position: fill colours, exact prices and R (M28), lock, delete ---------- */
+const rr2Sw=(o,f,def)=>'<span class="mdsw">'+DT_PAL.map(c=>'<button type="button" data-rr2c="'+f+":"+c+'" aria-label="'+(c===DT_PAL[DT_PAL.length-1]?"Ink (shown light on dark charts)":"Colour "+c)+'" aria-pressed="'+((o[f]||"")===c)+'" style="background:'+u4(c)+'"></button>').join("")+'</span><button type="button" class="drwol" data-rr2c="'+f+':" aria-pressed="'+!o[f]+'">Default colour</button>';
+function rr2BarHtml(H,o){const lk=!!o.lock;
+  const F=(a,f,def,tt)=>'<span class="mdw"><button type="button" class="mdtb" data-mdt="'+a+'" title="'+tt+'" aria-label="'+tt+'" aria-expanded="'+(H.mdPop===a)+'">'+mdIco("bucket")+'<i style="background:'+(o[f]?u4(o[f]):def)+'"></i></button>'+(H.mdPop===a?'<div class="mdpal" role="dialog" aria-label="'+tt+'">'+rr2Sw(o,f,def)+'</div>':"")+'</span>';
+  return mdFtb.grip+'<b>'+(o.dir>0?"Long":"Short")+' position</b>'+F("tfill","tfc",RR2_UP,"Target fill colour")+F("sfill","sfc",RR2_DN,"Stop fill colour")+'<span class="mdsp"></span>'+drwRrHtml(o)+'<span class="mdsp"></span>'+
+    '<button type="button" class="mdtb" data-dbl aria-pressed="'+lk+'" title="'+(lk?"Unlock":"Lock: can’t be moved by accident")+'" aria-label="'+(lk?"Unlock":"Lock")+'">'+mdIco(lk?"lock":"unlock")+'</button><button type="button" class="mdtb" data-dbd title="Delete (Del)" aria-label="Delete">'+mdIco("trash")+'</button>'}
+/* the selected position's box on screen and its range (the axis highlights and the toolbar's place) */
+function rr2Range(G,o){const x1=G.X(o.t),Y=[o.tp,o.entry,o.sl].map(p=>G.Y(p));if(x1==null||Y.some(v=>v==null))return null;const x2=G.rr2&&G.rr2.id===o.id?G.rr2.x2:rr2X2(G,o,dkOutcome(o),x1),l=G.Lx(x2);
+  return{l:x1,r:x2,t:Math.min(...Y),b:Math.max(...Y),rg:{t:[o.t,o.te!=null&&o.te>o.t?o.te:(l==null?o.t:drwTL(G,Math.round(l)))],p:[Math.min(o.sl,o.tp),Math.max(o.sl,o.tp)]}}}
+/* the start and end time labels of a narrow position are set side by side instead of on top of each other */
+function rr2AxTimes(G,E,R){const a=E.t1,b=E.t2;if(!a||!b||a.style.display==="none"||b.style.display==="none")return;const x0=G.X(R.t[0]),x1=G.X(R.t[1]),hw=(Math.max(a.textContent.length,b.textContent.length)*6.9+12)/2;if(x0==null||x1==null||x1-x0>=2*hw+2)return;
+  const m=Math.max(2*hw+1,Math.min(G.W+60-2*hw-1,(x0+x1)/2));md39Sp(a,"transform","translate("+(m-hw-1)+"px,"+(G.H+4)+"px) translateX(-50%)");md39Sp(b,"transform","translate("+(m+hw+1)+"px,"+(G.H+4)+"px) translateX(-50%)")}
+/* price-axis labels for the target, the entry and the stop, in their colours; one that would sit on the chart's last-price label (the close of
+   the last bar in view) is moved just above or below it */
+function rr2AxPrices(H,G,o,E){const p=H.svg.parentNode,L=[[o.tp,rr2Tc(o)],[o.entry,RR2_N],[o.sl,rr2Sc(o)]],r=G.ts.getVisibleLogicalRange(),b=r&&G.b[Math.max(0,Math.min(G.b.length-1,Math.floor(r.to)))],yl=b?G.Y(b.close):null,near=y=>yl!=null&&yl>=0&&yl<=G.H&&Math.abs(y-yl)<18;
+  L.forEach(([v,bg],i)=>{const k="q"+(i+1),e=E[k]||(E[k]=(()=>{const n=document.createElement("div");n.className="mdax rr2ax";n.style.cssText=md39Lbl+";width:60px";n.setAttribute("aria-hidden","true");p.appendChild(n);return n})()),y=G.Y(v);
+    if(y==null||y<-1||y>G.H+1){md39Sp(e,"display","none");return}md39Tx(e,exPxFmt(v));md39Sp(e,"background",bg);md39Sp(e,"color",rr2Ink(bg));md39Sp(e,"transform","translate("+G.W+"px,"+Math.max(0,Math.min(G.H-18,near(y)?(y<yl?yl-27:yl+9):y-9))+"px)");md39Sp(e,"display","block")})}
+/* END MARKET DESK RR2 */
 /* ---------------- tools, selection, dragging ---------------- */
 function drwTool(H,t){if(t&&!DT[t])t="";H.tool=t||"";H.draft=null;H.phase=0;if(t){for(const g of DT_GRP)if(g.indexOf(t)>=0&&g.length>1){DRW.grp[g[0]]=t;drwSave()}}if(H.a.onTool)H.a.onTool(H.tool);drwRail(H);drwHint(H);drwRender(H,true)}
 function drwHint(H){const el=H.hint;if(!el)return;const t=H.tool;if(!t){el.hidden=true;return}el.hidden=false;
@@ -2684,7 +2754,8 @@ function drwMove(H,e){const G=(H.draft||H.drag||H.place)&&drwGeo(H);if(!G)return
     else{const q=drwPt(H,G,x,y);if(!q)return;d.t2=q.t;d.p2=q.p}drwRender(H);return}
   const g=H.drag;if(!g)return;if(!g.moved&&Math.hypot(x-g.x0,y-g.y0)<4)return;/* MARKET DESK M28: no move before 4 px */if(g.clone)mdCloneStart(H,g);/* MARKET DESK CI4 */const d=g.d,c=g.c,s=d.sym,p=G.P(y);if(p==null)return;g.moved=true;
   if(dkIsPos(d)){if(g.k==="tp"||g.k==="sl"){const tk=Math.pow(10,-G.dec),q=drwPt(H,G,x,y,false,10),v=q?q.p:p,sg=g.k==="tp"?1:-1;d[g.k]=dkRd(s,(v-d.entry)*sg*d.dir>=tk?v:d.entry+sg*d.dir*tk)}
-    else{const dp=p-g.p0;d.entry=dkRd(s,c.entry+dp);d.sl=dkRd(s,c.sl+dp);d.tp=dkRd(s,c.tp+dp);if(g.k==="move"){const l=G.Lx(x);if(l!=null&&g.l0!=null){d.t=drwTL(G,Math.round(drwL(G,c.t)+l-g.l0));const k=drwBarAt(G,d.t);if(!k){const b=G.b;d.t=b[Math.max(0,Math.min(b.length-1,Math.round(drwL(G,d.t))))].time}d.week=dkWeekOf(d.t)}}}
+    else if(g.k==="en")rr2Entry(H,G,g,d,c,x,y,p);else if(g.k==="te")rr2Width(G,g,d,c,x);/* MARKET DESK RR2 */
+    else{const dp=p-g.p0;d.entry=dkRd(s,c.entry+dp);d.sl=dkRd(s,c.sl+dp);d.tp=dkRd(s,c.tp+dp);if(g.k==="move")rr2Time(G,g,d,c,x)}
     if(H.a.onPosEdit)H.a.onPosEdit(d)}
   else if(g.k==="move"){const dp=p-g.p0,l=G.Lx(x),dl=l!=null&&g.l0!=null?l-g.l0:0,sh=t=>drwTL(G,drwL(G,t)+(DRW.mag?Math.round(dl):dl));
     if(d.type==="hline")d.p=dkRd(s,c.p+dp);else if(d.type==="vline")d.t1=sh(c.t1);else{d.t1=sh(c.t1);d.p1=dkRd(s,c.p1+dp);if(c.t2!=null){d.t2=sh(c.t2);d.p2=dkRd(s,c.p2+dp)}}}
@@ -2693,9 +2764,9 @@ function drwMove(H,e){const G=(H.draft||H.drag||H.place)&&drwGeo(H);if(!G)return
   else{const q=drwPt(H,G,x,y);if(!q)return;if(g.k==="a"){d.t1=q.t;d.p1=q.p}else if(g.k==="b"){d.t2=q.t;d.p2=q.p}else if(g.k==="c"){d.t1=q.t;d.p2=q.p}else if(g.k==="d"){d.t2=q.t;d.p1=q.p}else if(g.k==="et1")d.t1=q.t;else if(g.k==="et2")d.t2=q.t;else if(g.k==="ep1")d.p1=q.p;else if(g.k==="ep2")d.p2=q.p/* MARKET DESK CI4 */}
   DRW.ver++;drwRender(H)}
 function drwUp(H,e){if(H.pm){const ev=H.pm;H.pm=null;cancelAnimationFrame(H.raf);H.raf=0;drwMove(H,ev)}/* MARKET DESK M28 */
-  if(H.place){const P=H.place,d=DK.pos[P.id];H.place=null;H.a.lock(false);if(d&&P.moved){d.res=null;dkPut(d);dkKeepRes(d)}drwBar(H);drwRender(H,true);exBpLive();return}
+  if(H.place){const P=H.place,d=DK.pos[P.id];H.place=null;H.a.lock(false);if(d&&P.moved){d.res=null;dkPut(d);dkKeepRes(d)}if(H.bar&&!H.mdPos)H.bar.style.left="";/* MARKET DESK RR2 */drwBar(H);drwRender(H,true);exBpLive();return}
   if(H.draft&&H.down){H.down=false;const G=drwGeo(H);if(!G)return;const [x,y]=drwLocal(H,e);if(Math.hypot(x-H.dx,y-H.dy)>5)drwFinish(H,G,x,y);return}
-  const g=H.drag;if(!g)return;H.drag=null;H.a.lock(false);if(!g.moved){DK.hist.pop();return}const d=g.d;if(dkIsPos(d)){d.res=null;dkPut(d);dkKeepRes(d)}else dkPut(d);if(H.a.onPosEdit&&dkIsPos(d))H.a.onPosEdit(d,true);if(dkIsPos(d))drwBar(H);drwRender(H,true)}
+  const g=H.drag;if(!g)return;H.drag=null;H.a.lock(false);if(!g.moved){DK.hist.pop();return}const d=g.d;if(dkIsPos(d)&&g.k!=="te"){d.res=null;dkPut(d);dkKeepRes(d)}else dkPut(d);if(H.a.onPosEdit&&dkIsPos(d))H.a.onPosEdit(d,true);if(dkIsPos(d))drwBar(H);drwRender(H,true)}
 function drwDelete(H){const o=dkFind(H.sel);if(!o)return;dkSnap(o.id);dkDrop(o);drwSel(H,null);if(dkIsPos(o))exBpLive();H.a.toast((dkIsPos(o)?"Position":"Drawing")+" deleted",true)}
 function drwEsc(H){if(H.draft){H.draft=null;H.phase=0;H.down=false;H.a.lock(false)}if(H.place){H.place=null;H.a.lock(false)}if(H.tool)drwTool(H,"");else if(H.sel)drwSel(H,null);drwRender(H,true)}
 /* clear all drawings on this asset (positions are journal trades and stay); one undo brings them all back */
@@ -2718,7 +2789,7 @@ function drwRail(H){const el=H.rail;if(!el)return;const ex=el.classList.contains
 function drwRailClick(H,e){const b=e.target.closest("button");if(!b)return;e.stopPropagation();const g=b.dataset.drg;if(g){H.fly=H.fly===g?"":g;drwRail(H);return}const k=b.dataset.dr;if(!k)return;H.fly="";
   if(k==="cursor"){drwEsc(H);drwTool(H,"");return}if(k==="magnet"){DRW.mag=!DRW.mag;drwSave();drwAll();return}if(k==="hide"){DRW.hide=!DRW.hide;drwSave();if(DRW.hide)drwSel(H,null);drwAll();return}
   if(k==="undo"){dkUndo();return}if(k==="del"){drwDelete(H);return}if(k==="clear"){drwAskClear(H);return}drwTool(H,H.tool===k?"":k)}
-function drwBar(H){const el=H.bar;if(!el)return;const o=H.sel&&dkFind(H.sel);if(!o||H.opFor!==o.id){H.opOpen=false;H.opFor=o&&o.id}if(!o||DRW.hide){el.hidden=true;el.innerHTML="";mdBarOff(H,el);return}el.hidden=false;const pos=dkIsPos(o);if(H.id==="ex"&&!pos){mdBarOn(H,el,o);return}mdBarOff(H,el);/* MARKET DESK CI4 */
+function drwBar(H){const el=H.bar;if(!el)return;const o=H.sel&&dkFind(H.sel);if(!o||H.opFor!==o.id){H.opOpen=false;H.opFor=o&&o.id}if(!o||DRW.hide){el.hidden=true;el.innerHTML="";mdBarOff(H,el);return}el.hidden=false;const pos=dkIsPos(o);if(H.id==="ex"){mdBarOn(H,el,o);return}mdBarOff(H,el);/* MARKET DESK CI4 */
   el.innerHTML=(pos?'<b>'+(o.dir>0?"Long":"Short")+' position</b>'+drwRrHtml(o):'<b>'+esc(DT[o.type]?DT[o.type][0]:"Drawing")+'</b><span class="dsw">'+DT_PAL.map(c=>'<button type="button" data-dbc="'+c+'" aria-label="'+(c==="#131722"?"Ink (shown light on dark charts)":"Colour "+c)+'" aria-pressed="'+((o.color||DT_COL[o.type])===c)+'" style="background:'+u4(c)+'"></button>').join("")+'</span>'+
     '<input data-dbt value="'+esc(o.text||"")+'" placeholder="'+(o.type==="text"?"Text":"Label")+'" aria-label="'+(o.type==="text"?"Text":"Label")+'">'+
     (o.type==="fib"?'<button type="button" class="btn sm'+(o.f705?" on":"")+'" data-dbf="f705" title="Add the 0.705 level">0.705</button><button type="button" class="btn sm'+(o.fext?" on":"")+'" data-dbf="fext" title="Add extensions −0.27, −0.62, −1">Extensions</button>':"")+
@@ -6457,14 +6528,14 @@ function mdRectHd(H,d,on,x1,y1,x2,y2,c){if(!on)return"";const mn=Math.min(Math.a
   for(const [k,x,y,cur] of [["et1",x1,my,"ew-resize"],["et2",x2,my,"ew-resize"],["ep1",mx,y1,"ns-resize"],["ep2",mx,y2,"ns-resize"]])s+=mdHit(d,k,x,y,cur,rr)+'<rect class="mdh" x="'+(x-4.5)+'" y="'+(y-4.5)+'" width="9" height="9" rx="2.5" '+md39Hh+'/>';
   H.mdHd=(H.mdHd||"")+s;return""}
 /* ---------- the time / price range of a drawing, its box on screen, and whether it is drawn at all ---------- */
-function md39Range(o){const t=[],p=[];
+function md39Range(o){const t=[],p=[];if(dkIsPos(o))return{t:[o.t,o.t],p:[Math.min(o.sl,o.tp),Math.max(o.sl,o.tp)]};
   switch(o.type){case"hline":p.push(o.p);break;case"vline":t.push(o.t1);break;case"hray":case"text":t.push(o.t1);p.push(o.p1);break;
     case"channel":t.push(o.t1,o.t2);p.push(o.p1,o.p2,o.p1+(o.off||0),o.p2+(o.off||0));break;default:t.push(o.t1,o.t2);p.push(o.p1,o.p2)}
   const f=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?[Math.min(...a),Math.max(...a)]:null};return{t:f(t),p:f(p)}}
-function md39Box(G,o){const r=md39Range(o);let l=0,rr=G.W,t=0,b=G.H;
+function md39Box(G,o){if(dkIsPos(o))return rr2Range(G,o);/* MARKET DESK RR2 */const r=md39Range(o);let l=0,rr=G.W,t=0,b=G.H;
   if(r.t){const a=G.X(r.t[0]),c=G.X(r.t[1]);if(a==null||c==null)return null;l=a;rr=c}
   if(r.p){const a=G.Y(r.p[1]),c=G.Y(r.p[0]);if(a==null||c==null)return null;t=a;b=c}return{l,r:rr,t,b,rg:r}}
-function md39Shown(o){if(!o||o.hid||DRW.hide)return false;if(Array.isArray(o.tfs)&&o.tfs.length&&o.tfs.indexOf(EX.tf)<0)return false;return true}
+function md39Shown(o){if(!o||o.hid||DRW.hide)return false;if(dkIsPos(o)&&typeof EXLAY!=="undefined"&&!EXLAY.pos)return false;/* MARKET DESK RR2 */if(Array.isArray(o.tfs)&&o.tfs.length&&o.tfs.indexOf(EX.tf)<0)return false;return true}
 /* ---------- axis highlights: DOM over the two LWC axes, inline styles only, made on the first selection ---------- */
 /* everything sits at left 0 / top 0 and is moved (and, for the bands, stretched) by transform alone, so a drag never writes a layout property */
 const md39Lbl="position:absolute;left:0;top:0;display:none;z-index:6;pointer-events:none;box-sizing:border-box;height:18px;line-height:18px;padding:0 5px;border-radius:3px;font-size:11.5px;white-space:nowrap;background:var(--accf);color:var(--onacc);font-variant-numeric:tabular-nums";
@@ -6477,8 +6548,8 @@ function md39Sp(e,k,v){const c=e.__s||(e.__s={});if(c[k]!==v){c[k]=v;e.style[k]=
 function md39Tx(e,v){if(e.__t!==v){e.__t=v;const n=e.firstChild;if(n)n.nodeValue=v;else e.textContent=v}}
 function md39AxHide(H){H.mdAx=false;const E=H.mdAxE;if(E)for(const k in E)md39Sp(E[k],"display","none")}
 function md39Date(t,intra){const d=new Date(t*1000),p=n=>String(n).padStart(2,"0");return WD[d.getUTCDay()]+" "+p(d.getUTCDate())+" "+MON[d.getUTCMonth()]+" '"+p(d.getUTCFullYear()%100)+(intra?" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()):"")}
-function mdAx(H,G){if(H.id!=="ex")return;const o=G&&H.sel&&DK.drw[H.sel];
-  if(!o||!md39Shown(o)||(EX.rp&&G.b.length&&(md39Range(o).t||[0])[0]>G.b[G.b.length-1].time)||(EX.box&&EX.box.closest&&EX.box.closest(".exw2.focus"))){md39AxHide(H);if(H.mdSel&&H.bar&&o)H.bar.hidden=true;return}
+function mdAx(H,G){if(H.id!=="ex")return;const o=G&&H.sel&&(DK.drw[H.sel]||DK.pos[H.sel]);
+  if(!o||(dkIsPos(o)&&G.s>86400)||!md39Shown(o)||(EX.rp&&G.b.length&&(md39Range(o).t||[0])[0]>G.b[G.b.length-1].time)||(EX.box&&EX.box.closest&&EX.box.closest(".exw2.focus"))){md39AxHide(H);if(H.mdSel&&H.bar&&o)H.bar.hidden=true;return}
   if(H.mdSel&&H.bar&&H.bar.hidden)H.bar.hidden=false;const E=md39AxEls(H),B=md39Box(G,o);if(!B){md39AxHide(H);return}H.mdAx=true;const R=B.rg,W=G.W,Hh=G.H,intra=G.s<86400,AW=60;
   const tb=E.tb,pb=E.pb,show=(e,v)=>md39Sp(e,"display",v?"block":"none");
   if(R.t&&!(B.r<0||B.l>W)){const a=Math.max(0,B.l),b=Math.min(W,B.r);md39Sp(tb,"transform","translate("+a+"px,"+Hh+"px) scaleX("+Math.max(2,b-a)+")");show(tb,true);
@@ -6486,14 +6557,14 @@ function mdAx(H,G){if(H.id!=="ex")return;const o=G&&H.sel&&DK.drw[H.sel];
     lab(E.t1,R.t[0],G.X(R.t[0]));if(R.t[1]!==R.t[0])lab(E.t2,R.t[1],G.X(R.t[1]));else show(E.t2,false)}else{show(tb,false);show(E.t1,false);show(E.t2,false)}
   if(R.p&&!(B.b<0||B.t>Hh)){const a=Math.max(0,B.t),b=Math.min(Hh,B.b);md39Sp(pb,"transform","translate("+W+"px,"+a+"px) scaleY("+Math.max(2,b-a)+")");show(pb,true);
     const lab=(e,p,y)=>{if(y<-1||y>Hh+1){show(e,false);return}md39Tx(e,exPxFmt(p));md39Sp(e,"transform","translate("+W+"px,"+Math.max(0,Math.min(Hh-18,y-9))+"px)");show(e,true)};
-    lab(E.p1,R.p[1],G.Y(R.p[1]));if(R.p[1]!==R.p[0])lab(E.p2,R.p[0],G.Y(R.p[0]));else show(E.p2,false)}else{show(pb,false);show(E.p1,false);show(E.p2,false)}}
+    if(dkIsPos(o)){show(E.p1,false);show(E.p2,false);rr2AxPrices(H,G,o,E);rr2AxTimes(G,E,R)}else{for(const k of ["q1","q2","q3"])if(E[k])show(E[k],false);lab(E.p1,R.p[1],G.Y(R.p[1]));if(R.p[1]!==R.p[0])lab(E.p2,R.p[0],G.Y(R.p[0]));else show(E.p2,false)}}else{show(pb,false);show(E.p1,false);show(E.p2,false);for(const k of ["q1","q2","q3"])if(E[k])show(E[k],false)}}
 /* ---------- the floating toolbar (it is the engine's own selection bar element, switched to the .mdftb look for non-position drawings on the Chart tab) ---------- */
 const md39Sw=(lw,ls)=>'<svg viewBox="0 0 22 16" width="22" height="16" fill="none" stroke="currentColor" stroke-width="'+lw+'"'+(ls===1?' stroke-dasharray="5 3"':ls===2?' stroke-dasharray="1.2 3.2" stroke-linecap="round"':"")+' aria-hidden="true"><path d="M2 8h18"/></svg>';
 function md39Pal(o,k){const cur=(o.color||DT_COL[o.type]||DT_COL.rect).toLowerCase(),lp=Math.round(drwLo(o)*100),fp=Math.round(drwFo(o)*100),t=o.type;
   const row=(kk,lab,v,min)=>'<label class="drwor"><b>'+lab+'</b><input type="range" min="'+min+'" max="100" step="1" value="'+v+'" data-dbr="'+kk+'" aria-label="'+lab+' opacity"><i data-dbv="'+kk+'">'+v+'%</i></label>';
   return'<div class="mdpal" role="dialog" aria-label="'+(k==="line"?"Line colour":"Fill colour")+'">'+(k==="fill"?md39FcSw(o,"data-ci4fc",(o.fc||"").toLowerCase()):'<span class="mdsw">'+DT_PAL.map(c=>'<button type="button" data-dbc="'+c+'" aria-label="'+(c===DT_PAL[DT_PAL.length-1]?"Ink (shown light on dark charts)":"Colour "+c)+'" aria-pressed="'+(cur===c)+'" style="background:'+u4(c)+'"></button>').join("")+'</span>')+
     (k==="line"?drwOpHtml(o):row("fo",t==="text"?"Box":"Fill",fp,0))+'</div>'}
-function md39BarHtml(H,o){const pos=H.mdPop,col=u4(o.color||DT_COL[o.type]||DT_COL.rect),lk=!!o.lock,fill=MD39_FILL(o.type),txt=o.txt!=null?o.txt:(o.text||"");
+function md39BarHtml(H,o){if(dkIsPos(o))return rr2BarHtml(H,o);/* MARKET DESK RR2 */const pos=H.mdPop,col=u4(o.color||DT_COL[o.type]||DT_COL.rect),lk=!!o.lock,fill=MD39_FILL(o.type),txt=o.txt!=null?o.txt:(o.text||"");
   const B=(a,ic,tt,extra)=>'<button type="button" class="mdtb" data-mdt="'+a+'" title="'+tt+'" aria-label="'+tt+'"'+(extra&&extra.pressed!=null?' aria-pressed="'+extra.pressed+'"':"")+(extra&&extra.exp!=null?' aria-expanded="'+extra.exp+'"':"")+'>'+ic+((extra&&extra.sw)?'<i style="background:'+extra.sw+'"></i>':"")+((extra&&extra.lab)||"")+'</button>';
   const W=(a,btn,pop)=>'<span class="mdw">'+btn+(H.mdPop===a?pop:"")+'</span>';
   let h=mdFtb.grip+B("tpl",mdIco("template"),"Template")+
@@ -6507,15 +6578,15 @@ function md39BarHtml(H,o){const pos=H.mdPop,col=u4(o.color||DT_COL[o.type]||DT_C
     (o.type==="rect"?wzBarHtml(H,o):"")+
     B("lock",mdIco(lk?"lock":"unlock"),lk?"Unlock":"Lock: can’t be moved by accident",{on:lk,pressed:lk})+B("del",mdIco("trash"),"Delete (Del)")+B("more",mdIco("more"),"More");
   return h}
-function mdBarOn(H,el,o){el.classList.add("mdftb");el.setAttribute("role","toolbar");el.setAttribute("aria-label","Drawing toolbar");el.style.right="auto";
+function mdBarOn(H,el,o){el.classList.add("mdftb");el.classList.toggle("rr2tb",!!dkIsPos(o));el.setAttribute("role","toolbar");el.setAttribute("aria-label","Drawing toolbar");el.style.right="auto";
   const fresh=H.mdSel!==o.id;if(fresh){H.mdSel=o.id;H.mdPos=null;H.mdPop="";H.mdTx=false;H.opOpen=false;H.wzOpen=false}if(!H.mdInit){H.mdInit=1;md39BarWire(H,el)}md39Guard(H,true);
   el.innerHTML=md39BarHtml(H,o);const gr=el.querySelector(".mdgrip");if(gr)mdFtb.drag(gr,el,{bounds:H.svg.parentNode,onEnd:(x,y)=>{H.mdPos={x,y}}});
   if(fresh||!H.mdPos&&!el.style.left)md39Place(H,el,o);else if(H.mdPos){el.style.left=H.mdPos.x+"px";el.style.top=H.mdPos.y+"px"}
   if(H.mdTxFocus){H.mdTxFocus=false;const i=el.querySelector("[data-mdtx]");if(i){i.focus();i.select()}}}
-function mdBarOff(H,el){if(el.classList.contains("mdftb")){el.classList.remove("mdftb");el.removeAttribute("role");el.removeAttribute("aria-label");el.style.left="";el.style.right="";el.style.top=""}
+function mdBarOff(H,el){if(el.classList.contains("mdftb")){el.classList.remove("mdftb","rr2tb");el.removeAttribute("role");el.removeAttribute("aria-label");el.style.left="";el.style.right="";el.style.top=""}
   if(H.mdSel||H.mdAx){H.mdSel=null;H.mdPop="";H.mdTx=false;md39Guard(H,false);md39AxHide(H)}}
 function md39Place(H,el,o){const G=drwGeo(H),bx=H.svg.parentNode,BW=bx.clientWidth||H.w+60,BH=bx.clientHeight||H.h+28,w=el.offsetWidth||430,h=el.offsetHeight||36;let x=(BW-60-w)/2,y=10;
-  const B=G&&md39Box(G,o);if(B){x=(B.l+B.r)/2-w/2;y=B.t-h-12;if(y<8)y=B.b+12}
+  const B=G&&md39Box(G,o),gap=dkIsPos(o)?36:12;/* MARKET DESK RR2: clear of the target and stop labels */if(B){x=(B.l+B.r)/2-w/2;y=B.t-h-gap;if(y<8)y=B.b+gap}
   x=Math.max(8,Math.min(BW-60-w-8,x));y=Math.max(8,Math.min(BH-28-h-8,y));el.style.left=x+"px";el.style.top=y+"px"}
 /* the guard exists only while a drawing is selected: Delete / Backspace with a menu or a popover open only close it; a click outside closes the popover */
 function md39Guard(H,on){if(on===!!H.mdG)return;H.mdG=on;const m=on?"addEventListener":"removeEventListener";window[m]("keydown",md39Key,true);window[m]("pointerdown",md39Down,true)}
@@ -6605,7 +6676,9 @@ function mdBarEvt(H,o,e,b){const t=e.target;
   if(t&&t.matches&&t.matches("[data-mdtx]")){if(e.type==="change"){const v=t.value,cur=o.txt!=null?o.txt:(o.text||"");if(v!==cur)drwPatch(H,o.id,x=>{x.txt=v},"Text changed");else{H.mdTx=false;drwBar(H)}}return true}
   if(e.type==="input"&&t&&t.matches&&t.matches("[data-dbr]")){const k=t.dataset.dbr,iv=H.bar.querySelectorAll('[data-dbv="'+k+'"]');iv.forEach(x=>x.textContent=t.value+"%");return false}
   if(e.type==="click"&&b&&b.dataset.ci4fc!=null&&b.hasAttribute("data-ci4fc")){e.stopPropagation();const v=b.dataset.ci4fc;if(v!==(o.fc||""))drwPatch(H,o.id,x=>{if(v)x.fc=v;else delete x.fc},v?"Fill colour":"Fill follows the line colour");else drwBar(H);return true}
+  if(e.type==="click"&&b&&b.dataset.rr2c){e.stopPropagation();const [f,v]=b.dataset.rr2c.split(":");H.mdPop="";if(v!==(o[f]||""))drwPatch(H,o.id,x=>{if(v)x[f]=v;else delete x[f]},(f==="tfc"?"Target":"Stop")+" colour");else drwBar(H);return true}/* MARKET DESK RR2 */
   if(e.type!=="click"||!b||!b.dataset.mdt)return false;const a=b.dataset.mdt;e.stopPropagation();
+  if(a==="tfill"||a==="sfill"){H.mdPop=H.mdPop===a?"":a;drwBar(H);return true}
   if(a!=="line"&&a!=="fill"&&H.mdPop)H.mdPop="";
   if(a==="line"||a==="fill"){H.mdPop=H.mdPop===a?"":a;H.wzOpen=false;drwBar(H);return true}
   if(a==="txt"){if(o.type!=="text"){H.mdTx=!H.mdTx;H.mdTxFocus=H.mdTx}drwBar(H);return true}

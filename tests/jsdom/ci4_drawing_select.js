@@ -110,7 +110,7 @@ const ctx=(P,id,x,y)=>P.ev("MDX.drawingMenu({clientX:"+(x||300)+",clientY:"+(y||
     sel(P,null);P.w.__x={ctrlKey:true};drag(P,'rect.fill[data-k="move"]',80,260,160,240,{ctrlKey:true});ok(P.ev("DRW.hosts.ex.sel")==="a"&&P.ev("!DRW.hosts.ex.drag"),"H23b ctrl-click (a right-click on a Mac) too");
     /* other types keep their own handles, now with a 12 px grab area */
     sel(P,"b");ok(svqa(P,'circle.pt[data-k]').filter(e=>e.getAttribute("r")==="12").length===2&&svqa(P,"circle.pt").length===4,"H24 a trend line keeps its two handles (a, b) and gains a 12 px grab circle on each");
-    sel(P,"q1");ok(svqa(P,'circle.pt[r="12"]').length===3&&svqa(P,".mdh").length===0,"H25 a position is as before (3 handles, one 12 px circle each, nothing new)");
+    sel(P,"q1");ok(svqa(P,'circle.pt[r="12"]').length===4&&svqa(P,".mdh").length===0,"H25 a position has its own four handles (RR2), none of the rectangle's");
     ok(!P.errs.length,"H26 no page errors",P.errs);P.close()}
   /* ---------- A axis highlights ---------- */
   {const P=await world(),ax=()=>P.$$(".mdax"),vis=e=>e.style.display!=="none";
@@ -133,7 +133,7 @@ const ctx=(P,id,x,y)=>P.ev("MDX.drawingMenu({clientX:"+(x||300)+",clientY:"+(y||
     P.ev("delete DK.drw.a.tfs;DK.drw.a.t1=__T.bars[199].time+3600;DK.drw.a.t2=__T.bars[199].time+7200;EX.rp={t:__T.bars[100].time};DRW.ver++;drwRender(DRW.hosts.ex,true)");ok(!vis(P.$$(".mdaxt")[0]),"A14 Replay on and the drawing is after the replay candle: hidden");
     P.ev("EX.rp=null;DK.drw.a.t1=__T.bars[100].time;DK.drw.a.t2=__T.bars[120].time;DRW.ver++;drwRender(DRW.hosts.ex,true)");
     P.ev("DRW.hide=true;drwRender(DRW.hosts.ex,true)");ok(!vis(P.$$(".mdaxt")[0]),"A15 'hide all drawings' hides the highlight");P.ev("DRW.hide=false;drwRender(DRW.hosts.ex,true)");
-    sel(P,"q1");ok(P.$$(".mdax").every(x=>!vis(x)),"A16 a position gets no axis highlight");
+    sel(P,"q1");ok(P.$$(".rr2ax").filter(vis).length===3&&vis(P.$$(".mdaxt")[0])&&vis(P.$$(".mdaxp")[0]),"A16 a position lights both axes, with a price label for target, entry and stop (RR2)");
     ok(!P.errs.length,"A17 no page errors",P.errs);P.close()}
   /* ---------- T toolbar ---------- */
   {const P=await world();sel(P,"a");const B=bar(P);
@@ -208,8 +208,8 @@ const ctx=(P,id,x,y)=>P.ev("MDX.drawingMenu({clientX:"+(x||300)+",clientY:"+(y||
     kd(P,{key:"Escape"},ti2);ok(P.ev("DRW.hosts.ex.sel")==="a"&&!bar(P).querySelector("[data-mdtx]"),"T38b Esc in the text input closes it, the drawing stays");
     P.d.body.dispatchEvent(new P.w.Event("pointerdown",{bubbles:true}));await clickEl(P,btn(P,"line"));P.d.body.dispatchEvent(new P.w.Event("pointerdown",{bubbles:true}));ok(!bar(P).querySelector(".mdpal"),"T39 a click outside closes the popover");
     sel(P,"a");kd(P,{key:"Delete",code:"Delete"});ok(!O(P,"a"),"T40 Delete with nothing open still removes the selected drawing (as before)");await undo(P);
-    /* positions keep the M28 bar */
-    sel(P,"q1");const pb=bar(P);ok(!pb.classList.contains("mdftb")&&pb.querySelector("[data-drr]")&&pb.querySelector("[data-drq]")&&pb.querySelector("[data-dbl]")&&pb.querySelector("[data-dbd]")&&pb.style.left==="","T41 a position keeps its M28 bar (entry / stop / target, 1R-3R, lock, delete) and no toolbar styling");
+    /* RR2: positions use the floating toolbar, with M28's price boxes, R buttons, lock and delete */
+    sel(P,"q1");const pb=bar(P);ok(pb.classList.contains("mdftb")&&pb.classList.contains("rr2tb")&&pb.querySelector("[data-drr]")&&pb.querySelector("[data-drq]")&&pb.querySelector("[data-dbl]")&&pb.querySelector("[data-dbd]"),"T41 a position's floating toolbar keeps entry / stop / target, 1R-3R, lock and delete (RR2)");
     sel(P,"a");ok(bar(P).classList.contains("mdftb"),"T42 and back to a drawing: the toolbar again");sel(P,null);ok(!bar(P).classList.contains("mdftb")&&bar(P).hidden,"T43 nothing selected: the bar is hidden and unstyled");
     ok(!P.errs.length,"T44 no page errors",P.errs);P.close()}
   async function step2(P,id){/* the fib chips patch with the engine's own undo step */const h=hist(P);const b=bar(P).querySelector('[data-dbf="f705"]');await clickEl(P,b);ok(O(P,id).f705===true&&hist(P)===h+1,"T29b the 0.705 chip toggles f705, one undo step");await undo(P)}
@@ -332,7 +332,8 @@ const ctx=(P,id,x,y)=>P.ev("MDX.drawingMenu({clientX:"+(x||300)+",clientY:"+(y||
     for(const extra of [{lo:0.5,fo:0.3},{lw:3,ls:1,txt:"t"},{lo:0.5,fo:0.3,lock:true}]){const a=sv(PB,"d8",extra),b=sv(PC,"d8",extra);if(extra.lock)ok(a===b,"U4 locked rectangle selected: identical to the CI1 build (no handles either way)");else ok(rm(a)===rm(b),"U4 rectangle with "+JSON.stringify(extra)+" selected: only the handles differ",[rm(a).length,rm(b).length])}
     for(const x of [{lo:0.5,fo:0.3},{lo:0.5,lock:true},{lw:2,ls:2,txt:"zz"},{hid:false},{z:3}]){const a=sv(PB,null,x),b=sv(PC,null,x);ok(a===b,"U5 unselected with "+JSON.stringify(x)+": identical to the CI1 build")}
     for(const P of [PB,PC])P.ev("(function(){const H=__T.H;__ids.forEach(o=>dkDrop(o));__ids=[];dkPut({id:'p1',sym:'EURUSD',dir:1,t:__T.bars[150].time,entry:1.0950,sl:1.0930,tp:1.0990,week:'2026-12-07'});dkPut({id:'p2',sym:'EURUSD',dir:-1,t:__T.bars[160].time,entry:1.0980,sl:1.1000,tp:1.0940,week:'2026-12-07'});H.sel='p1';drwRender(H,true)})()");
-    {const a=PB.ev("__T.H.svg.innerHTML"),b=PC.ev("__T.H.svg.innerHTML");ok(a.length>500&&a===b,"U6 long and short position (one selected): SVG byte-identical",[a.length,b.length])}
+    for(const P of [PB,PC])P.ev("__T.H.sel=null;drwRender(__T.H,true)");
+    {const a=PB.ev("__T.H.svg.innerHTML"),b=PC.ev("__T.H.svg.innerHTML");ok(a.length>500&&a===b,"U6 long and short position, neither selected: SVG byte-identical (RR2 changes a selected or hovered one)",[a.length,b.length])}
     ok(!PC.errs.length&&!PB.errs.length,"U7 no page errors");PB.close();PC.close()}
   /* ---------- R persistence ---------- */
   {const P=await world();sel(P,"a");
