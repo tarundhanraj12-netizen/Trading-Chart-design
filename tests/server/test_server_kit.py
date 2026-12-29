@@ -1,6 +1,7 @@
 """Tests for the cloud server kit (server/): addresses and Caddyfile, the app's login, the health check's rules,
 and the Mac-to-server copy check. Standard library only:  python3 -m unittest discover -s tests/server -v"""
-import importlib.util, json, os, shutil, sqlite3, sys, tempfile, threading, time, unittest, urllib.error, urllib.parse, urllib.request
+import importlib.util, json, os, shutil, sqlite3, subprocess, sys, tempfile, textwrap, threading, time, unittest
+import urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -283,6 +284,84 @@ class CopyCheck(unittest.TestCase):
         self.assertEqual(s["liveData"], "~/TradingCharts/live")
         self.assertEqual(s["assets"], ["EURUSD"])
         self.assertEqual(len(json.load(open(p))), 5)
+
+
+@unittest.skipUnless(shutil.which("rsync"), "needs rsync")
+class CopyFromMac(unittest.TestCase):
+    """server/copy-from-mac.sh end to end with a throwaway HOME: ssh, scp, sqlite3 and the upload are stand-ins."""
+
+    STUBS = {
+        "ssh": """
+            cmd = A[-1]
+            if "verify_copy.py" in cmd:
+                sys.stdout.write(open(os.environ["VERIFY"]).read())
+            elif "mktemp" in cmd:
+                print(os.environ["INCOMING"])
+            elif "install-copy" in cmd:
+                r = os.environ["INCOMING"]
+                sys.exit(subprocess.call([sys.executable, os.environ["VERIFY"], "check", r + "/home", r + "/manifest.json"]))
+        """,
+        "scp": "shutil.copy(A[-2], os.environ['INCOMING'] + '/manifest.json')",
+        "rsync": """
+            if ":" in A[-1]:
+                shutil.copytree(A[-2], os.environ["INCOMING"] + "/home")
+            else:
+                os.execv(os.environ["RSYNC"], ["rsync"] + A)
+        """,
+        "sqlite3": "shutil.copy(A[0], A[1].split(\"'\")[1])",
+    }
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.home, self.stub, self.incoming = (os.path.join(self.d, n) for n in ("home", "stub", "incoming"))
+        for d in (self.stub, self.incoming):
+            os.makedirs(d)
+        for name, body in self.STUBS.items():
+            p = os.path.join(self.stub, name)
+            with open(p, "w") as f:
+                f.write("#!%s\nimport os, shutil, subprocess, sys\nA = sys.argv[1:]\n" % sys.executable + textwrap.dedent(body))
+            os.chmod(p, 0o755)
+        self.files = ["Market Desk/data/journal-data.json", "Market Desk/data/ctrader-imported.json",
+                      "TradingCharts/forexfactory_calendar_ET.csv", "TradingCharts/earnings_calendar_ET.csv",
+                      "TradingCharts/monitor/zones.json", "TradingCharts/monitor/weekplan.json",
+                      "TradingCharts/monitor/state.json", "TradingCharts/monitor/alerts.jsonl", "SFP Journal/studies/board.json"]
+        self.history = ["TradingCharts/data_live/NQ_15m_ET.csv", "TradingCharts/history/forex.db"]
+        for rel in self.files + self.history:
+            p = os.path.join(self.home, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w") as f:
+                f.write("" if rel.endswith(".db") else "{}\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def copy(self, *args):
+        env = {"HOME": self.home, "PATH": self.stub + ":/usr/bin:/bin", "INCOMING": self.incoming,
+               "RSYNC": shutil.which("rsync"), "VERIFY": os.path.join(ROOT, "server", "lib", "verify_copy.py")}
+        r = subprocess.run(["bash", os.path.join(ROOT, "server", "copy-from-mac.sh"), "root@203.0.113.7"] + list(args),
+                           env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
+
+    def sent(self):
+        root = os.path.join(self.incoming, "home")
+        return sorted(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for d, _, fs in os.walk(root) for f in fs)
+
+    def test_everything_by_default(self):
+        out = self.copy()
+        self.assertEqual(self.sent(), sorted(self.files + self.history))
+        self.assertIn("all identical", out)
+
+    def test_no_history_sends_only_your_files_and_still_checks_them(self):
+        out = self.copy("--no-history")
+        self.assertEqual(self.sent(), sorted(self.files))
+        self.assertIn("skipped: --no-history", out)
+        self.assertIn("%d files, all identical" % len(self.files), out)
+
+    def test_no_history_dry_run_sends_nothing(self):
+        out = self.copy("--dry-run", "--no-history")
+        self.assertEqual(os.listdir(self.incoming), [])
+        self.assertIn("%d files" % len(self.files), out)
 
 
 class Units(unittest.TestCase):

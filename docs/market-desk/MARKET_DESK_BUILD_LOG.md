@@ -1457,3 +1457,17 @@ Node 22.24.0 (checksum verified), jsdom, puppeteer-core and Lightweight Charts 4
 **After review (same day):** a width drag no longer resets or recomputes the stored result; the centre box's PnL now comes from `dkOutcome`'s R (the loaded candles' last close), so it agrees with the outcome tag; a `te` not after `t` is ignored; with the entry handle a sideways move leaves the price alone and the magnet snaps only on a mostly vertical move; the dark swatch is named "Ink"; a price-axis label that would sit on the last-price label is moved beside it; `ci4_browser` R0 requires three axis labels again. The table's test counts are for this build; its three lag lines are for the build before the review. Re-run on `3cc08f04`, 5 alternating runs: plain COMPARE PASS; `--extra position` FAIL on the same single line (crosshair script 79.5 to 104.0 ms, p95 frame unchanged), every other line passes. Load was 2.7 at each start and about 3.0 at the end.
 
 **Not tested:** actual Mac, live cTrader, perps, the cloud server, `tests/connector/real_chart_state.py` (needs Playwright).
+
+## SV1: use the server app only (29 Dec 2026)
+
+Scripts only; `app/market-desk.html` is unchanged (`3cc08f04…`). `server/copy-from-mac.sh --no-history`;
+`mac-app/use-server.sh` and `pull-backup.sh` (new); the launchers open `~/Market Desk/server-url` when it exists.
+
+| Check | Result | Level |
+|---|---|---|
+| `unittest` `tests/mac_app` (13 new: throwaway HOME; `launchctl`, `ssh`, `scp`, `curl`, `open`, `pkill` are stand-ins) | 27/27 | unit |
+| `unittest` `tests/server` (3 new for `--no-history`) | 28/28 | unit |
+| Frozen SHA-256 (`journal.html`, both baselines) | unchanged | |
+
+**Not tested:** real `launchctl`, real SSH to the server, the daily job at 23:30, a real server backup, Chrome opening the
+server address, the new server tests on Linux.
