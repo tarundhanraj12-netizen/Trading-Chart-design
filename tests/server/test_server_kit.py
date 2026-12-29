@@ -2,6 +2,7 @@
 and the Mac-to-server copy check. Standard library only:  python3 -m unittest discover -s tests/server -v"""
 import importlib.util, json, os, shutil, sqlite3, subprocess, sys, tempfile, textwrap, threading, time, unittest
 import urllib.error, urllib.parse, urllib.request
+from unittest import mock
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -17,6 +18,7 @@ def load(name, rel):
 render = load("md_render", "server/lib/render.py")
 health = load("md_health", "server/lib/health.py")
 vc = load("md_verify_copy", "server/lib/verify_copy.py")
+doctor = load("md_doctor", "server/lib/doctor.py")
 
 
 def utc(*a):
@@ -134,6 +136,29 @@ class GateWording(unittest.TestCase):
 
     def test_full_check_reports_caddy_state(self):
         self.assertEqual(self.run_gate(False)["unit:caddy"], "caddy service: running")
+
+
+class Doctor(unittest.TestCase):
+    def test_nasdaq_check_asks_what_the_app_asks(self):
+        sent = []
+
+        def fake(req, timeout=None):
+            sent.append((req.full_url, dict(req.header_items()), req.data))
+            r = mock.MagicMock()
+            r.__enter__.return_value.status = 200
+            r.__enter__.return_value.read.return_value = b"{}"
+            return r
+
+        day = "2026-12-29"
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home, "MD_PERPS_OFF": "1", "MD_HISTORY_OFF": "1"}):
+            app = load("md_app_for_doctor", "mac-app/server.py")
+        path = [p for _, host, _, p in doctor.CHECKS if host == "api.nasdaq.com"]
+        self.assertEqual(len(path), 1)
+        self.assertRegex(path[0], r"^/api/calendar/earnings\?date=\d{4}-\d\d-\d\d$")
+        with mock.patch("urllib.request.urlopen", fake):
+            app.cal_http(app.CAL_NQ % day)
+            self.assertEqual(doctor.https("api.nasdaq.com", doctor.NASDAQ_PATH % day), ("HTTP 200", True))
+        self.assertEqual(sent[0], sent[1])
 
 
 class Login(unittest.TestCase):

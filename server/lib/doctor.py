@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """mdesk doctor (server kit, 24 Dec 2026): can this server reach everything Market Desk uses, and do its two names point here?
 Reads nothing private and sends no keys: plain connections and public pages only. Standard Python only."""
-import json, os, socket, ssl, sys, urllib.error, urllib.request
+import datetime, json, os, socket, ssl, sys, urllib.error, urllib.request
+
+# Nasdaq never answers "/" from a server, so ask exactly what the app asks (cal_http and CAL_NQ in mac-app/server.py; a test keeps them equal)
+NASDAQ_PATH = "/api/calendar/earnings?date=%s"
+NASDAQ_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh) MarketDesk/1.0", "Accept": "application/json"}
 
 CHECKS = [   # (what it's for, host, port, https path or None for a plain TLS connection)
     ("cTrader live prices (live account)", "live.ctraderapi.com", 5036, None),
@@ -9,7 +13,7 @@ CHECKS = [   # (what it's for, host, port, https path or None for a plain TLS co
     ("Perps: Hyperliquid", "api.hyperliquid.xyz", 443, "/info"),
     ("Perps: Binance (crypto)", "fapi.binance.com", 443, "/fapi/v1/ping"),
     ("News calendar: Forex Factory feed", "nfs.faireconomy.media", 443, "/ff_calendar_thisweek.json"),
-    ("Earnings calendar: Nasdaq", "api.nasdaq.com", 443, "/"),
+    ("Earnings calendar: Nasdaq", "api.nasdaq.com", 443, NASDAQ_PATH % datetime.date.today().isoformat()),
     ("Telegram alerts", "api.telegram.org", 443, "/"),
     ("Claude alert task", "api.anthropic.com", 443, "/"),
     ("Healthchecks.io watchdog", "hc-ping.com", 443, "/"),
@@ -25,7 +29,7 @@ def tls(host, port):
 
 
 def https(host, path):
-    req = urllib.request.Request("https://%s%s" % (host, path), headers={"User-Agent": "Mozilla/5.0 MarketDesk-doctor"},
+    req = urllib.request.Request("https://%s%s" % (host, path), headers=NASDAQ_HEADERS if host == "api.nasdaq.com" else {"User-Agent": "Mozilla/5.0 MarketDesk-doctor"},
                                  data=b'{"type":"meta"}' if host == "api.hyperliquid.xyz" else None)
     if host == "api.hyperliquid.xyz":
         req.add_header("Content-Type", "application/json")

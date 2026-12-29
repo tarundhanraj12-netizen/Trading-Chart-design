@@ -1471,3 +1471,5 @@ Scripts only; `app/market-desk.html` is unchanged (`3cc08f04…`). `server/copy-
 
 **Not tested:** real `launchctl`, real SSH to the server, the daily job at 23:30, a real server backup, Chrome opening the
 server address, the new server tests on Linux.
+
+**SK4 (29 Dec 2026):** `mdesk doctor`'s Nasdaq check now sends the app's own earnings request (API path and headers) instead of `/`, which Nasdaq never answers from the server; app unchanged; `tests/server` and `tests/mac_app` pass (unit); not re-run on the server.
