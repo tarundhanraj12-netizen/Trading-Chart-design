@@ -4,20 +4,24 @@
 #
 #   bash copy-from-mac.sh root@SERVER_IP              copy and put in place (the server's services pause for a moment)
 #   bash copy-from-mac.sh root@SERVER_IP --dry-run    only gather the files and show the counts; nothing is sent
+#   bash copy-from-mac.sh root@SERVER_IP --no-history a fast switch-over copy: without the price history databases
+#                                                     (TradingCharts/history) and the price files (data_live); the
+#                                                     server keeps the ones it has
 #   bash copy-from-mac.sh root@SERVER_IP --with-keys  also copy your cTrader keys and Telegram/Claude alert settings,
 #                                                     straight from file to file over SSH (you don't retype them)
 #
 # What it copies (whatever exists): your journal and its cTrader import list, the price files (data_live), the news and
 # earnings calendars, the zone monitor's zones, week plan, state and alert history, the price history databases (copied
 # safely with sqlite3 even while the live feed writes), and your Studies board folder.
-# Nothing on the Mac is changed or deleted. Safe to run again: the last run wins. Run it once more just before the
+# Nothing on the Mac is changed or deleted. Safe to run again: the last run wins. That includes the server's journal,
+# zones and Studies: the Mac's replace them (the server keeps its earlier copies in /home/marketdesk/.before-copy). Run it once more just before the
 # switch-over, after closing the Market Desk window on the Mac, so the server has your newest journal.
 # The Mac's own files: ~/Market Desk/data, ~/TradingCharts, your journal folder (settings: folder, default ~/SFP Journal).
 set -eu
 T="${1:-}"; shift || true
-DRY=0; KEYS=0
-for a in ${1+"$@"}; do case "$a" in --dry-run) DRY=1 ;; --with-keys) KEYS=1 ;; *) echo "Unknown option $a"; exit 1 ;; esac; done
-case "$T" in *@*) ;; *) echo "Usage: bash copy-from-mac.sh root@SERVER_IP [--dry-run] [--with-keys]"; exit 1 ;; esac
+DRY=0; KEYS=0; HIST=1
+for a in ${1+"$@"}; do case "$a" in --dry-run) DRY=1 ;; --with-keys) KEYS=1 ;; --no-history) HIST=0 ;; *) echo "Unknown option $a"; exit 1 ;; esac; done
+case "$T" in *@*) ;; *) echo "Usage: bash copy-from-mac.sh root@SERVER_IP [--dry-run] [--with-keys] [--no-history]"; exit 1 ;; esac
 command -v python3 >/dev/null || { echo "python3 is missing (xcode-select --install)."; exit 1; }
 
 W=$(mktemp -d /tmp/md-copy.XXXXXX)
@@ -40,11 +44,12 @@ put() {   # put RELATIVE_PATH: copy one file or folder from the Mac's home into 
 echo "Gathering files on this Mac:"
 put "Market Desk/data/journal-data.json"
 put "Market Desk/data/ctrader-imported.json"
-put "TradingCharts/data_live"
+[ $HIST = 1 ] && put "TradingCharts/data_live"
 put "TradingCharts/forexfactory_calendar_ET.csv"
 put "TradingCharts/earnings_calendar_ET.csv"
 for f in zones.json weekplan.json state.json alerts.jsonl; do put "TradingCharts/monitor/$f"; done
-if [ -d "$HOME/TradingCharts/history" ]; then
+[ $HIST = 1 ] || echo "  (price history and price files skipped: --no-history)"
+if [ $HIST = 1 ] && [ -d "$HOME/TradingCharts/history" ]; then
   mkdir -p "$S/TradingCharts/history"
   for db in "$HOME"/TradingCharts/history/*.db; do
     [ -f "$db" ] || continue

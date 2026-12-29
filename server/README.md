@@ -87,6 +87,19 @@ a failure with the problems; if the whole server stops, the pings stop and Healt
 Healthchecks.io: make a free account, add a check with **Period 1 minute** and **Grace 5 minutes**, and paste its ping
 URL into setup (or into `HC_PING_URL`, then `mdesk deploy`).
 
+## Using only the server app
+
+The Mac app and the server app don't sync. To use only the server, with the Mac as the backup, follow
+"Use the server app only" in [`mac-app/README.md`](../mac-app/README.md). The last copy up is:
+
+```
+bash server/copy-from-mac.sh root@SERVER_IP --no-history
+```
+
+`--no-history` sends the journal, drawings, the monitor's zones, week plan, state and alerts, the calendars and Studies,
+and leaves the server's price history and price files as they are. It replaces the server's journal, zones and Studies
+with the Mac's (the earlier ones are kept in `/home/marketdesk/.before-copy/`).
+
 ## Keys and secrets
 
 Nothing secret is in this repository. `market-desk.env` (root only) holds the addresses, the Healthchecks.io URL and
@@ -105,7 +118,7 @@ server its own token from the cTrader Open API page.
 |---|---|
 | `setup.sh` | first-time server setup |
 | `mdesk` | the command above |
-| `copy-from-mac.sh` | run on the Mac: copies your files up and checks each one |
+| `copy-from-mac.sh` | run on the Mac: copies your files up and checks each one; `--no-history` skips the price history and price files (a fast switch-over copy) |
 | `Caddyfile.template` | https, login in front of the app, the connector's address |
 | `systemd/` | the services and timers |
 | `login/md_login.py` | the app's login page |

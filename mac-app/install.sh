@@ -15,6 +15,8 @@ curl -fsSL "$B/mac-app/server.py" -o "$D/server.py.new" && mv "$D/server.py.new"
 mkdir -p "$D/marketdata"   # perps for the Chart tab (T-49, T-53), price history for Replay (T-54)
 for F in __init__.py hyperliquid.py binance.py perps.py markets.py candle_store.py; do curl -fsSL "$B/marketdata/$F" -o "$D/marketdata/$F.new" && mv "$D/marketdata/$F.new" "$D/marketdata/$F"; done
 curl -fsSL "$B/mac-app/Open%20Market%20Desk.command" -o "$D/Open Market Desk.command"
+# "use the server app only" (README): the switch and the backup copy; the choice itself (server-url) is kept
+for F in use-server.sh pull-backup.sh; do curl -fsSL "$B/mac-app/$F" -o "$D/$F.new" && mv "$D/$F.new" "$D/$F" || echo "($F not downloaded; the app works without it)"; done
 [ -s "$D/app/lwc.js" ] || curl -fsSL "https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js" -o "$D/app/lwc.js"
 python3 -I "$D/build/build_local.py" "$D/build/market-desk.html" "$D/build/shim.js" "$D/app/index.html" >/dev/null
 chmod +x "$D/Open Market Desk.command"
@@ -44,6 +46,17 @@ PLIST
 cat > "$A/Contents/MacOS/MarketDesk" <<'APP'
 #!/bin/bash
 D="$HOME/Market Desk"; URL="http://127.0.0.1:8765/"
+# server-choice: with an address in server-url (use-server.sh), open the server's app instead of this Mac's
+S="$(head -n 1 "$D/server-url" 2>/dev/null)"
+case "$S" in https://*)
+  case "$0" in *.command) ;; *)
+    for B in "Google Chrome" "Microsoft Edge" "Brave Browser"; do
+      if open -Ra "$B" 2>/dev/null; then open -na "$B" --args --app="$S" --user-data-dir="$D/data/window" --no-first-run; exit 0; fi
+    done ;;
+  esac
+  open "$S"; exit 0 ;;
+esac
+# server-choice end
 if ! curl -fs -o /dev/null "$URL"; then
   nohup /usr/bin/env python3 -I "$D/server.py" >> "$D/data/server.log" 2>&1 &
   for i in $(seq 1 20); do sleep 0.3; curl -fs -o /dev/null "$URL" && break; done
@@ -55,5 +68,6 @@ open "$URL"
 APP
 chmod +x "$A/Contents/MacOS/MarketDesk"
 touch "$A"   # so Finder and the Dock pick up the icon
+[ -s "$D/server-url" ] && echo "This Mac opens the server app: $(head -n 1 "$D/server-url")  (to go back: bash \"$D/use-server.sh\" --off)"
 echo "Installed: Market Desk is in your Applications folder (Finder > Go > Home > Applications), and the app files are in $D"
 open "$A"
