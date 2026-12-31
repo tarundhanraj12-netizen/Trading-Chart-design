@@ -649,7 +649,7 @@ class GapsFirst(Tmp):
         c = self.make()
         self.old("ETH")
         self.bget.down, self.fake.down = True, True
-        for _ in range(8):
+        for _ in range(CS.FIRST_FAILS - 1):               # half an hour without an answer from anywhere
             c.run_once()
             self.clock.t += 601
         self.assertEqual(set(c.gaps("ETH")), self.LONG)
@@ -692,7 +692,7 @@ class GapsFirst(Tmp):
             for _ in range(11):
                 c.run_once()
                 self.clock.t += 61
-        self.assertIn(("xyz:BUSY", "d1"), c.failed)        # it was asked ...
+        self.assertIn(("Hyperliquid", "xyz:BUSY", "d1"), c.failed)     # it was asked ...
         self.clock.t += 601
         self.assertIn("d1", c.gaps("xyz:BUSY"))            # ... and is still ahead of the back-fill
 
@@ -717,6 +717,64 @@ class GapsFirst(Tmp):
             self.store.set("BTC", tf, "synced", 0)
         c.run_once()
         self.assertEqual([self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")], before)
+
+
+    def timed(self, seconds=3):
+        """Every read takes this long on the fake clock. Returns the list of coins read, in order."""
+        order = []
+        for src in (self.hl, self.bn):
+            def read(coin, *a, _r=src._candles):
+                order.append(coin)
+                self.clock.t += seconds
+                return _r(coin, *a)
+            src._candles = read
+        return order
+
+    def test_the_other_source_holds_the_charts_coin_up_by_one_read_at_most(self):
+        c = self.make()
+        order = self.timed()
+        others = ["xyz:H%02d" % n for n in range(30)]
+        for x in others:
+            c.opened(x)
+        self.chart("ETH")
+        self.passes(40)
+        mine = [i for i, coin in enumerate(order) if coin == "ETH"]
+        self.assertGreater(len(mine), 40)
+        self.assertLessEqual(max(b - a - 1 for a, b in zip(mine, mine[1:])), 1)
+        self.assertGreater(len(set(order) - {"ETH"}), 3)         # and they are still being read
+
+    def test_the_other_sources_turn_moves_on_without_a_budget_running_out(self):
+        c = self.make(share=10 ** 6)
+        others = ["xyz:H%02d" % n for n in range(8)]
+        for x in others:
+            c.opened(x)
+        for _ in range(30):                                      # a minute apart: Hyperliquid's own budget refills
+            c.run_once()
+            self.clock.t += 61
+        self.assertEqual([x for x in others if self.held(x) != set(CS.TFS)], [])
+        order = self.timed()
+        for x in others:                                         # all due a catch-up
+            for tf in CS.TFS:
+                self.store.set(x, tf, "synced", 0)
+        self.chart("ETH")
+        self.passes(16)
+        self.assertEqual(set(others) - set(order), set())
+
+    def test_coins_that_only_ever_fail_do_not_hold_their_source_for_good(self):
+        c = self.make()
+        post, dead = self.hl.post, ["xyz:B%02d" % n for n in range(30)]
+
+        def answer(body):
+            if (body.get("req") or {}).get("coin") in dead:
+                raise OSError("HTTP 500")
+            return post(body)
+        self.hl.post = answer
+        for x in dead + self.GOOD:
+            c.opened(x)
+        self.passes(3000, lambda: all(self.held(x) == set(CS.TFS) for x in self.GOOD))
+        self.assertEqual([x for x in self.GOOD if self.held(x) != set(CS.TFS)], [])
+        self.clock.t += 601
+        self.assertEqual([x for x in dead if c.gaps(x)], [])
 
 
 class Api(Tmp):

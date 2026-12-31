@@ -1560,7 +1560,39 @@ turn beside years of 15m, 5m and 1m.
 **Known limitations.** Within one source, catch-ups and deeper back-fill of other perps wait until that source's missing
 timeframes have been read. On the server, with about 130 kept perps empty, the estimate from the request budgets is up to a few
 hours for Hyperliquid's and about half an hour for Binance's. A partly filled perp comes after the empty ones of its source
-unless it is opened, which puts it first. A market that only ever fails while nothing else from its source answers keeps its
-place in front; nothing else is waiting then.
+unless it is opened, which puts it first.
 
 **Not tested:** the change on the server (not deployed), real Binance or Hyperliquid, the actual Mac.
+
+## DH3: two faults found on re-review of the DH2 review fixes (31 Dec 2026)
+
+`marketdata/candle_store.py` and its tests; `app/market-desk.html` is unchanged.
+
+1. **The chart's perp waited behind the other source's whole list** (it was skipped only for its own source). Now, while the
+   chart's perp is being filled (it made progress, or its budget is used up), the other source gets one perp or 3 seconds, then
+   the pass starts again from the chart. The other source's turn moves on with every read. A pass in which a budget runs out
+   ends after 60 seconds, so that source is read again once it has room.
+2. **Perps that only ever fail held their source** (nothing answered, so nothing counted). A missing timeframe whose read failed
+   4 times since it last succeeded now waits its perp's turn too, whatever the source answered ("too many requests" still never
+   counts). What a source had answered is remembered per source. This corrects the DH2 note that nothing else waits in that case.
+
+**Known limitations.** An outage of about 40 minutes or more now moves the missing timeframes it was asked for back to the
+normal turn until they are next read. The other source's turns cost the chart's perp some speed (table below). When no budget
+runs out, one pass can still walk a source's whole list; a chart interrupts it when it needs a read.
+
+
+| Check (fake sources unless noted) | DH2 first version (`1b832e2`) | DH3 |
+|---|---|---|
+| `unittest` marketdata / server / mac_app / connector / monitor | | 78, 29, 27, 69 (1 skipped), 33: pass |
+| `tests/perf/dh1_browser.py` (browser test, test data) | | 3/3, scrolls back to 24,996 candles |
+| Hyperliquid chart perp beside 130 empty: all six timeframes; done | 63 s; 1.2 min | 69 s; 2.5 min |
+| Binance chart perp (ETH): all six timeframes; last candle read | 18 s; 39.8 min | 21 s; 49.5 min |
+| Other perps' requests while ETH filled | 4 | 1,841 |
+| Unopened ETH daily beside 20 / 130 empty Hyperliquid perps | 19.1 / 129.1 min | first pass |
+| First catch-up in the same, 20 / 130 | 60 / 194 min | 60 / 60 min |
+| 10 good perps beside 5, 15, 30 always-failing ones | 10/10 each | 10/10 each |
+| Probes A to D, A2, A4 | 10/10; 247, 244, 258, 271, 248 sim min | the same |
+| Probe A3 (catch-up sampled at 300 passes; all 10 by) | 9/10; pass 302 | the same |
+| Probe A5 (empty 15m and 1h: the other four stored) | yes | yes |
+| Probe E (HL weight after two new charts) | 847 of 900 | 847 of 900 |
+| Frozen SHA-256 and `market-desk.html` | | unchanged |

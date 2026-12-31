@@ -244,6 +244,9 @@ ORDER = ("m15", "h1", "h4", "d1", "m5", "m1")   # first reads: the chart's usual
 BACK_ORDER = ("d1", "h4", "h1", "m15", "m5", "m1")   # filling back (DH2): coarse to fine, as the forex feed does (T-57)
 LONG = BACK_ORDER[:3]      # these are full after a few reads, so a coin's 15m, 5m and 1m don't go further back until they are
 FIRST_TRIES = 2            # a timeframe the source had nothing for this often waits its coin's turn like any other read
+FIRST_FAILS = 4            # and so does one whose read failed this often, whether or not the source answered anything else
+SHORT_TURN = 3             # seconds of reading the other source gets, one coin at most, between two steps of the chart's coin
+FULL_PASS = 60             # seconds a pass goes on once a budget is used up: after a minute that source has room again
 COIN_RE = re.compile(r"^(?:[a-z0-9]{1,16}:)?[A-Za-z0-9]{1,30}$")   # a perp's name, as marketdata/hyperliquid.py has it
 # per source: candles one read asks for, and how far back the source serves (None: as far as BACK, or the market's first day)
 READ = {"Hyperliquid": 5000, "Binance": 5000}    # small (Binance: 4 requests), so a back-fill read soon gives way to the chart's coin
@@ -263,8 +266,9 @@ class PerpsCollector:
     Kept coins: every coin opened on the chart in the last 30 days (a 1m history grows about 25 MB a year per coin, so coins never
     opened aren't collected). The order (DH1, 31 Dec 2026): the coin whose history the chart is reading (focus) until it is full,
     then every timeframe with nothing stored (coins not read yet first; DH2), then the others in turn, each pass going on where the
-    budget ran out, so one coin's two years of 1m can't hold up the rest. Each source has its own budget and its own turn: a full
-    one, or one the chart's coin is being filled from, doesn't stop the other source's coins being read. Within a coin, a timeframe with nothing stored is read
+    pass stopped, so one coin's two years of 1m can't hold up the rest. Each source has its own budget and its own turn: a full
+    one doesn't stop the other source's coins being read (for a minute at most), and while the chart's coin is being filled the
+    other source gets a short turn between its steps. Within a coin, a timeframe with nothing stored is read
     first, then the catch-ups, then the back-fill from coarse to fine, and 15m, 5m and 1m go further back once D, 4H and 1H need no more (except the one
     the chart is waiting for). For each timeframe: the latest candles first, then back to BACK
     (Binance: as far as that, or the market's first day; Hyperliquid: its latest 5000 candles are all it serves), then a catch-up every
@@ -287,7 +291,8 @@ class PerpsCollector:
         self.turn = {}                     # source -> the coin of it where the next pass over the other coins starts
         self.full = ""                     # the source whose budget stopped the last step_once
         self.answered = {}                 # source -> reads it has answered, with or without candles
-        self.failed = {}                   # (coin, tf) -> what its source had answered when this read last failed
+        self.failed = {}                   # (source, coin, tf) -> what that source had answered when this read last failed
+        self.errors = {}                   # (coin, tf) -> reads of it that have failed since it last succeeded
         self.moved = threading.Event()     # the chart went to a coin that needs reading now
         self.begun = 0                     # step_once calls started
         self.ended = {}                    # coin -> number of the last step_once over it that finished
@@ -320,7 +325,7 @@ class PerpsCollector:
     def gaps(self, coin):
         """Timeframes with nothing stored that are due their first read ahead of any back-fill, in reading order."""
         now = self.clock()
-        return [tf for tf in ORDER if self.missed.get((coin, tf), 0) < FIRST_TRIES
+        return [tf for tf in ORDER if self.missed.get((coin, tf), 0) < FIRST_TRIES and self.errors.get((coin, tf), 0) < FIRST_FAILS
                 and (self.store.get(coin, tf, "retry", 0) or 0) <= now and not self.has_candles(coin, tf)]
 
     def focus(self, coin, wait=0, tf=None, before=None):
@@ -405,8 +410,9 @@ class PerpsCollector:
         start = max(target, back - page * step, floor or target)
         return "back", start, back, int((back - start) // step) + 1
 
-    def step_once(self, coin, gaps_only=False):
-        """At most one read per timeframe of this coin (gaps_only: only of those with nothing stored).
+    def step_once(self, coin, gaps_only=False, until=None):
+        """At most one read per timeframe of this coin (gaps_only: only of those with nothing stored; until: no further read
+        is begun at or after this time).
         Returns (budget left, reads that added to the store)."""
         with self.lock:
             number, self.begun = self.begun, self.begun + 1
@@ -421,6 +427,8 @@ class PerpsCollector:
         for tf in tfs:
             if self.moved.is_set() and coin != self.focused:
                 break                       # the chart moved on: its coin first
+            if until is not None and asked and self.clock() >= until:
+                break                       # the short turn is over
             src = self.source(coin)
             name = getattr(src, "SOURCE", "Hyperliquid")
             d = self.due(coin, tf, name)
@@ -449,15 +457,20 @@ class PerpsCollector:
                 self.store.set(coin, tf, "retry", int(self.clock()) + 600)
                 # A failure says something about the coin only if its source has answered other reads since this read
                 # last failed (otherwise it may be an outage); "too many requests" (429) never does.
-                said = self.failed.get((coin, tf))
-                counts = kind == "first" and getattr(e, "code", None) != 429 and said is not None and self.answered.get(name, 0) > said
-                self.failed[coin, tf] = self.answered.get(name, 0)
+                # Failures are counted too, so a coin that only ever fails can't stay in front for good.
+                said = self.failed.get((name, coin, tf))
+                failed = kind == "first" and getattr(e, "code", None) != 429
+                counts = failed and said is not None and self.answered.get(name, 0) > said
+                self.failed[name, coin, tf] = self.answered.get(name, 0)
                 if counts:
                     self._miss(coin, tf)
-                if self._left_alone(coin, tf, 600, counts):
+                if failed:
+                    self._error(coin, tf)
+                if self._left_alone(coin, tf, 600, counts, failed):
                     break
                 continue
             self.answered[name] = self.answered.get(name, 0) + 1
+            self.errors.pop((coin, tf), None)
             rows = [[int(r[0]) // 1000, r[1], r[2], r[3], r[4]] for r in rows]
             self.store.put(coin, tf, rows)
             if kind == "first" and not rows:        # nothing at all: not asked again for a while
@@ -490,7 +503,10 @@ class PerpsCollector:
     def _miss(self, coin, tf):
         self.missed[coin, tf] = self.missed.get((coin, tf), 0) + 1
 
-    def _left_alone(self, coin, tf, seconds, counts=True):
+    def _error(self, coin, tf):
+        self.errors[coin, tf] = self.errors.get((coin, tf), 0) + 1
+
+    def _left_alone(self, coin, tf, seconds, counts=True, failed=False):
         """A coin with no candles at all, daily ones included (a dormant market can have none of 15m and 1H): its 5m and 1m
         wait too."""
         if tf != "d1" or self.has_candles(coin):
@@ -500,6 +516,8 @@ class PerpsCollector:
                 self.store.set(coin, tf, "retry", int(self.clock()) + seconds)
                 if counts:
                     self._miss(coin, tf)
+                if failed:
+                    self._error(coin, tf)
         return True
 
     def run_once(self):
@@ -522,23 +540,34 @@ class PerpsCollector:
         made = 0
         full = set()                        # sources not to read any more in this pass
         spent = False                       # a budget ran out
+        turn = end = None                   # the other source's short turn beside the chart's coin; the end of a pass
         chart = [focused] if focused else []
         for c, gaps_only in [(c, False) for c in chart] + [(c, True) for c in empty + rest] + [(c, False) for c in empty + rest]:
-            if source(c) in full or (gaps_only and not self.gaps(c)):
+            if end is not None and self.clock() >= end:
+                break
+            name = source(c)
+            if name in full or (gaps_only and not self.gaps(c)):
                 continue
             before = self.asked
-            ok, m = self.step_once(c, gaps_only)
+            ok, m = self.step_once(c, gaps_only, turn)
             made += m
+            read = self.asked > before
             if not ok:
                 spent = True
                 full.add(self.full)
-                L = groups.get(self.full, ())
-                if c in L and not gaps_only:      # the next pass starts after the coin that used the budget, or at one that got no read
-                    self.turn[self.full] = L[(L.index(c) + 1) % len(L)] if self.asked > before else c
-            if self.moved.is_set():
+                if end is None:
+                    end = self.clock() + FULL_PASS
+            L = groups.get(name, ())
+            if c in L and not gaps_only:    # the next pass starts after the last coin read, or at one the budget left unread
+                if read:
+                    self.turn[name] = L[(L.index(c) + 1) % len(L)]
+                elif not ok:
+                    self.turn[name] = c
+            if self.moved.is_set() or (turn is not None and read):
                 return not spent, made      # start again from the chart's coin
-            if c == focused and m:
-                full.add(source(c))         # its source's next read is for the chart's coin again
+            if c == focused and (m or not ok):
+                full.add(name)              # its source's next read is for the chart's coin again,
+                turn = self.clock() + SHORT_TURN        # which the other source holds up only briefly
                 continue
             if not ok:
                 continue
