@@ -1534,21 +1534,33 @@ turn beside years of 15m, 5m and 1m.
   and 1m go further back only once D, 4H and 1H need no more (Binance; Hyperliquid has nothing older). The one exception is
   the timeframe the chart on screen is waiting for older candles of.
 - A history answer for a perp with a missing timeframe is held (up to 8 s), as a new perp's is.
-- A missing timeframe answered empty or failed twice since the start then waits its perp's turn, so dead markets can't hold
-  up the back-fill. The count is in memory only: no new stored value, no schema change.
+- A missing timeframe the source had nothing for twice since the start then waits its perp's turn, so dead markets can't
+  hold up the back-fill. An empty answer counts. A failure counts only if the same source has answered other reads since that
+  timeframe last failed (so an outage doesn't count), and "too many requests" (429) never does. The counts are in memory only:
+  no new stored value, no schema change.
 
 | Check | Result | Level |
 |---|---|---|
-| `unittest` `tests/marketdata` (6 new) | 68/68 | unit |
+| `unittest` `tests/marketdata` (13 new) | 75/75 | unit |
 | `tests/server`, `tests/mac_app`, `tests/connector` (1 skipped), `tests/monitor` | 29, 27, 69, 33: pass | unit |
 | DH1 starvation probes A to D, A2, A4 | 10/10 filled in each | unit (fake sources) |
 | Probe A3 (catch-up of 10 perps after 2 h, sampled at 300 passes) | 9/10 (DH1: 10/10); 10/10 at 400 passes: missing timeframes go before catch-ups | unit (fake sources) |
 | Probe E (two new Hyperliquid charts within a minute) | all six timeframes each; 847 of 900 weight, as DH1 | unit (fake sources) |
 | `tests/perf/dh1_browser.py` | 3/3 pass; scrolls back to 24,996 candles | browser test (test data) |
+| Unopened ETH (Binance) beside 130 empty Hyperliquid perps: daily stored after (simulated) | 129.1 min before these fixes, first pass (0.0 min) after | unit (fake sources) |
 | Frozen SHA-256 (`journal.html`, both baselines) and `market-desk.html` | unchanged | |
 
-**Known limitations.** Catch-ups and deeper back-fill of other perps wait until the missing timeframes have been read. On the
-server, with about 130 kept perps empty, that is between about half an hour (all Binance) and a few hours (all Hyperliquid)
-after the restart. A partly filled perp such as ETH comes after the empty ones unless it is opened, which puts it first.
+**After review (three low findings and the optional one, all fixed).**
+- A source whose budget is used up, or that is filling the chart's perp, no longer ends the pass: the other source's perps are
+  still read. Each source has its own turn.
+- Failures no longer count as a dead market on their own (the rule above).
+- A history answer is held for every missing timeframe, also while 15m is being left alone.
+- A 1H, 4H or D due a catch-up holds back 15m, 5m and 1m's back-fill in that pass too.
+
+**Known limitations.** Within one source, catch-ups and deeper back-fill of other perps wait until that source's missing
+timeframes have been read. On the server, with about 130 kept perps empty, the estimate from the request budgets is up to a few
+hours for Hyperliquid's and about half an hour for Binance's. A partly filled perp comes after the empty ones of its source
+unless it is opened, which puts it first. A market that only ever fails while nothing else from its source answers keeps its
+place in front; nothing else is waiting then.
 
 **Not tested:** the change on the server (not deployed), real Binance or Hyperliquid, the actual Mac.
