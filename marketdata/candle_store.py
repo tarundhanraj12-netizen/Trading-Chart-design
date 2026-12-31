@@ -235,6 +235,7 @@ class History:
 # perps: keep what the price sources serve, fill back as far as they allow, and keep adding to it
 CATCH_UP_EVERY = 3600      # seconds between catch-ups of each kept coin (Hyperliquid's 1m reaches back 5000 minutes, about 3.5 days)
 SHARE = 0.5                # this collector reads only while a source's last minute stays under half its budget (the chart comes first)
+FIRST_SHARE = 0.8          # the first candles of the coin on the chart may use this much: someone is waiting for them
 FORGET_AFTER = 30 * 86400  # a coin opened once is kept up to date for 30 days after it was last opened
 ORDER = ("m15", "h1", "h4", "d1", "m5", "m1")   # one coin's timeframes: the chart's usual one and the long histories before 5m and 1m
 COIN_RE = re.compile(r"^(?:[a-z0-9]{1,16}:)?[A-Za-z0-9]{1,30}$")   # a perp's name, as marketdata/hyperliquid.py has it
@@ -288,25 +289,41 @@ class PerpsCollector:
             if coin not in self.urgent:
                 self.urgent.append(coin)
 
-    def has_candles(self, coin):
+    def has_candles(self, coin, tf=None, before=None):
+        q, a = "SELECT 1 FROM candles WHERE sym=?", [coin]
+        if tf:
+            q, a = q + " AND tf=?", a + [tf]
+        if before is not None:
+            q, a = q + " AND t<?", a + [before]
         with self.store.lock:
-            return self.store.db.execute("SELECT 1 FROM candles WHERE sym=? LIMIT 1", (coin,)).fetchone() is not None
+            return self.store.db.execute(q + " LIMIT 1", a).fetchone() is not None
 
-    def focus(self, coin, wait=0):
-        """The chart is reading this coin's history: fill it first. A coin with nothing kept yet is waited for (up to wait
-        seconds) until it has been read once, so that the first answer already has candles."""
+    def focus(self, coin, wait=0, tf=None, before=None):
+        """The chart is reading this coin's history: fill it first. The answer is held up to wait seconds while what it asks
+        for isn't stored yet: a new coin's 15m to daily candles, or (tf, before) candles older than the chart's oldest that
+        the back-fill can still bring. (The app asks again only after 2 minutes when it gets none.)"""
         coin = str(coin or "")
         if not COIN_RE.match(coin):
             return
-        empty = not self.has_candles(coin)
+        if tf is None:
+            ready = lambda: self.has_candles(coin, ORDER[3])        # read in ORDER, so 15m, 1H, 4H are in too
+            missing = not self.has_candles(coin)
+        else:
+            if tf not in STEP:
+                return
+            before = None if before is None else int(before)
+            ready = lambda: self.has_candles(coin, tf, before) or bool(self.store.get(coin, tf, "done"))
+            missing = not ready()
         seen = self.passes.get(coin, 0)
         self.opened(coin)
         with self.lock:
             changed, self.focused = self.focused != coin, coin
-        if changed or empty:
+        if changed or missing:
             self.moved.set()
         end = time.monotonic() + wait
-        while empty and self.running and not self.stop and self.passes.get(coin, 0) == seen and time.monotonic() < end:
+        while missing and self.running and not self.stop and not ready() and time.monotonic() < end:
+            if tf is None and self.passes.get(coin, 0) != seen:     # read once: the source has no more to give now
+                break
             time.sleep(0.05)
 
     def kept(self):
@@ -314,11 +331,11 @@ class PerpsCollector:
             return [r[0] for r in self.store.db.execute("SELECT sym FROM meta WHERE tf='' AND k='opened' AND v>=?",
                                                          (int(self.clock() - FORGET_AFTER),))]
 
-    def room(self, src, weight):
+    def room(self, src, weight, share=None):
         with getattr(src, "blim", None) or src.lock:
             now = self.clock()
             spent = sum(w for t, w in src.spent if now - t < 60)
-        return spent + weight <= src.budget * self.share
+        return spent + weight <= src.budget * max(self.share, share or 0)
 
     def due(self, coin, tf, name):
         """("first" | "ahead" | "back", start s, end s, candles) of the read this coin and timeframe needs now, or None."""
@@ -329,6 +346,7 @@ class PerpsCollector:
             return None
         a, b, n = self.store.span(coin, tf)
         if not n:
+            page = min(page, PAGE0)        # just what a chart is sent, so it is there quickly; the back-fill brings the rest
             start = now - page * step
             return "first", start, now, page
         if now - (self.store.get(coin, tf, "synced", 0) or 0) >= CATCH_UP_EVERY:
@@ -363,7 +381,7 @@ class PerpsCollector:
             if d is None:
                 continue
             kind, start, end, n = d
-            if not self.room(src, read_weight(name, n)):
+            if not self.room(src, read_weight(name, n), FIRST_SHARE if kind == "first" and coin == self.focused else None):
                 return False, made
             made += 1
             try:

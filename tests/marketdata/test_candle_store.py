@@ -374,6 +374,28 @@ class ChartFirst(Tmp):
         finally:
             c.stop = True
 
+    def test_a_new_coin_on_the_chart_is_read_even_when_the_share_is_spent(self):
+        c = self.make()
+        self.bn.spent.append((self.clock(), int(self.bn.budget * 0.6)))     # other back-fills used the collector's half
+        c.opened("BTC")
+        c.focus("ETH")
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+        self.assertEqual(self.held("BTC"), set())
+
+    def test_a_page_of_older_candles_waits_for_the_back_fill(self):
+        c = self.make()
+        c.clock = self.hl.clock = self.bn.clock = self.fake.clock = self.bget.clock = __import__("time").time
+        c.opened("ETH")
+        c.run_once()                                       # the first candles only
+        oldest = self.store.span("ETH", "m15")[0]
+        c.start()
+        try:
+            c.focus("ETH", 10, "m15", str(oldest))
+            self.assertLess(self.store.span("ETH", "m15")[0], oldest)
+        finally:
+            c.stop = True
+
     def test_a_wrong_name_is_ignored(self):
         c = self.make()
         c.focus("../x y")
@@ -417,9 +439,9 @@ class Api(Tmp):
             self.assertEqual(code, 400)
             self.assertIsNone(srv.HIST_PERPS)          # without the perps source nothing is collected
             asked = []                                  # DH1: a perp's history request puts that perp first
-            srv.HIST_PERPS = type("P", (), {"focus": lambda _, coin, wait=0: asked.append((coin, wait))})()
+            srv.HIST_PERPS = type("P", (), {"focus": lambda _, coin, wait=0, tf=None, before=None: asked.append((coin, tf, before))})()
             get("sym=HL%3AETH"); get("sym=HL%3Axyz%3AAMD&tf=m15&before=1"); get("sym=EURUSD")
-            self.assertEqual(asked, [("ETH", srv.FOCUS_WAIT), ("xyz:AMD", 0)])
+            self.assertEqual(asked, [("ETH", None, None), ("xyz:AMD", "m15", "1")])
         finally:
             httpd.shutdown(); httpd.server_close()
 

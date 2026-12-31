@@ -1473,3 +1473,35 @@ Scripts only; `app/market-desk.html` is unchanged (`3cc08f04…`). `server/copy-
 server address, the new server tests on Linux.
 
 **SK4 (29 Dec 2026):** `mdesk doctor`'s Nasdaq check now sends the app's own earnings request (API path and headers) instead of `/`, which Nasdaq never answers from the server; app unchanged; `tests/server` and `tests/mac_app` pass (unit); not re-run on the server.
+
+## DH1: deep chart history on the cloud server (31 Dec 2026)
+
+`marketdata/candle_store.py` and `mac-app/server.py`; `app/market-desk.html` is unchanged (`3cc08f04…`).
+
+**Cause (server, read-only).** The history API, paging and the chart work: forex (all 13 codes full), BTC and SOL page back
+past 100,000 15m candles in a real browser on the server. But 124 of the 134 kept perps had no candles at all (ETH, ADA
+among them). The back-fill read coins in the order they were opened, each with up to two years of 1m, so a coin opened
+later waited for hours. BTC's and SOL's own long history was stored only that day (10:50 and 11:08 UTC). xyz:AMD is short
+because Hyperliquid serves no more (15m from 5 November, daily from December 2025). `md_login.py` carries no app data
+(it answers only the sign-in and `/auth/check`), so it is not involved.
+
+**Fix.** The perp whose history the chart reads is filled first; then perps with nothing kept; then the others in turn,
+each pass going on where the request budget ran out. A new coin's first read is 5000 candles per timeframe (before:
+15000 from Binance) and may use 80% of the budget. A `/api/history` answer for a new coin, or for a page of older candles
+the back-fill has not stored yet, is held up to 8 s (the page otherwise asks again only after 2 minutes).
+
+| Check | Result | Level |
+|---|---|---|
+| `unittest` `tests/marketdata` (9 new) | 55/55 | unit |
+| `tests/perf/dh1_browser.py`, ETH opened after 60 perps, on `8039b57` | no history; chart stays at 2017 candles (from 10 Dec), as on the server | browser test (test data) |
+| The same on this change | history on the first open; scrolling back reaches 19,996 candles in 9 s (from June 2026) | browser test (test data) |
+| Real Binance from this Mac, scratch store, 4 perps queued: ETH, then ADA | ETH and ADA each answer after 8 s with 15m and 1H; 4H, daily, 5m and 1m within 28 s | scratch run, public prices |
+| `unittest` server / mac_app / connector / monitor | pass | unit |
+| Frozen SHA-256 (`journal.html`, both baselines) | unchanged | |
+
+**Known limitations.** Until the back-fill has gone round, a perp not opened since has no long history; opening it fills
+it. A chart that got an empty first answer reads again within 2 minutes. 134 kept perps at up to about 100 MB each could
+use some 14 GB of the server's disk (42 GB free on 31 Dec).
+
+**Not tested:** the change on the server (not deployed), the public https address (Caddy), the jsdom history tests (no
+Node on this Mac; the app is unchanged).
