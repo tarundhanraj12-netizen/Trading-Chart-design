@@ -1518,3 +1518,37 @@ use some 14 GB of the server's disk (42 GB free on 31 Dec).
 
 **Not tested:** the change on the server (not deployed), the public https address (Caddy), the jsdom history tests (no
 Node on this Mac; the app is unchanged).
+
+## DH2: a timeframe with nothing stored is read first (31 Dec 2026)
+
+`marketdata/candle_store.py` and its tests; `app/market-desk.html` is unchanged (`3cc08f04…`). The code is shared with the Mac app.
+
+**Cause (server, read-only, after DH1 was deployed).** ETH had 15m, 5m and 1m, stored by the code before DH1, and no 1H, 4H or
+D. DH1's front tier was per coin ("not read yet"), so ETH no longer counted as new, and its missing timeframes waited their
+turn beside years of 15m, 5m and 1m.
+
+**Fix.**
+- Order: the chart's perp (its missing timeframes first, then filled to the end, as DH1), then every kept perp's timeframes
+  with nothing stored (perps with no candles at all first), then the others in turn.
+- Within a perp: what is missing, then the hourly catch-ups (15m first, as before), then the back-fill from D to 1m. 15m, 5m
+  and 1m go further back only once D, 4H and 1H need no more (Binance; Hyperliquid has nothing older). The one exception is
+  the timeframe the chart on screen is waiting for older candles of.
+- A history answer for a perp with a missing timeframe is held (up to 8 s), as a new perp's is.
+- A missing timeframe answered empty or failed twice since the start then waits its perp's turn, so dead markets can't hold
+  up the back-fill. The count is in memory only: no new stored value, no schema change.
+
+| Check | Result | Level |
+|---|---|---|
+| `unittest` `tests/marketdata` (6 new) | 68/68 | unit |
+| `tests/server`, `tests/mac_app`, `tests/connector` (1 skipped), `tests/monitor` | 29, 27, 69, 33: pass | unit |
+| DH1 starvation probes A to D, A2, A4 | 10/10 filled in each | unit (fake sources) |
+| Probe A3 (catch-up of 10 perps after 2 h, sampled at 300 passes) | 9/10 (DH1: 10/10); 10/10 at 400 passes: missing timeframes go before catch-ups | unit (fake sources) |
+| Probe E (two new Hyperliquid charts within a minute) | all six timeframes each; 847 of 900 weight, as DH1 | unit (fake sources) |
+| `tests/perf/dh1_browser.py` | 3/3 pass; scrolls back to 24,996 candles | browser test (test data) |
+| Frozen SHA-256 (`journal.html`, both baselines) and `market-desk.html` | unchanged | |
+
+**Known limitations.** Catch-ups and deeper back-fill of other perps wait until the missing timeframes have been read. On the
+server, with about 130 kept perps empty, that is between about half an hour (all Binance) and a few hours (all Hyperliquid)
+after the restart. A partly filled perp such as ETH comes after the empty ones unless it is opened, which puts it first.
+
+**Not tested:** the change on the server (not deployed), real Binance or Hyperliquid, the actual Mac.

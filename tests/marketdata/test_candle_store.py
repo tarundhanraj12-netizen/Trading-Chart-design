@@ -520,6 +520,108 @@ class ChartFirst(Tmp):
             self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM meta").fetchone()[0], 0)
 
 
+class GapsFirst(Tmp):
+    """DH2: a timeframe with nothing stored is read before any back-fill goes deeper, and filling back goes coarse to fine."""
+    make, klines, reads = Collector.make, Collector.klines, Collector.reads
+    silent, real_time, passes, done, GOOD = ChartFirst.silent, ChartFirst.real_time, ChartFirst.passes, ChartFirst.done, ChartFirst.GOOD
+    held, chart = ChartFirst.held, ChartFirst.chart
+    LONG = {"h1", "h4", "d1"}
+
+    def old(self, *coins):
+        """As the code before DH1 left them: 15m, 5m and 1m stored and caught up, no 1H, 4H or D."""
+        now = self.clock()
+        for coin in coins:
+            self.c.opened(coin)
+            self.store.set(coin, "", "tried", 1)
+            for tf in ("m15", "m5", "m1"):
+                t = int(now - 10 * DAY)
+                self.store.put(coin, tf, [[t, 1, 2, 0.5, 1.5]])
+                self.store.set(coin, tf, "back", t)
+                self.store.set(coin, tf, "synced", int(now))
+        self.c.urgent = []
+
+    def asked(self):
+        """(symbol, interval, is it older than what was held) of each Binance read."""
+        now = self.clock()
+        return [(c[1]["symbol"], c[1]["interval"], c[1]["startTime"] // 1000 < now - 10 * DAY)
+                for c in self.bget.calls if c[0] == "/fapi/v1/klines"]
+
+    def test_the_charts_coin_gets_its_missing_timeframes_on_the_next_pass(self):
+        c = self.make()
+        self.old("BTC", "ETH")
+        self.c.focus("ETH")
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+        symbols = [a[0] for a in self.asked()]
+        self.assertEqual(symbols[0], "ETHUSDT")
+        self.assertNotIn("BTCUSDT", symbols[:symbols.index("ETHUSDT") + 1])
+
+    def test_every_coins_missing_timeframes_come_before_any_deeper_back_fill(self):
+        c = self.make(share=10 ** 6)
+        self.old("BTC", "ETH")
+        self.passes(200)
+        self.assertEqual((self.held("BTC"), self.held("ETH")), (set(CS.TFS), set(CS.TFS)))
+        A = self.asked()
+        for symbol in ("BTCUSDT", "ETHUSDT"):
+            first = [i for i, a in enumerate(A) if a[0] == symbol and a[1] in ("1h", "4h", "1d")][:3]
+            deeper = [i for i, a in enumerate(A) if a[1] in ("15m", "5m", "1m")]
+            self.assertTrue(deeper)
+            self.assertLess(max(first), deeper[0], symbol)
+
+    def test_filling_back_goes_coarse_to_fine(self):
+        old = dict(CS.BACK)
+        CS.BACK.update({"m1": 30 * DAY, "m5": 60 * DAY, "m15": 200 * DAY, "h1": 700 * DAY, "h4": 2000 * DAY, "d1": 9000 * DAY})
+        self.addCleanup(CS.BACK.update, old)
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()                                     # the first candles
+        fine_before = {tf: self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")}
+        for _ in range(50):
+            c.run_once()
+            now = {tf: self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")}
+            if now != fine_before:
+                break
+            self.clock.t += 3
+        self.assertNotEqual(now, fine_before)
+        for tf in CS.LONG:                               # D, 4H and 1H were full before 15m, 5m or 1m went further back
+            self.assertLessEqual(self.store.span("BTC", tf)[0], self.clock() - CS.BACK[tf] + DAY, tf)
+
+    def test_the_chart_waiting_for_15m_is_not_made_to_wait_for_the_long_ones(self):
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()
+        oldest = self.store.span("BTC", "m15")[0]
+        c.focus("BTC", 0, "m15", str(oldest))
+        c.run_once()
+        self.assertLess(self.store.span("BTC", "m15")[0], oldest)
+
+    def test_the_first_answer_of_a_coin_with_gaps_is_held_until_they_are_in(self):
+        c = self.make()
+        self.real_time()
+        self.old("ETH")
+        c.start()
+        try:
+            self.chart("ETH", wait=10)
+            self.assertLessEqual(self.LONG, self.held("ETH"))
+        finally:
+            c.stop = True
+
+    def test_gaps_the_source_cannot_fill_do_not_starve_the_back_fill(self):
+        c = self.make()
+        dead = ["xyz:N%02d" % n for n in range(30)]
+        self.silent(*dead)
+        for x in dead + self.GOOD:
+            c.opened(x)
+        self.passes(1200, lambda: self.done(self.GOOD) == 10)
+        self.assertEqual(self.done(self.GOOD), 10)
+        for _ in range(60):                                    # hours later, each has been asked twice ahead of the rest
+            self.clock.t += CS.RETRY_EMPTY + 1
+            c.run_once()
+        self.clock.t += CS.RETRY_EMPTY + 1
+        self.assertEqual([x for x in dead if c.gaps(x)], [])   # and from then on waits its turn
+        self.assertEqual([r for r in self.reads() if r[0] in dead and r[1] in ("5m", "1m")], [])
+
+
 class Api(Tmp):
     def test_history_route(self):
         os.environ["MD_HISTORY_DIR"] = self.tmp
