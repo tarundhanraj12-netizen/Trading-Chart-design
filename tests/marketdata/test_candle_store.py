@@ -306,6 +306,220 @@ class Collector(Tmp):
         self.assertTrue(seen and all(seen))
 
 
+class ChartFirst(Tmp):
+    """DH1: the perp on the chart is filled first, and no coin can hold up the others."""
+    make, klines, reads = Collector.make, Collector.klines, Collector.reads
+    GOOD = ["xyz:G%02d" % n for n in range(10)]
+
+    def held(self, coin):
+        return {tf for tf in CS.TFS if self.store.span(coin, tf)[2]}
+
+    def chart(self, coin, *a, **k):
+        """As the page does: /api/perps/chart keeps the coin, then its history is read."""
+        self.c.opened(coin)
+        self.c.focus(coin, *a, **k)
+
+    def passes(self, n, until=lambda: False):
+        for i in range(n):
+            if not i % 10 and until():
+                return
+            ok, made = self.c.run_once()
+            self.clock.t += 3 if (made or not ok) else 60          # as loop() waits
+
+    def silent(self, *dead):
+        """The source answers these coins (or (coin, interval) pairs) with no candles."""
+        post = self.hl.post
+
+        def answer(body):
+            q = body.get("req") or {}
+            if body.get("type") == "candleSnapshot" and (q["coin"] in dead or (q["coin"], q["interval"]) in dead):
+                self.fake.calls.append(body)
+                return []
+            return post(body)
+        self.hl.post = answer
+
+    def done(self, coins):
+        return sum(all(self.store.get(x, tf, "done") for tf in CS.TFS) for x in coins)
+
+    def real_time(self):
+        self.c.clock = self.hl.clock = self.bn.clock = self.fake.clock = self.bget.clock = __import__("time").time
+
+    def test_the_charts_coin_is_read_before_coins_opened_earlier(self):
+        c = self.make()
+        for n in range(40):
+            c.opened("xyz:C%02d" % n)
+        self.chart("ETH")
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))       # in the very first pass, although it was opened last
+        self.assertEqual(self.reads(), [])                    # and nothing else was read before it
+
+    def test_the_charts_coin_is_filled_to_the_end_first(self):
+        c = self.make()
+        c.opened("BTC")
+        self.chart("xyz:TSLA")
+        for _ in range(400):
+            self.passes(1)
+            if self.done(["xyz:TSLA"]):
+                break
+        self.assertEqual((self.done(["xyz:TSLA"]), self.done(["BTC"])), (1, 0))
+
+    def test_coins_not_read_yet_go_before_other_back_fills(self):
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()
+        c.opened("ETH")
+        before = len(self.klines())
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+        first = [x for x in self.bget.calls if x[0] == "/fapi/v1/klines"][before]
+        self.assertEqual(first[1]["symbol"], "ETHUSDT")
+
+    def test_every_coin_gets_a_turn(self):
+        c = self.make()
+        coins = ["xyz:C%02d" % n for n in range(12)]
+        for x in coins:
+            c.opened(x)
+        self.passes(600, lambda: all(self.held(x) == set(CS.TFS) for x in coins))
+        self.assertEqual([x for x in coins if self.held(x) != set(CS.TFS)], [])
+
+    def test_a_charts_coin_with_an_empty_timeframe_does_not_hold_up_the_others(self):
+        c = self.make()
+        self.silent(("xyz:ILQ", "1m"))
+        for x in self.GOOD:
+            c.opened(x)
+        self.chart("xyz:ILQ")
+        start = self.clock.t
+        self.passes(600, lambda: self.done(self.GOOD) == 10)
+        self.assertEqual(self.done(self.GOOD), 10)
+        asked = len([r for r in self.reads() if r[:2] == ("xyz:ILQ", "1m")])
+        self.assertLessEqual(asked, (self.clock.t - start) // CS.RETRY_EMPTY + 1)     # once an hour, not every pass
+
+    def test_a_source_that_stops_short_of_now_is_not_asked_over_and_over(self):
+        c = self.make(share=10 ** 6)
+        self.chart("ETH")
+        c.run_once()
+        get, asked = self.bn.get, []
+
+        def stopped(path, params):
+            if path == "/fapi/v1/klines" and params["symbol"] == "ETHUSDT":
+                asked.append(params["interval"])
+                return []
+            return get(path, params)
+        self.bn.get = stopped
+        self.clock.t += 30 * DAY                              # more than one read's worth behind, and nothing comes
+        for x in self.GOOD:
+            c.opened(x)
+        start = self.clock.t
+        self.passes(200)
+        self.assertEqual([x for x in self.GOOD if self.held(x) != set(CS.TFS)], [])
+        self.assertLessEqual(asked.count("1m"), (self.clock.t - start) // CS.RETRY_EMPTY + 1)     # once an hour
+
+    def test_coins_that_answer_empty_do_not_block_the_rest(self):
+        c = self.make()
+        self.silent("xyz:NOPE1", "xyz:NOPE2")
+        for x in self.GOOD:
+            c.opened(x)
+        for _ in range(3):
+            c.run_once()
+            self.clock.t += 61
+        for x in ("xyz:NOPE1", "xyz:NOPE2"):
+            c.opened(x)
+        self.passes(800, lambda: self.done(self.GOOD) == 10)
+        self.assertEqual(self.done(self.GOOD), 10)
+        hour = [r for r in self.reads() if r[0] == "xyz:NOPE1"]
+        self.assertLess(len(hour), 4 * (self.clock.t - utc(2026, 12, 15, 13)) / 3600 + 8)     # 15m to daily once an hour, not every pass
+        self.assertEqual([r for r in hour if r[1] in ("5m", "1m")], [])
+
+    def test_a_dormant_coin_with_no_15m_or_1h_still_gets_the_rest(self):
+        c = self.make()
+        self.silent(("xyz:OLDY", "15m"), ("xyz:OLDY", "1h"))
+        c.opened("xyz:OLDY")
+        for x in self.GOOD:
+            c.opened(x)
+        self.passes(600, lambda: self.held("xyz:OLDY") == {"m1", "m5", "h4", "d1"})
+        self.assertEqual(self.held("xyz:OLDY"), {"m1", "m5", "h4", "d1"})
+
+    def test_two_new_hyperliquid_charts_in_a_minute_both_get_every_timeframe(self):
+        c = self.make()
+        for coin in ("xyz:TSLA", "xyz:AAPL"):
+            out = self.p.chart(coin)                          # the chart's own load
+            self.assertEqual([tf for tf in CS.TFS if not out.get(tf)], [], coin)
+            self.chart(coin)
+            c.run_once()
+            self.clock.t += 20
+
+    def test_a_new_coin_on_the_chart_is_read_even_when_the_share_is_spent(self):
+        c = self.make()
+        self.bn.spent.append((self.clock(), int(self.bn.budget * 0.6)))     # other back-fills used the collector's half
+        c.opened("BTC")
+        self.chart("ETH")
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+        self.assertEqual(self.held("BTC"), set())
+
+    def test_the_first_answer_of_a_new_coin_has_candles(self):
+        c = self.make()
+        self.real_time()
+        for n in range(30):
+            c.opened("xyz:C%02d" % n)
+        c.start()
+        try:
+            self.chart("ETH", wait=10)
+            self.assertIn("m15", self.held("ETH"))
+        finally:
+            c.stop = True
+
+    def test_a_page_of_older_candles_waits_for_the_back_fill(self):
+        c = self.make()
+        self.real_time()
+        c.opened("ETH")
+        c.run_once()                                       # the first candles only
+        oldest = self.store.span("ETH", "m15")[0]
+        c.start()
+        try:
+            c.focus("ETH", 10, "m15", str(oldest))
+            self.assertLess(self.store.span("ETH", "m15")[0], oldest)
+        finally:
+            c.stop = True
+
+    def test_a_page_the_source_cannot_bring_is_not_held_the_full_wait(self):
+        import time
+        c = self.make()
+        self.real_time()
+        c.opened("ETH")
+        c.run_once()
+        oldest = str(self.store.span("ETH", "m15")[0])
+        self.bget.down, self.fake.down = True, True
+        c.start()
+        try:
+            for _ in range(2):                             # the failing read itself, then while it is left alone
+                t = time.monotonic()
+                c.focus("ETH", 20, "m15", oldest)
+                self.assertLess(time.monotonic() - t, 5)
+        finally:
+            c.stop = True
+
+    def test_only_a_few_answers_are_held_at_a_time(self):
+        import time
+        c = self.make()
+        c.running = True                                   # no thread: nothing ever arrives
+        c.opened("ETH")
+        for _ in range(CS.HOLDS):
+            c.holds.acquire()
+        t = time.monotonic()
+        c.focus("ETH", 20)
+        self.assertLess(time.monotonic() - t, 1)
+
+    def test_a_name_that_is_not_kept_is_not_stored(self):
+        c = self.make()
+        for name in ("../x y", "A" * 60, "NOSUCHCOIN", "xyz:NOPE"):
+            c.focus(name, wait=5)
+            c.focus(name, 5, "m15", "1")
+        self.assertEqual((c.kept(), c.focused), ([], ""))
+        with self.store.lock:
+            self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM meta").fetchone()[0], 0)
+
+
 class Api(Tmp):
     def test_history_route(self):
         os.environ["MD_HISTORY_DIR"] = self.tmp
@@ -322,8 +536,8 @@ class Api(Tmp):
         port = httpd.server_address[1]
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         try:
-            def get(q):
-                req = urllib.request.Request("http://127.0.0.1:%d/api/history?%s" % (port, q))
+            def get(q, **headers):
+                req = urllib.request.Request("http://127.0.0.1:%d/api/history?%s" % (port, q), headers=headers)
                 try:
                     with urllib.request.urlopen(req, timeout=10) as r:
                         return r.status, json.loads(r.read())
@@ -341,6 +555,15 @@ class Api(Tmp):
             code, j = get("sym=")
             self.assertEqual(code, 400)
             self.assertIsNone(srv.HIST_PERPS)          # without the perps source nothing is collected
+            asked = []                                  # DH1: a perp's history request puts that perp first
+            srv.HIST_PERPS = type("P", (), {"focus": lambda _, coin, wait=0, tf=None, before=None: asked.append((coin, tf, before))})()
+            get("sym=HL%3ABTC"); get("sym=HL%3ABTC&tf=m5&n=600")            # the connector's reads: no browser's mark
+            page = {"Sec-Fetch-Site": "same-origin"}
+            get("sym=HL%3ABTC", **dict(page, **{"X-MD-Reader": "picture"}))    # its chart pictures
+            get("sym=HL%3ABTC", **{"Sec-Fetch-Site": "none"})
+            self.assertEqual(asked, [])
+            get("sym=HL%3AETH", **page); get("sym=HL%3Axyz%3AAMD&tf=m15&before=1", **page); get("sym=EURUSD", **page)
+            self.assertEqual(asked, [("ETH", None, None), ("xyz:AMD", "m15", "1")])
         finally:
             httpd.shutdown(); httpd.server_close()
 

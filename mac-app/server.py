@@ -410,6 +410,9 @@ else:
     HIST_ERR = "price history is turned off (MD_HISTORY_OFF)"
 
 
+FOCUS_WAIT = 8      # seconds a history answer may wait for a perp's candles the back-fill hasn't stored yet
+
+
 def history_start():
     """Starts filling perps.db for the perps opened on the chart (needs the perps source)."""
     global HIST_PERPS
@@ -420,13 +423,20 @@ def history_start():
         print("History: perps history not kept (%s)" % e, flush=True)
 
 
-def history_answer(query):
+def history_answer(query, chart=False):
+    """chart: the request is the Market Desk page's own read (not the Claude connector's), so its perp is put first."""
     if not HIST:
         return 503, {"error": HIST_ERR}
     q = parse_qs(query or "")
     one = lambda k: (q.get(k) or [None])[0]
+    sym = one("sym") or ""
+    if chart and HIST_PERPS and sym.startswith("HL:"):  # DH1: the perp on the chart is filled first
+        try:
+            HIST_PERPS.focus(sym[3:], FOCUS_WAIT, one("tf"), one("before"))
+        except Exception as e:
+            print("History: %s not put first (%s)" % (sym, e), flush=True)
     try:
-        return 200, HIST.answer(one("sym") or "", one("tf"), one("before"), one("n"))
+        return 200, HIST.answer(sym, one("tf"), one("before"), one("n"))
     except ValueError as e:
         return 400, {"error": str(e)}
     except Exception as e:
@@ -462,7 +472,9 @@ class H(BaseHTTPRequestHandler):
                 HIST_PERPS.opened(body.get("coin") or (parse_qs(q).get("coin") or [""])[0])
             return self.send(code, body)
         if path == "/api/history":
-            return self.send(*history_answer(self.path.split("#")[0].partition("?")[2]))
+            # a browser marks a page's own fetch; the connector's reads carry no such header, its chart pictures say they are
+            own = self.headers.get("Sec-Fetch-Site") == "same-origin" and not self.headers.get("X-MD-Reader")
+            return self.send(*history_answer(self.path.split("#")[0].partition("?")[2], own))
         if path == "/api/data":
             with LOCK:
                 return self.send(200, STORE)
