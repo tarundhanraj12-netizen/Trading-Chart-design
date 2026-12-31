@@ -1576,7 +1576,7 @@ unless it is opened, which puts it first.
    4 times since it last succeeded now waits its perp's turn too, whatever the source answered ("too many requests" still never
    counts). What a source had answered is remembered per source. This corrects the DH2 note that nothing else waits in that case.
 
-**Known limitations.** An outage of about 40 minutes or more now moves the missing timeframes it was asked for back to the
+**Known limitations.** An outage of about 30 minutes now moves the missing timeframes it was asked for back to the
 normal turn until they are next read. The other source's turns cost the chart's perp some speed (table below). When no budget
 runs out, one pass can still walk a source's whole list; a chart interrupts it when it needs a read.
 
