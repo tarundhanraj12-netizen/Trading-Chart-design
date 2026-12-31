@@ -410,6 +410,9 @@ else:
     HIST_ERR = "price history is turned off (MD_HISTORY_OFF)"
 
 
+FOCUS_WAIT = 5      # seconds a chart's first history answer waits for a perp that has nothing kept yet
+
+
 def history_start():
     """Starts filling perps.db for the perps opened on the chart (needs the perps source)."""
     global HIST_PERPS
@@ -425,8 +428,14 @@ def history_answer(query):
         return 503, {"error": HIST_ERR}
     q = parse_qs(query or "")
     one = lambda k: (q.get(k) or [None])[0]
+    sym = one("sym") or ""
+    if HIST_PERPS and sym.startswith("HL:"):        # DH1: the perp on the chart is filled first
+        try:
+            HIST_PERPS.focus(sym[3:], wait=0 if one("tf") else FOCUS_WAIT)
+        except Exception as e:
+            print("History: %s not put first (%s)" % (sym, e), flush=True)
     try:
-        return 200, HIST.answer(one("sym") or "", one("tf"), one("before"), one("n"))
+        return 200, HIST.answer(sym, one("tf"), one("before"), one("n"))
     except ValueError as e:
         return 400, {"error": str(e)}
     except Exception as e:

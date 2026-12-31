@@ -306,6 +306,81 @@ class Collector(Tmp):
         self.assertTrue(seen and all(seen))
 
 
+class ChartFirst(Tmp):
+    """DH1: the perp on the chart is filled first, and one coin's long back-fill can't hold up the others."""
+    make, klines, reads = Collector.make, Collector.klines, Collector.reads
+
+    def held(self, coin):
+        return {tf for tf in CS.TFS if self.store.span(coin, tf)[2]}
+
+    def pass_(self):
+        ok, _ = self.c.run_once()
+        if not ok:
+            self.clock.t += 61
+        return ok
+
+    def test_the_charts_coin_is_read_before_coins_opened_earlier(self):
+        c = self.make()
+        for n in range(40):
+            c.opened("xyz:C%02d" % n)
+        c.focus("ETH")
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))       # in the very first pass, although it was opened last
+        self.assertEqual(self.reads(), [])                    # and nothing else was read before it
+
+    def test_the_charts_coin_is_filled_to_the_end_first(self):
+        c = self.make()
+        c.opened("BTC")
+        c.focus("xyz:TSLA")
+        for _ in range(400):
+            self.pass_()
+            if all(self.store.get("xyz:TSLA", tf, "done") for tf in CS.TFS):
+                break
+        self.assertTrue(all(self.store.get("xyz:TSLA", tf, "done") for tf in CS.TFS))
+        self.assertFalse(all(self.store.get("BTC", tf, "done") for tf in CS.TFS))
+
+    def test_coins_with_nothing_yet_go_before_other_back_fills(self):
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()
+        c.opened("ETH")
+        before = len(self.klines())
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+        first = [x for x in self.bget.calls if x[0] == "/fapi/v1/klines"][before]
+        self.assertEqual(first[1]["symbol"], "ETHUSDT")
+
+    def test_every_coin_gets_a_turn(self):
+        c = self.make()
+        coins = ["xyz:C%02d" % n for n in range(12)]
+        for x in coins:
+            c.opened(x)
+        for _ in range(60):
+            self.pass_()
+        self.assertEqual([x for x in coins if self.held(x) != set(CS.TFS)], [])
+
+    def test_the_first_answer_of_a_new_coin_has_candles(self):
+        c = self.make()
+        c.clock = __import__("time").time                     # the running thread needs a clock that moves
+        for h in (self.hl, self.bn):
+            h.clock = c.clock
+        self.fake.clock = self.bget.clock = c.clock
+        for n in range(30):
+            c.opened("xyz:C%02d" % n)
+        c.start()
+        try:
+            c.focus("ETH", wait=10)
+            self.assertIn("m15", self.held("ETH"))
+        finally:
+            c.stop = True
+
+    def test_a_wrong_name_is_ignored(self):
+        c = self.make()
+        c.focus("../x y")
+        c.focus("A" * 60)
+        self.assertEqual((c.kept(), c.focused), ([], ""))
+
+
 class Api(Tmp):
     def test_history_route(self):
         os.environ["MD_HISTORY_DIR"] = self.tmp
@@ -341,6 +416,10 @@ class Api(Tmp):
             code, j = get("sym=")
             self.assertEqual(code, 400)
             self.assertIsNone(srv.HIST_PERPS)          # without the perps source nothing is collected
+            asked = []                                  # DH1: a perp's history request puts that perp first
+            srv.HIST_PERPS = type("P", (), {"focus": lambda _, coin, wait=0: asked.append((coin, wait))})()
+            get("sym=HL%3AETH"); get("sym=HL%3Axyz%3AAMD&tf=m15&before=1"); get("sym=EURUSD")
+            self.assertEqual(asked, [("ETH", srv.FOCUS_WAIT), ("xyz:AMD", 0)])
         finally:
             httpd.shutdown(); httpd.server_close()
 

@@ -19,7 +19,7 @@ Each timeframe is filled back as far as its source holds, up to BACK (T-57). The
 ones as it scrolls back. The app adds them to the candles it already shows (older ones before them, any newer ones after them).
 Nothing here changes how the live prices or the saved files are read.
 """
-import os, sqlite3, threading, time
+import os, re, sqlite3, threading, time
 
 HOME = os.path.expanduser("~")
 DIR = os.environ.get("MD_HISTORY_DIR") or os.path.join(HOME, "TradingCharts", "history")
@@ -236,6 +236,8 @@ class History:
 CATCH_UP_EVERY = 3600      # seconds between catch-ups of each kept coin (Hyperliquid's 1m reaches back 5000 minutes, about 3.5 days)
 SHARE = 0.5                # this collector reads only while a source's last minute stays under half its budget (the chart comes first)
 FORGET_AFTER = 30 * 86400  # a coin opened once is kept up to date for 30 days after it was last opened
+ORDER = ("m15", "h1", "h4", "d1", "m5", "m1")   # one coin's timeframes: the chart's usual one and the long histories before 5m and 1m
+COIN_RE = re.compile(r"^(?:[a-z0-9]{1,16}:)?[A-Za-z0-9]{1,30}$")   # a perp's name, as marketdata/hyperliquid.py has it
 # per source: candles one read asks for, and how far back the source serves (None: as far as BACK, or the market's first day)
 READ = {"Hyperliquid": 5000, "Binance": 15000}
 DEPTH = {"Hyperliquid": 5000, "Binance": None}
@@ -252,7 +254,9 @@ class PerpsCollector:
     (marketdata/perps.py: Binance for crypto it lists, Hyperliquid for the rest, Hyperliquid for 5 minutes after a Binance failure).
 
     Kept coins: every coin opened on the chart in the last 30 days (a 1m history grows about 25 MB a year per coin, so coins never
-    opened aren't collected). A coin opened now goes first. For each timeframe: the latest candles first, then back to BACK
+    opened aren't collected). The order (DH1, 31 Dec 2026): the coin whose history the chart is reading (focus) until it is full,
+    then coins with no candles yet, then the others in turn, each pass going on where the budget ran out, so one coin's two years
+    of 1m can't hold up the rest. For each timeframe: the latest candles first, then back to BACK
     (Binance: as far as that, or the market's first day; Hyperliquid: its latest 5000 candles are all it serves), then a catch-up every
     hour. Reads count in the source's own request budget and are made only while that budget is less than half used."""
 
@@ -265,6 +269,11 @@ class PerpsCollector:
         self.lock = threading.Lock()
         self.stop = False
         self.err = ""
+        self.focused = ""                  # the coin whose history the chart is reading
+        self.turn = ""                     # where the next pass over the other coins starts
+        self.moved = threading.Event()     # the chart went to a coin that needs reading now
+        self.passes = {}                   # coin -> times step_once has been over it
+        self.running = False
 
     def source(self, coin):
         p = self.perps
@@ -278,6 +287,27 @@ class PerpsCollector:
         with self.lock:
             if coin not in self.urgent:
                 self.urgent.append(coin)
+
+    def has_candles(self, coin):
+        with self.store.lock:
+            return self.store.db.execute("SELECT 1 FROM candles WHERE sym=? LIMIT 1", (coin,)).fetchone() is not None
+
+    def focus(self, coin, wait=0):
+        """The chart is reading this coin's history: fill it first. A coin with nothing kept yet is waited for (up to wait
+        seconds) until it has been read once, so that the first answer already has candles."""
+        coin = str(coin or "")
+        if not COIN_RE.match(coin):
+            return
+        empty = not self.has_candles(coin)
+        seen = self.passes.get(coin, 0)
+        self.opened(coin)
+        with self.lock:
+            changed, self.focused = self.focused != coin, coin
+        if changed or empty:
+            self.moved.set()
+        end = time.monotonic() + wait
+        while empty and self.running and not self.stop and self.passes.get(coin, 0) == seen and time.monotonic() < end:
+            time.sleep(0.05)
 
     def kept(self):
         with self.store.lock:
@@ -324,7 +354,9 @@ class PerpsCollector:
     def step_once(self, coin):
         """At most one read per timeframe of this coin. Returns (budget left, reads made)."""
         made = 0
-        for tf in STEP:
+        for tf in ORDER:
+            if self.moved.is_set() and coin != self.focused:
+                break                       # the chart moved on: its coin first
             src = self.source(coin)
             name = getattr(src, "SOURCE", "Hyperliquid")
             d = self.due(coin, tf, name)
@@ -356,15 +388,27 @@ class PerpsCollector:
         return True, made
 
     def run_once(self):
-        """One pass: coins just opened first, then the kept ones. Returns (budget left, reads made)."""
+        """One pass: the chart's coin, then coins with no candles, then the others in turn. Returns (budget left, reads made)."""
+        self.moved.clear()
         with self.lock:
-            first = list(self.urgent)
+            first, focused = list(self.urgent), self.focused
+        coins = [c for c in dict.fromkeys(first + self.kept()) if c != focused]
+        empty = [c for c in coins if not self.has_candles(c)]
+        rest = [c for c in coins if c not in empty]
+        if self.turn in rest:
+            i = rest.index(self.turn)
+            rest = rest[i:] + rest[:i]
         made = 0
-        for c in first + [c for c in self.kept() if c not in first]:
+        for c in ([focused] if focused else []) + empty + rest:
             ok, m = self.step_once(c)
+            self.passes[c] = self.passes.get(c, 0) + 1
             made += m
             if not ok:
+                if c in rest:               # the next pass starts after the coin that used the budget, or at one that got nothing
+                    self.turn = rest[(rest.index(c) + 1) % len(rest)] if m else c
                 return False, made
+            if self.moved.is_set() or (c == focused and m):
+                return True, made           # start again from the chart's coin
             if c in first and not m:
                 with self.lock:
                     if c in self.urgent:
@@ -382,11 +426,13 @@ class PerpsCollector:
                 hurry = bool(self.urgent)
             end = self.clock() + (busy if (made or not ok) else idle)
             while not self.stop and self.clock() < end:
-                time.sleep(1)
+                if self.moved.wait(1):
+                    break
                 with self.lock:
                     if self.urgent and not hurry:
                         break
 
     def start(self):
+        self.running = True
         threading.Thread(target=self.loop, daemon=True, name="perps-history").start()
         return self
