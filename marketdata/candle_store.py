@@ -243,7 +243,7 @@ FORGET_AFTER = 30 * 86400  # a coin opened once is kept up to date for 30 days a
 ORDER = ("m15", "h1", "h4", "d1", "m5", "m1")   # one coin's timeframes: the chart's usual one and the long histories before 5m and 1m
 COIN_RE = re.compile(r"^(?:[a-z0-9]{1,16}:)?[A-Za-z0-9]{1,30}$")   # a perp's name, as marketdata/hyperliquid.py has it
 # per source: candles one read asks for, and how far back the source serves (None: as far as BACK, or the market's first day)
-READ = {"Hyperliquid": 5000, "Binance": 15000}
+READ = {"Hyperliquid": 5000, "Binance": 5000}    # small (Binance: 4 requests), so a back-fill read soon gives way to the chart's coin
 DEPTH = {"Hyperliquid": 5000, "Binance": None}
 
 
@@ -364,7 +364,6 @@ class PerpsCollector:
             return None
         a, b, n = self.store.span(coin, tf)
         if not n:
-            page = min(page, PAGE0)        # just what a chart is sent, so it is there quickly; the back-fill brings the rest
             start = now - page * step
             return "first", start, now, page
         if now - (self.store.get(coin, tf, "synced", 0) or 0) >= CATCH_UP_EVERY:
@@ -391,7 +390,7 @@ class PerpsCollector:
         """At most one read per timeframe of this coin. Returns (budget left, reads that added to the store)."""
         with self.lock:
             number, self.begun = self.begun, self.begun + 1
-        made = asked = nothing = 0
+        made = asked = 0
         ok = True
         for tf in ORDER:
             if self.moved.is_set() and coin != self.focused:
@@ -415,16 +414,14 @@ class PerpsCollector:
                     break
                 self.err = "%s %s: %s" % (coin, tf, e)
                 self.store.set(coin, tf, "retry", int(self.clock()) + 600)
-                nothing += 1
-                if self._left_alone(coin, nothing, 600):
+                if self._left_alone(coin, tf, 600):
                     break
                 continue
             rows = [[int(r[0]) // 1000, r[1], r[2], r[3], r[4]] for r in rows]
             self.store.put(coin, tf, rows)
             if kind == "first" and not rows:        # nothing at all: not asked again for a while
                 self.store.set(coin, tf, "retry", int(self.clock()) + RETRY_EMPTY)
-                nothing += 1
-                if self._left_alone(coin, nothing, RETRY_EMPTY):
+                if self._left_alone(coin, tf, RETRY_EMPTY):
                     break
                 continue
             if kind == "back":
@@ -448,9 +445,10 @@ class PerpsCollector:
         self.ended[coin] = number
         return ok, made
 
-    def _left_alone(self, coin, nothing, seconds):
-        """A coin with no candles at all whose first two reads brought nothing: its other timeframes wait too."""
-        if nothing < 2 or self.has_candles(coin):
+    def _left_alone(self, coin, tf, seconds):
+        """A coin with no candles at all, daily ones included (a dormant market can have none of 15m and 1H): its 5m and 1m
+        wait too."""
+        if tf != "d1" or self.has_candles(coin):
             return False
         for tf in ORDER:
             if (self.store.get(coin, tf, "retry", 0) or 0) <= self.clock():

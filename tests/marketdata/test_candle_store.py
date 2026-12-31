@@ -427,7 +427,17 @@ class ChartFirst(Tmp):
         self.passes(800, lambda: self.done(self.GOOD) == 10)
         self.assertEqual(self.done(self.GOOD), 10)
         hour = [r for r in self.reads() if r[0] == "xyz:NOPE1"]
-        self.assertLess(len(hour), 2 * (self.clock.t - utc(2026, 12, 15, 13)) / 3600 + 4)     # two reads an hour, not six a pass
+        self.assertLess(len(hour), 4 * (self.clock.t - utc(2026, 12, 15, 13)) / 3600 + 8)     # 15m to daily once an hour, not every pass
+        self.assertEqual([r for r in hour if r[1] in ("5m", "1m")], [])
+
+    def test_a_dormant_coin_with_no_15m_or_1h_still_gets_the_rest(self):
+        c = self.make()
+        self.silent(("xyz:OLDY", "15m"), ("xyz:OLDY", "1h"))
+        c.opened("xyz:OLDY")
+        for x in self.GOOD:
+            c.opened(x)
+        self.passes(600, lambda: self.held("xyz:OLDY") == {"m1", "m5", "h4", "d1"})
+        self.assertEqual(self.held("xyz:OLDY"), {"m1", "m5", "h4", "d1"})
 
     def test_two_new_hyperliquid_charts_in_a_minute_both_get_every_timeframe(self):
         c = self.make()
