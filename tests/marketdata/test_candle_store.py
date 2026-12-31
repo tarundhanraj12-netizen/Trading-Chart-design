@@ -349,9 +349,15 @@ class ChartFirst(Tmp):
         for n in range(40):
             c.opened("xyz:C%02d" % n)
         self.chart("ETH")
+        order = []
+        for src, name in ((self.hl, "HL"), (self.bn, "BN")):
+            def read(coin, *a, _r=src._candles, **k):
+                order.append(coin)
+                return _r(coin, *a, **k)
+            src._candles = read
         c.run_once()
         self.assertEqual(self.held("ETH"), set(CS.TFS))       # in the very first pass, although it was opened last
-        self.assertEqual(self.reads(), [])                    # and nothing else was read before it
+        self.assertEqual(order[:6], ["ETH"] * 6)              # and nothing else was read before it
 
     def test_the_charts_coin_is_filled_to_the_end_first(self):
         c = self.make()
@@ -518,6 +524,257 @@ class ChartFirst(Tmp):
         self.assertEqual((c.kept(), c.focused), ([], ""))
         with self.store.lock:
             self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM meta").fetchone()[0], 0)
+
+
+class GapsFirst(Tmp):
+    """DH2: a timeframe with nothing stored is read before any back-fill goes deeper, and filling back goes coarse to fine."""
+    make, klines, reads = Collector.make, Collector.klines, Collector.reads
+    silent, real_time, passes, done, GOOD = ChartFirst.silent, ChartFirst.real_time, ChartFirst.passes, ChartFirst.done, ChartFirst.GOOD
+    held, chart = ChartFirst.held, ChartFirst.chart
+    LONG = {"h1", "h4", "d1"}
+
+    def old(self, *coins):
+        """As the code before DH1 left them: 15m, 5m and 1m stored and caught up, no 1H, 4H or D."""
+        now = self.clock()
+        for coin in coins:
+            self.c.opened(coin)
+            self.store.set(coin, "", "tried", 1)
+            for tf in ("m15", "m5", "m1"):
+                t = int(now - 10 * DAY)
+                self.store.put(coin, tf, [[t, 1, 2, 0.5, 1.5]])
+                self.store.set(coin, tf, "back", t)
+                self.store.set(coin, tf, "synced", int(now))
+        self.c.urgent = []
+
+    def asked(self):
+        """(symbol, interval, is it older than what was held) of each Binance read."""
+        now = self.clock()
+        return [(c[1]["symbol"], c[1]["interval"], c[1]["startTime"] // 1000 < now - 10 * DAY)
+                for c in self.bget.calls if c[0] == "/fapi/v1/klines"]
+
+    def test_the_charts_coin_gets_its_missing_timeframes_on_the_next_pass(self):
+        c = self.make()
+        self.old("BTC", "ETH")
+        self.c.focus("ETH")
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+        symbols = [a[0] for a in self.asked()]
+        self.assertEqual(symbols[0], "ETHUSDT")
+        self.assertNotIn("BTCUSDT", symbols[:symbols.index("ETHUSDT") + 1])
+
+    def test_every_coins_missing_timeframes_come_before_any_deeper_back_fill(self):
+        c = self.make(share=10 ** 6)
+        self.old("BTC", "ETH")
+        self.passes(200)
+        self.assertEqual((self.held("BTC"), self.held("ETH")), (set(CS.TFS), set(CS.TFS)))
+        A = self.asked()
+        for symbol in ("BTCUSDT", "ETHUSDT"):
+            first = [i for i, a in enumerate(A) if a[0] == symbol and a[1] in ("1h", "4h", "1d")][:3]
+            deeper = [i for i, a in enumerate(A) if a[1] in ("15m", "5m", "1m")]
+            self.assertTrue(deeper)
+            self.assertLess(max(first), deeper[0], symbol)
+
+    def test_filling_back_goes_coarse_to_fine(self):
+        old = dict(CS.BACK)
+        CS.BACK.update({"m1": 30 * DAY, "m5": 60 * DAY, "m15": 200 * DAY, "h1": 700 * DAY, "h4": 2000 * DAY, "d1": 9000 * DAY})
+        self.addCleanup(CS.BACK.update, old)
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()                                     # the first candles
+        fine_before = {tf: self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")}
+        for _ in range(50):
+            c.run_once()
+            now = {tf: self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")}
+            if now != fine_before:
+                break
+            self.clock.t += 3
+        self.assertNotEqual(now, fine_before)
+        for tf in CS.LONG:                               # D, 4H and 1H were full before 15m, 5m or 1m went further back
+            self.assertLessEqual(self.store.span("BTC", tf)[0], self.clock() - CS.BACK[tf] + DAY, tf)
+
+    def test_the_chart_waiting_for_15m_is_not_made_to_wait_for_the_long_ones(self):
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()
+        oldest = self.store.span("BTC", "m15")[0]
+        c.focus("BTC", 0, "m15", str(oldest))
+        c.run_once()
+        self.assertLess(self.store.span("BTC", "m15")[0], oldest)
+
+    def test_the_first_answer_of_a_coin_with_gaps_is_held_until_they_are_in(self):
+        c = self.make()
+        self.real_time()
+        self.old("ETH")
+        c.start()
+        try:
+            self.chart("ETH", wait=10)
+            self.assertLessEqual(self.LONG, self.held("ETH"))
+        finally:
+            c.stop = True
+
+    def test_gaps_the_source_cannot_fill_do_not_starve_the_back_fill(self):
+        c = self.make()
+        dead = ["xyz:N%02d" % n for n in range(30)]
+        self.silent(*dead)
+        for x in dead + self.GOOD:
+            c.opened(x)
+        self.passes(1200, lambda: self.done(self.GOOD) == 10)
+        self.assertEqual(self.done(self.GOOD), 10)
+        for _ in range(60):                                    # hours later, each has been asked twice ahead of the rest
+            self.clock.t += CS.RETRY_EMPTY + 1
+            c.run_once()
+        self.clock.t += CS.RETRY_EMPTY + 1
+        self.assertEqual([x for x in dead if c.gaps(x)], [])   # and from then on waits its turn
+        self.assertEqual([r for r in self.reads() if r[0] in dead and r[1] in ("5m", "1m")], [])
+
+
+    def test_a_full_hyperliquid_budget_does_not_stop_binance_coins(self):
+        c = self.make()
+        for n in range(20):
+            c.opened("xyz:C%02d" % n)
+        self.old("ETH")
+        ok, made = c.run_once()
+        self.assertFalse(ok)                               # Hyperliquid's share is used up ...
+        self.assertEqual(self.held("ETH"), set(CS.TFS))    # ... and ETH, from Binance, was still read in that pass
+
+    def test_binance_coins_are_read_while_the_charts_hyperliquid_coin_fills(self):
+        c = self.make()
+        self.old("ETH")
+        self.chart("xyz:TSLA")
+        ok, made = c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))                    # not waiting for the next pass
+        self.assertLessEqual(self.LONG, self.held("xyz:TSLA"))
+
+    def test_an_outage_does_not_put_missing_timeframes_behind_the_back_fill(self):
+        c = self.make()
+        self.old("ETH")
+        self.bget.down, self.fake.down = True, True
+        for _ in range(CS.FIRST_FAILS - 1):               # half an hour without an answer from anywhere
+            c.run_once()
+            self.clock.t += 601
+        self.assertEqual(set(c.gaps("ETH")), self.LONG)
+        self.bget.down, self.fake.down = False, False
+        c.run_once()
+        self.assertEqual(self.held("ETH"), set(CS.TFS))
+
+    def test_a_coin_that_always_fails_while_others_answer_waits_its_turn(self):
+        c = self.make()
+        post = self.hl.post
+
+        def answer(body):
+            if (body.get("req") or {}).get("coin") == "xyz:BAD":
+                raise OSError("unknown coin")
+            return post(body)
+        self.hl.post = answer
+        c.opened("xyz:BAD")
+        for n in range(6):
+            c.opened("xyz:G%02d" % n)                      # something else answers between BAD's tries
+            for _ in range(11):
+                c.run_once()
+                self.clock.t += 61
+        self.clock.t += 601                                # not just left alone for now
+        self.assertEqual(c.gaps("xyz:BAD"), [])
+
+    def test_too_many_requests_is_not_held_against_a_coin(self):
+        c = self.make()
+        post = self.hl.post
+
+        def answer(body):
+            if (body.get("req") or {}).get("coin") == "xyz:BUSY":
+                e = OSError("too many requests")
+                e.code = 429
+                raise e
+            return post(body)
+        self.hl.post = answer
+        c.opened("xyz:BUSY")
+        for n in range(6):
+            c.opened("xyz:G%02d" % n)
+            for _ in range(11):
+                c.run_once()
+                self.clock.t += 61
+        self.assertIn(("Hyperliquid", "xyz:BUSY", "d1"), c.failed)     # it was asked ...
+        self.clock.t += 601
+        self.assertIn("d1", c.gaps("xyz:BUSY"))            # ... and is still ahead of the back-fill
+
+    def test_the_answer_is_held_for_missing_timeframes_while_15m_is_left_alone(self):
+        c = self.make()
+        self.real_time()
+        self.old("ETH")
+        self.store.set("ETH", "m15", "retry", int(__import__("time").time()) + 600)
+        c.start()
+        try:
+            self.chart("ETH", wait=10)
+            self.assertLessEqual(self.LONG, self.held("ETH"))
+        finally:
+            c.stop = True
+
+    def test_a_long_timeframe_due_a_catch_up_still_goes_before_filling_15m(self):
+        c = self.make(share=10 ** 6)
+        c.opened("BTC")
+        c.run_once()
+        before = [self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")]
+        for tf in CS.LONG:
+            self.store.set("BTC", tf, "synced", 0)
+        c.run_once()
+        self.assertEqual([self.store.span("BTC", tf)[0] for tf in ("m15", "m5", "m1")], before)
+
+
+    def timed(self, seconds=3):
+        """Every read takes this long on the fake clock. Returns the list of coins read, in order."""
+        order = []
+        for src in (self.hl, self.bn):
+            def read(coin, *a, _r=src._candles):
+                order.append(coin)
+                self.clock.t += seconds
+                return _r(coin, *a)
+            src._candles = read
+        return order
+
+    def test_the_other_source_holds_the_charts_coin_up_by_one_read_at_most(self):
+        c = self.make()
+        order = self.timed()
+        others = ["xyz:H%02d" % n for n in range(30)]
+        for x in others:
+            c.opened(x)
+        self.chart("ETH")
+        self.passes(40)
+        mine = [i for i, coin in enumerate(order) if coin == "ETH"]
+        self.assertGreater(len(mine), 40)
+        self.assertLessEqual(max(b - a - 1 for a, b in zip(mine, mine[1:])), 1)
+        self.assertGreater(len(set(order) - {"ETH"}), 3)         # and they are still being read
+
+    def test_the_other_sources_turn_moves_on_without_a_budget_running_out(self):
+        c = self.make(share=10 ** 6)
+        others = ["xyz:H%02d" % n for n in range(8)]
+        for x in others:
+            c.opened(x)
+        for _ in range(30):                                      # a minute apart: Hyperliquid's own budget refills
+            c.run_once()
+            self.clock.t += 61
+        self.assertEqual([x for x in others if self.held(x) != set(CS.TFS)], [])
+        order = self.timed()
+        for x in others:                                         # all due a catch-up
+            for tf in CS.TFS:
+                self.store.set(x, tf, "synced", 0)
+        self.chart("ETH")
+        self.passes(16)
+        self.assertEqual(set(others) - set(order), set())
+
+    def test_coins_that_only_ever_fail_do_not_hold_their_source_for_good(self):
+        c = self.make()
+        post, dead = self.hl.post, ["xyz:B%02d" % n for n in range(30)]
+
+        def answer(body):
+            if (body.get("req") or {}).get("coin") in dead:
+                raise OSError("HTTP 500")
+            return post(body)
+        self.hl.post = answer
+        for x in dead + self.GOOD:
+            c.opened(x)
+        self.passes(3000, lambda: all(self.held(x) == set(CS.TFS) for x in self.GOOD))
+        self.assertEqual([x for x in self.GOOD if self.held(x) != set(CS.TFS)], [])
+        self.clock.t += 601
+        self.assertEqual([x for x in dead if c.gaps(x)], [])
 
 
 class Api(Tmp):
