@@ -1476,7 +1476,8 @@ server address, the new server tests on Linux.
 
 ## DH1: deep chart history on the cloud server (31 Dec 2026)
 
-`marketdata/candle_store.py` and `mac-app/server.py`; `app/market-desk.html` is unchanged (`3cc08f04…`).
+`marketdata/candle_store.py`, `mac-app/server.py` and one line of `connector/chart_picture.py`; `app/market-desk.html` is
+unchanged (`3cc08f04…`). The code is shared, so the Mac app gets the same changes when it is next installed.
 
 **Cause (server, read-only).** The history API, paging and the chart work: forex (all 13 codes full), BTC and SOL page back
 past 100,000 15m candles in a real browser on the server. But 124 of the 134 kept perps had no candles at all (ETH, ADA
@@ -1485,22 +1486,34 @@ later waited for hours. BTC's and SOL's own long history was stored only that da
 because Hyperliquid serves no more (15m from 5 November, daily from December 2025). `md_login.py` carries no app data
 (it answers only the sign-in and `/auth/check`), so it is not involved.
 
-**Fix.** The perp whose history the chart reads is filled first; then perps with nothing kept; then the others in turn,
-each pass going on where the request budget ran out. A new coin's first read is 5000 candles per timeframe (before:
-15000 from Binance) and may use 80% of the budget. A `/api/history` answer for a new coin, or for a page of older candles
-the back-fill has not stored yet, is held up to 8 s (the page otherwise asks again only after 2 minutes).
+**Fix.** The perp whose history the chart reads is filled first; then perps not read yet; then the others in turn, each
+pass going on where the request budget ran out. A new coin's first read is 5000 candles per timeframe (before: 15000 from
+Binance) and may use more of the budget, always leaving 300 weight free for another chart's own load. A `/api/history`
+answer for a new coin, or for a page of older candles the back-fill has not stored yet, is held up to 8 s (at most 4 at a
+time).
+
+**After review.**
+- Only reads that add something count; an empty first read is left an hour (a failed one 10 minutes), and a coin with
+  nothing at all stops after two such reads. A perp with an empty timeframe or an unknown name no longer holds up the rest.
+- `/api/history` puts a perp first only for the page's own fetch (`Sec-Fetch-Site: same-origin`; the connector's reads
+  have no such header, its chart pictures send `X-MD-Reader`), and only a perp already kept: the history route stores no
+  new name. A browser too old to send the header gets the back-fill order without the priority.
+- A page that can't be delivered is not held once a read begun after the request has finished.
 
 | Check | Result | Level |
 |---|---|---|
-| `unittest` `tests/marketdata` (9 new) | 55/55 | unit |
+| `unittest` `tests/marketdata` (15 new) | 61/61 | unit |
 | `tests/perf/dh1_browser.py`, ETH opened after 60 perps, on `8039b57` | no history; chart stays at 2017 candles (from 10 Dec), as on the server | browser test (test data) |
-| The same on this change | history on the first open; scrolling back reaches 19,996 candles in 9 s (from June 2026) | browser test (test data) |
-| Real Binance from this Mac, scratch store, 4 perps queued: ETH, then ADA | ETH and ADA each answer after 8 s with 15m and 1H; 4H, daily, 5m and 1m within 28 s | scratch run, public prices |
+| The same on this change | history on the first open; scrolling back reaches 19,996 candles (from June 2026) | browser test (test data) |
+| Reviewer's starvation probes (10 good perps beside empty, part-empty and unknown ones) | 10/10 filled in each case | unit (fake sources) |
+| Two new Hyperliquid perps within a minute | both charts get all six timeframes | unit (fake sources) |
+| Real Binance from this Mac, scratch store, 4 perps queued, ETH then ADA (3 runs) | the 8 s answer had 15m in 2 of 6 opens, nothing in 4; 15m to daily all stored within 28 s | scratch run, public prices |
 | `unittest` server / mac_app / connector / monitor | pass | unit |
 | Frozen SHA-256 (`journal.html`, both baselines) | unchanged | |
 
 **Known limitations.** Until the back-fill has gone round, a perp not opened since has no long history; opening it fills
-it. A chart that got an empty first answer reads again within 2 minutes. 134 kept perps at up to about 100 MB each could
+it. A chart that got an empty first answer reads again after about 60 s (the app's retry while it holds nothing); after an empty
+older page it waits 2 minutes. 134 kept perps at up to about 100 MB each could
 use some 14 GB of the server's disk (42 GB free on 31 Dec).
 
 **Not tested:** the change on the server (not deployed), the public https address (Caddy), the jsdom history tests (no

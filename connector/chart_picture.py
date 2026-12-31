@@ -165,7 +165,8 @@ def main(argv=None):
             br = pw.chromium.launch(**kw)
             try:
                 ctx = br.new_context(viewport={"width": a.width, "height": a.height}, device_scale_factor=1.5,
-                                     color_scheme="dark", service_workers="block")
+                                     color_scheme="dark", service_workers="block",
+                                     extra_http_headers={"X-MD-Reader": "picture"})   # DH1: not the chart he is looking at
                 ctx.route("**/*", route)
                 ctx.add_init_script(init)
                 pg = ctx.new_page()

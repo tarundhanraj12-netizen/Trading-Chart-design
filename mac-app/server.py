@@ -423,13 +423,14 @@ def history_start():
         print("History: perps history not kept (%s)" % e, flush=True)
 
 
-def history_answer(query):
+def history_answer(query, chart=False):
+    """chart: the request is the Market Desk page's own read (not the Claude connector's), so its perp is put first."""
     if not HIST:
         return 503, {"error": HIST_ERR}
     q = parse_qs(query or "")
     one = lambda k: (q.get(k) or [None])[0]
     sym = one("sym") or ""
-    if HIST_PERPS and sym.startswith("HL:"):        # DH1: the perp on the chart is filled first
+    if chart and HIST_PERPS and sym.startswith("HL:"):  # DH1: the perp on the chart is filled first
         try:
             HIST_PERPS.focus(sym[3:], FOCUS_WAIT, one("tf"), one("before"))
         except Exception as e:
@@ -471,7 +472,9 @@ class H(BaseHTTPRequestHandler):
                 HIST_PERPS.opened(body.get("coin") or (parse_qs(q).get("coin") or [""])[0])
             return self.send(code, body)
         if path == "/api/history":
-            return self.send(*history_answer(self.path.split("#")[0].partition("?")[2]))
+            # a browser marks a page's own fetch; the connector's reads carry no such header, its chart pictures say they are
+            own = self.headers.get("Sec-Fetch-Site") == "same-origin" and not self.headers.get("X-MD-Reader")
+            return self.send(*history_answer(self.path.split("#")[0].partition("?")[2], own))
         if path == "/api/data":
             with LOCK:
                 return self.send(200, STORE)
